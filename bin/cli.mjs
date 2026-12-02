@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, lstatSync, readlinkSync, symlinkSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePolicySections, syncAgentsMd, ROUTING_BEGIN, ROUTING_END } from './agents-md.mjs';
 import { isSkillsCheckout, refreshModels } from './models.mjs';
+import { checkLog, report as calibrationReport } from './calibration.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -310,6 +312,17 @@ function list(profileName) {
   console.log();
 }
 
+// ---------------------------------------------------------------- calibration
+
+/** Read-only check of the usage log against CALIBRATION ROWS. */
+function calibration(file) {
+  if (!existsSync(file)) die(`${file} does not exist`);
+  const result = checkLog(readFileSync(file, 'utf8'));
+  console.log(c.dim(file));
+  for (const line of calibrationReport(result)) console.log(line);
+  if (result.errors.length) process.exitCode = 1;
+}
+
 // ---------------------------------------------------------------- main
 
 function arg(flag, fallback) {
@@ -333,6 +346,8 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           Show what a profile resolves to, and what is excluded and why.
   ${c.cyan('global')}
           Install the user-level skills once.
+  ${c.cyan('calibration')} [--file ~/.ai/usage-calibration.jsonl]
+          Check the usage log against the orchestrate row format. Read-only.
 
 Profiles: ${Object.keys(MANIFEST.profiles).join(', ')}
 `;
@@ -398,6 +413,9 @@ if (invokedDirectly) {
       break;
     case 'list':
       list(profile);
+      break;
+    case 'calibration':
+      calibration(resolve(arg('--file', join(homedir(), '.ai/usage-calibration.jsonl'))));
       break;
     default:
       console.log(usage);

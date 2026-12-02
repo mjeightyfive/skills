@@ -46,6 +46,22 @@ Commit each consumer:
 cd /Users/marcin/Sites/mje.fi && pnpm verify && git add skills-lock.json .agents/skills .claude/skills AGENTS.md && git commit -m "Update agent skills"
 ```
 
+## Checking the usage log
+
+`calibration` checks `~/.ai/usage-calibration.jsonl` against the row format in the CALIBRATION
+ROWS section of `skills/orchestrate/SKILL.md`. It only reads the log.
+
+```bash
+cd ~/Dev/skills && node bin/cli.mjs calibration
+```
+
+Pass `--file <path>` to check another file. It prints total rows, legacy rows (`est_pct_5h`,
+`actual_pct_5h`, `weekly_pct_*`, or no `plan`), valid samples, non-samples (`est_pct` of
+`"unknown"`) and errors, then the ratio of actual to likely estimate for every tool, model and
+plan with at least two samples whose `actual_pct` is a number. A new-format row with a missing
+key or a wrong type is printed with its line number, and the command exits non-zero. Legacy rows
+never fail it. Fix a bad row by hand; nothing rewrites the log.
+
 ## Things that bite
 
 **`--profile` is required and defaults to `web`.** Run `update` in a `cli` project without it
