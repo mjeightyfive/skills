@@ -12,13 +12,20 @@ npx github:mjeightyfive/skills init --profile web
 
 ## Where tokens go
 
-![Where tokens go: long contexts and checking by eye cost most, a fresh review costs least](docs/diagrams/tokens.svg)
+![Where tokens go: builds on the strongest tier and checking by eye cost most per stage, a fresh review costs least](docs/diagrams/tokens.svg)
 
-A long context is re-read on every call, so it is the largest single cost. Checking visual
-work by eye, round after round, comes next. A fresh agent reviewing a finished change is the
-cheapest step there is. So the rules put the spend into verification, but as commands that
+Across 21 measured stages and runs, building on the strongest tier and checking screenshots by eye cost
+the most per stage, and a long context makes every call dearer, because each call re-reads it:
+whole runs that kept one across many subagents took most of a window. A fresh agent reviewing
+a finished change cost a fraction of the build it checked. So the rules put the spend into verification, but as commands that
 check and report in a line: a gate and an app driver set up once and run locally at no model
 cost, a fresh agent to review, and a handoff through a plan file before a context grows long.
+The chart is drawn from [docs/diagrams/tokens.json](docs/diagrams/tokens.json), which gives
+each bar's rule and the usage-log line behind every figure.
+
+The same log is what estimates learn from. Each stage's estimate is written before it starts
+and paired with what it cost, and `calibration advise` scales the next estimate by how far past
+ones ran high or low. [Using scope and explore](docs/scope.md) has the details.
 
 ## How to work
 
@@ -32,8 +39,8 @@ Plan mode asks the questions, `AGENTS.md` holds the rules, skills hold the proce
 | A tiny change | does it and runs the gate | the diff and a report |
 | A small fix | asks in plan mode only if unclear, does it, runs the gate | the diff and a report |
 | A new idea or feature | offers to refine it into `plans/NNN-slug.md`, then builds from the plan | a plan on record, the diff, a report |
-| Work across sessions | `/orchestrate`: stages with estimates, a fresh verifier per stage, a handoff before the window runs out | progress in the plan file |
-| A choice between approaches | `/orchestrate explore`: builds each in a local clone and measures it | measured options to pick from |
+| Work across sessions | `/scope`: stages with estimates, a fresh verifier per stage, a handoff before the window runs out | progress in the plan file |
+| A choice between approaches | `/explore`: builds each in a local clone and measures it | measured options to pick from |
 | An audit or a backlog | `/improve`: audits and writes plan files | findings and plans |
 
 Every run ends the same way: **Needs you** first, each decision as one question with its
@@ -44,17 +51,21 @@ will take, how many windows the set needs, and a rough run time.
 
 ## Set up once
 
-![The gate loop: change, gate, app driver, fresh verifier, report; any failure goes back to the change](docs/diagrams/gate-loop.svg)
+![The gate loop: change, gate, app driver, fresh verifier, report; a failure goes back to the change, and after three failed rounds of fixes it comes back to you](docs/diagrams/gate-loop.svg)
 
 1. **Install a profile**, then commit `skills-lock.json`, `.agents/skills/`, `.claude/skills/`
    and `AGENTS.md`.
 2. **Decide the verification toolset.** The first agent proposes the gate (one command for
    lint, types, tests and build) and an app driver, and what to leave to CI, as options for
-   you to pick from. `/create-verification-skill` builds the driver. Every change then loops
-   on them locally until they pass.
+   you to pick from. `/drive` builds the driver. Every change then runs them locally.
 3. **Correct once, never twice.** When you correct an agent for the same thing a second time,
    it turns the correction into a check in the same session. `/correct` sweeps the whole
    repository now and then.
+4. **Keep checks honest.** A check still failing after three rounds of fixes comes back to you
+   as a question. A flaky test is fixed at its cause or deleted with the reason, a change never
+   loosens the check that judges it, and the test fits the change: a journey for a user flow, a
+   property test for an invariant, a differential test against the old code for a rewrite.
+   Judgment calls a reviewer can apply live in `REVIEW.md`, each triggered by the diff.
 
 ![Where a rule should live: architecture first, prose last](docs/diagrams/layers.svg)
 
@@ -72,7 +83,7 @@ will take, how many windows the set needs, and a rough run time.
 | | |
 |---|---|
 | `init --profile <name>` | Install a profile here, seed policy files, write routing and policy blocks |
-| `update --profile <name>` | Pull newer upstream content, regenerate routing and policy blocks |
+| `update [--profile <name>]` | Pull newer upstream content, install what the profile gained, remove own skills it dropped, regenerate routing and policy blocks. Without `--profile`, keep the one `AGENTS.md` records |
 | `list --profile <name>` | Show what a profile resolves to, and what is excluded and why |
 | `audit` | Report upstream skills the manifest has never ruled on |
 | `global` | Install the user-level skills once |
@@ -101,6 +112,6 @@ Profiles extend `core`, so a stack-specific profile is only the delta.
 - [How the set is put together](docs/manifest.md): own skills, upstream skills, policy, and how the manifest settles conflicts.
 - [Policy and model tiers](docs/agents.md): what `AGENTS.md` carries and what enforces it in each tool.
 - [Using improve](docs/improve.md): the audit and plan loop, step by step.
-- [Using orchestrate](docs/orchestrate.md): budgets, estimates and the usage log.
+- [Using scope and explore](docs/scope.md): budgets, estimates, the usage log, and measuring a choice.
 - [Updating](docs/updating.md): keeping the set and every consuming repository current.
 - [Models](docs/models.md): where the model names come from.

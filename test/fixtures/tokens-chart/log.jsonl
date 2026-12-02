@@ -1,0 +1,5 @@
+{"date":"2026-11-18","chunk":"build","model":"opus-5.5","effort":"xhigh","actual_pct_5h":18}
+{"date":"2026-11-20","chunk":"round 9","model":"opus-5.5 + workers","actual_pct_5h":"90 used in this window (0->90) across the takeover"}
+{"date":"2026-11-24","stage":"review","model":"claude-opus-5-5 lead / sonnet reader","window_pct_before":24,"window_pct_after":31}
+{"date":"2026-11-24","stage":"reconcile","model":"gpt-6.2-astra","window_delta_points":39}
+{"date":"2026-11-17","chunk":"verify","model":"opus-5.5","actual_pct_5h":"~2 (bundled in 2->5)"}

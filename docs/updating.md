@@ -51,7 +51,7 @@ git add skills-lock.json .agents/skills .claude/skills AGENTS.md && git commit -
 
 The usage log is `<data>/usage-calibration.jsonl`, where `<data>` is `$SKILLS_DATA_DIR`, or
 `~/.ai` when that is unset or empty. Its format is CALIBRATION ROWS in
-`skills/orchestrate/references/estimates.md`: an estimate row appended before a stage starts and
+`skills/scope/references/estimates.md`: an estimate row appended before a stage starts and
 a result row appended at its boundary, joined by `id`. Every command takes `--file <path>` to use
 another log.
 
@@ -93,16 +93,31 @@ otherwise says to estimate as a guess. Usage for a plan with published multiples
 Max 20x) converts samples from the other such plans when its own are too few, and is marked
 scaled.
 
+## Redrawing the tokens chart
+
+`docs/diagrams/tokens.svg` is drawn from `docs/diagrams/tokens.json`, which gives each bar's
+rule and, for every sample, the usage-log line, its share of the window and why it belongs.
+Edit the data, then redraw the chart and confirm every sample against the log (read-only):
+
+```bash
+cd ~/Dev/skills && node bin/tokens-chart.mjs && node bin/tokens-chart.mjs --check-log
+```
+
+`npm test` fails while the SVG and its data disagree. The published note that shows the chart
+keeps a copy, and a test in that repository fails while its copy differs from this one. Copy
+it over after redrawing.
+
 ## Things that bite
 
-**`--profile` is required and defaults to `web`.** Run `update` in a `cli` project without it
-and the generated `AGENTS.md` block is rewritten to claim the web set. The installed skills stay
-correct — it is the block that lies. Read the `AGENTS.md` diff before committing.
+**`update` keeps the profile `AGENTS.md` records.** Without `--profile`, it reads the profile
+named in the generated block (``Profile `cli`.``). When the block names none and the
+repository has a `skills-lock.json`, it stops and asks for `--profile` rather than install the
+web set. Pass `--profile` to move a repository to another profile.
 
-**`update` never installs a skill a profile gained.** It refreshes what `skills-lock.json` already
-lists and regenerates `AGENTS.md`, so the routing block starts counting a skill that is not
-there. When a profile gains a skill, run `init --profile <name>` in each consumer instead. It
-leaves existing policy files alone and rewrites the same blocks `update` does.
+**`update` converges on the profile.** After refreshing what `skills-lock.json` lists, it
+installs any skill the profile gained and removes own skills the profile no longer lists, as
+after a rename. Skills from other sources are never removed, since a consumer may have added
+them by hand.
 
 **Named policy sections regenerate the same way, except they will not overwrite a local edit.**
 A section whose text is still what the CLI last wrote is replaced from `template/AGENTS.md`. A
@@ -115,8 +130,8 @@ a manifest change the npx form can still serve the old one. `node ~/Dev/skills/b
 the working copy. The npx form is for machines without the checkout — pull first if you push
 from more than one machine.
 
-**The consumer list lives in that loop, not in the manifest.** Adding a project means editing
-the loop. If that list grows past a handful, move it into `skills.json` and read it back.
+**The consumer list lives in `skills-consumers`, not in the manifest.** Adding a project means
+adding a line there. If that list grows past a handful, move it into `skills.json` and read it back.
 
 **A skill is addressed by its declared `name:`, not its directory.** Four Vercel skills declare a
 `vercel-` prefix, mapped under `installNames` in the manifest. A silent partial install — fewer
