@@ -166,3 +166,14 @@ test('proposing line names all three tools', () => {
   const line = renderProposingLine(pair(frozenBoard(), policy), policy);
   assert.equal(line, 'Deep — Opus 5 High · Cursor: Opus 5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High');
 });
+
+test('a fetch that moves no row keeps the stored snapshot and its fetch time', async () => {
+  const { nextSnapshot } = await import('../bin/models.mjs');
+  const stored = { ...frozenBoard(), fetchedAt: '2000-01-01T00:00:00.000Z' };
+  const same = { ...structuredClone(stored), fetchedAt: '2026-12-02T19:21:11.486Z' };
+  assert.deepEqual(nextSnapshot(stored, same), { snapshot: stored, changed: false });
+  const moved = structuredClone(same);
+  moved.rows[0].score += 1;
+  assert.deepEqual(nextSnapshot(stored, moved), { snapshot: moved, changed: true });
+  assert.deepEqual(nextSnapshot(null, same), { snapshot: same, changed: true });
+});

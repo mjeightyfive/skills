@@ -463,6 +463,18 @@ export function rewriteFiles(root, picks, policy) {
   return notes;
 }
 
+const ROW_FIELDS = ['rank', 'name', 'family', 'effort', 'score', 'cost', 'tokens', 'steps'];
+
+/**
+ * The snapshot to keep after a fetch. A fetch that moves no row keeps the stored one, fetch
+ * time included, so a refresh leaves nothing to commit unless a score changed.
+ */
+export function nextSnapshot(stored, fresh) {
+  const key = (s) => JSON.stringify([s.bench, s.rows.map((row) => ROW_FIELDS.map((f) => row[f] ?? null))]);
+  if (stored && key(stored) === key(fresh)) return { snapshot: stored, changed: false };
+  return { snapshot: fresh, changed: true };
+}
+
 export async function refreshModels({ root = ROOT, fetchPage = true, fetcher = fetch, log = console } = {}) {
   if (!isSkillsCheckout(root)) {
     throw new Error('models is source-repo only — run it from the skills git checkout');
@@ -474,10 +486,15 @@ export async function refreshModels({ root = ROOT, fetchPage = true, fetcher = f
   if (fetchPage) {
     try {
       const text = await fetchCursorBench(fetcher);
-      snapshot = snapshotFromPage(text, policy);
-      writeSnapshot(join(root, 'data', 'benchmarks.json'), snapshot);
+      const next = nextSnapshot(snapshot, snapshotFromPage(text, policy));
       fetched = true;
-      log.log(`✓ CursorBench ${snapshot.bench} (${snapshot.rows.length} rows)`);
+      if (next.changed) {
+        writeSnapshot(join(root, 'data', 'benchmarks.json'), next.snapshot);
+        log.log(`✓ CursorBench ${next.snapshot.bench} (${next.snapshot.rows.length} rows)`);
+      } else {
+        log.log(`· CursorBench ${next.snapshot.bench} unchanged since ${next.snapshot.fetchedAt}`);
+      }
+      snapshot = next.snapshot;
     } catch (err) {
       if (!snapshot) throw err;
       log.error(`error fetching CursorBench: ${err.message}`);
