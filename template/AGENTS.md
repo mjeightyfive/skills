@@ -37,10 +37,16 @@ and moving work between tools is the normal case here, not the exception.
 
 More than one task means a table before the first prompt:
 
-| # | Step | Tier | Claude Code | Cursor | Codex |
-|---|---|---|---|---|---|
+| # | Step | Tier | Claude Code | Cursor | Codex | Estimate |
+|---|---|---|---|---|---|---|
 
-A single task carries the same information on one line — `<!-- skills:models:proposing-line:begin -->Deep — Opus 5.5 High · Cursor: Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High<!-- skills:models:proposing-line:end -->`. A step that needs no model at all, such
+The estimate is the share of the current tool's usage window the step will take, low /
+likely / high, from `~/.ai/usage-calibration.jsonl` where rows for this tool, model and plan
+exist, and marked "guess" where none do. A percentage means nothing without its plan, so name
+it: read it from the tool where the tool reports it, otherwise from `~/.ai/subscriptions.json`,
+and never assume one.
+
+A single task carries the same information on one line — `<!-- skills:models:proposing-line:begin -->Deep — Opus 5.5 High · Cursor: Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High<!-- skills:models:proposing-line:end -->`, followed by its estimate. A step that needs no model at all, such
 as running a gate or a commit, is listed as "no model" rather than left out.
 
 <!-- skills:models:effort-table:begin -->
@@ -68,11 +74,26 @@ Every handed-off prompt names its finish line, and when to stop and report.
 
 ## Long runs
 
-Keep going until the named finish line. Stop only when blocked, or at a stop the author, a plan, or a skill has named. Print destructive steps. Keep the task list in a file in the repo so a later session can resume it.
+Keep going until the named finish line. Stop only when blocked, at a stop the author, a plan, or a skill has named, or when more exploring or debugging would not change what happens next. Then say what was tried and what would change it. Print destructive steps. Keep the task list in a file in the repo so a later session can resume it.
 
 A request to pair reverses this for the session: pause at each step and wait.
 
 <!-- skills:policy:long-runs:end -->
+
+<!-- skills:policy:verifying:begin -->
+
+## Verifying
+
+A check counts only if it could have failed.
+
+- A new test counts once it has been seen to fail with the change undone. A test that passes either way checks nothing; delete it rather than report it.
+- When two agents disagree about whether something works, settle it by running something — a test, a benchmark, a screenshot — never by a third opinion.
+- Use the repository's own checks before improvising one: its visual or end-to-end tests, its `verify-<app>` skill and feature map. Anything done by hand twice becomes a script.
+- A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check — architecture, a type, a lint rule whose error names the fix, or a test — and keep prose for what needs judgement. `/correct` does this across a repository.
+- Never write a comment, doc or rule that justifies a workaround. Fix the cause, or report the workaround under Found.
+- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at 375, 768 and 1280 px wide, light and dark where the site has both, whenever a browser is available. Screenshots go in `~/.ai/screenshots/<task>/`, not the repository. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
+
+<!-- skills:policy:verifying:end -->
 
 <!-- skills:policy:reporting-back:begin -->
 
@@ -93,7 +114,8 @@ Each decision under Needs you is written so it can be made without reading back 
 1. **Cache the pricing API response?** The checkout plan waits on this.
    - **Cache for five minutes (recommended)** — pro: halves checkout p95. Con: a price change takes up to five minutes to show.
    - **No cache** — pro: prices are always current. Con: p95 stays near 900 ms.
-2. **Push `main`.** Run `git push origin main`.
+2. **Look at the photo grid on `/photos`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. Screenshots: `~/.ai/screenshots/photo-grid/`.
+3. **Push `main`.** Run `git push origin main`.
 ```
 
 When the run leaves a diff uncommitted, end the reply with copy-pasteable `git add` (explicit paths only, never `git add -A` or `git add .`), `git commit`, and `git push` for that diff. Saying the commands were understood is not a substitute for printing them.

@@ -81,6 +81,7 @@ The goal is not a percentage — it's *which untested code is dangerous*.
 - Slow feedback loops: dev-server or test startup measured in minutes, no watch mode, CI without caching.
 - Onboarding friction: README setup steps that are wrong/incomplete, undocumented required env vars, no `.env.example`.
 - Missing `CLAUDE.md`/`AGENTS.md` — for repos where agents will execute the plans, this is high-leverage: recommend one and include its outline as a plan.
+- Rules in `AGENTS.md` or docs that a check could enforce: an import ban, a required wrapper, a forbidden API. Prose is skipped without failing anything; recommend the lint rule, type or test, with the rule's text as its error message.
 - Error messages/logging: unstructured logs on services, missing request IDs/correlation, debugging requiring code changes.
 
 ## 8. Docs

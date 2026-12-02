@@ -49,7 +49,7 @@
   "profiles": {
     "core": {
       "description": "Any repository, any stack.",
-      "skills": ["mine/improve", "mine/orchestrate", "vercel/writing-guidelines", "karpathy/karpathy-guidelines"]
+      "skills": ["mine/improve", "mine/orchestrate", "mine/correct", "mine/create-verification-skill", "vercel/writing-guidelines", "karpathy/karpathy-guidelines"]
     },
     "web": {
       "description": "React, Next.js, Tailwind. The mje.fi profile.",
@@ -106,6 +106,10 @@
     "skills": ["find/find-skills"]
   },
   "exclude": {
+    "pstack/*": {
+      "reason": "Not a source. cursor/plugins keeps its 66 pstack skills under pstack/skills/ with a second copy under harness/, which audit cannot read, and most lean on pstack's own model rule (setup-pstack), its poteto-mode style and its agents, or open pull requests and commit (benny, maintain-*, arena's worktrees). The two that fill a gap here, correct and create-verification-skill, are vendored as mine/ with their changes in UPSTREAM.md.",
+      "recheck": "If pstack moves to a root skills/ directory and drops the commits and Cursor-only paths, take it as a source instead of the forks."
+    },
     "vercel/deploy-to-vercel": {
       "reason": "Instructs the agent to run `git commit` and `git push`. Policy beats precedence: the diff-only rule outranks the tier order.",
       "recheck": "If upstream gains a no-push mode, reconsider."
@@ -174,6 +178,16 @@
       "domain": "coding behaviour",
       "owner": "karpathy",
       "rule": "karpathy/karpathy-guidelines governs how a change is made: assumptions, size, what it may touch, how it is verified. vercel/react-best-practices fires on the same \"writing, reviewing, or refactoring\" trigger and governs React and Next patterns. They share a trigger, not a job. Where the guidelines say stop and ask, Long runs still holds: ask before the first edit, and mid-run stop only for a question the code cannot answer."
+    },
+    {
+      "domain": "turning repeated corrections into checks",
+      "owner": "mine",
+      "rule": "mine/correct is explicit-invoke only. It fixes a mistake that has come twice at the highest level that works (architecture, then types, then a lint whose error names the fix, then a test) and writes prose last. karpathy/karpathy-guidelines still governs how each change is made."
+    },
+    {
+      "domain": "proving behaviour in the running app",
+      "owner": "mine",
+      "rule": "mine/create-verification-skill is explicit-invoke only. It generates a project-local verify-<app> skill with a feature map; once one exists, it is where the Verifying section's evidence comes from. vercel/web-design-guidelines and jakub/interface-review review the result; they do not drive the app."
     },
     {
       "domain": "orchestrating a task under usage limits",

@@ -50,7 +50,9 @@ effort table in [docs/agents.md](docs/agents.md#model-and-effort).
 Most of the set needs no invoking. The `AGENTS.md` policy holds on every turn, and the
 auto-triggering skills — writing and coding guidelines, React and web-design rules, motion —
 load when a request matches them. What changes with the size of the task is which of the
-explicit-invoke skills to name.
+explicit-invoke skills to name. Whatever the size, a proposed step comes with an estimate as a
+share of the usage window on your current plan, and a run ends with Needs you: each decision as one question, the
+recommended option first, a pro and a con for each.
 
 | Size | Example | Reach for | Tier |
 |---|---|---|---|
@@ -58,6 +60,7 @@ explicit-invoke skills to name.
 | Small | one feature with a clear shape | ask, or `/improve plan` then implement | Standard, or Deep then Mechanical |
 | Medium | a UI pass on one area | `interface-review`, `review-animations` | Standard |
 | Large | a repo audit, a backlog | `/improve`, then one session per plan | Deep, then Mechanical |
+| A choice | which caching strategy, which grid layout | `/orchestrate explore <question>` | Deep, variants at Mechanical or Standard |
 | Too big for one sitting | a migration, a staged refactor, an overnight run | `/orchestrate` | Deep, routing chunks down |
 
 **Tiny.** Ask in plain words. Naming a skill adds nothing, and `orchestrate` skips its
@@ -69,6 +72,9 @@ session implements it. Run `/improve branch` before the PR; merge blockers are l
 
 **Medium.** Name the reviewer: `interface-review` for static UI, `review-animations` for
 motion (both in the `web` profile). Fix in the same session, or turn a long list into plans.
+Visual work comes back with screenshots at 375, 768 and 1280 px, light and dark, and a Needs
+you item asking you to look: how it looks is your call, not the agent's. To choose between
+designs rather than polish one, `prototype` and `variant` build the options side by side.
 
 **Large.** `/improve` covers the most-changed code, `/improve deep` every package. Pick from
 the findings table; each chosen finding becomes a plan, and each plan runs in its own fresh
@@ -76,11 +82,33 @@ session. Plans that share no files run in parallel, the rest in the order `plans
 sets. `/improve reconcile` later checks what landed. The full loop is under
 [Using improve](#using-improve).
 
+**A choice.** When the task is picking between approaches, `/orchestrate explore <question>`
+builds up to 8 of them, each in its own local clone of your last commit under `~/.ai/explore/`,
+so your repository never gains a branch and nothing is committed. Each gets a success test that is a command, not an opinion. Every result,
+failures included, goes into `plans/experiments.md`, so no later session retries an idea that
+already failed. It stops once the remaining options could not change the pick, then asks you
+to choose under Needs you with the measured results as pros and cons. For a UI component,
+`prototype` and `variant` are lighter.
+
 **Too big for one sitting.** `/orchestrate <task>` stages the work against the usage window,
 has a fresh agent verify each change, and parks anything that is your call under Needs you
-while it carries on with the rest. When a stage will not fit before the reset, it writes a
+while it carries on with the rest. Every stage in its plan file carries an estimate before it
+starts and its actual cost once done. When a stage will not fit before the reset, it writes a
 handoff and the prompt that resumes it. It can also drive a batch of `improve` plans:
 `/orchestrate implement plans 001–005 in the order plans/README.md sets`.
+
+At every size, a check counts only if it could have failed: a new test is seen to fail with
+the change undone, and when two agents disagree, something is run to settle it. Exploring or
+debugging stops once more work would not change what happens next, and no comment justifies a
+workaround. The rules are in the Verifying and Long runs sections of `AGENTS.md`.
+
+**When you correct the same thing twice**, `/correct` turns it into a check — architecture, a
+type, a lint rule whose error names the fix, or a test — instead of another line of prose that
+nothing enforces. **To prove behaviour in the running app**, `/create-verification-skill`
+writes a `verify-<app>` skill for the repository: how to launch, health-check and drive the
+app, and a feature map naming each feature from the user's side. Verification then reuses one
+recipe instead of improvising every time. Both are patched forks of skills from pstack; the
+rest of pstack is declined in `skills.json`.
 
 Moving a step to another tool, hand off through the plan file rather than a paste, and take
 the model and effort from the prompt's header; what does not carry over is in
@@ -151,14 +179,29 @@ a stage will not fit before the reset. When work goes to other sessions or tools
 prompt per piece, each carrying its tier and the model and effort to use in every tool.
 
 Invoke it by name — `/orchestrate` followed by the task — or ask explicitly for an orchestrated,
-budgeted run. It never fires on its own (`disable-model-invocation: true`), and it skips the
+budgeted run. `/orchestrate explore <question>` switches to explore mode: it measures several
+approaches in parallel local clones inside a cap you name, logs every result to
+`plans/experiments.md`, and applies the one you pick. It never fires on its own (`disable-model-invocation: true`), and it skips the
 machinery for questions and small jobs.
 
 Estimates come from `~/.ai/usage-calibration.jsonl`, which the skill creates when it is
-missing. Each stage appends a row: date, task, tool, model, effort, and which limit the
-percentage is of. Rows from the same tool and model give percentages; rows from any other give
-relative sizes only. The file lives in the home directory, not in a repository, so every
-project and every tool reads the same history.
+missing. Each stage appends one row in a fixed format: the estimate written before the stage
+started (low / likely / high), what it actually cost, and the tool, model, effort and limit
+the percentage is of. A row without its estimate is not a calibration sample. Before
+estimating, the skill compares past estimates with actuals for the same tool and model and
+scales the new figure when they ran consistently high or low. Rows from any other tool or
+model give relative sizes only. The file lives in the home directory, not in a repository, so
+every project and every tool reads the same history, and prompts printed for other sessions
+carry the row they should append.
+
+Every percentage carries the plan it was measured on, because 10% of a Pro window is about 2%
+of a Max 5x one. The skill reads the plan from the tool where the tool reports it, otherwise
+from `~/.ai/subscriptions.json`, which maps each tool to its plan
+(`{"Claude Code": "Max 5x", "Cursor": "Pro+"}`), and asks once when neither knows. Change that
+file when you change plan. Rows from another Claude plan convert by its published multiple of
+Pro until three rows exist on the new one; other tools publish no multiples, so their other
+plans give relative sizes only. When the tool and the file disagree, the tool wins and the
+skill says so.
 
 It is a skill rather than policy because it is a procedure for one kind of request, not a rule
 that must hold on every turn. Loaded on every turn it would cost context in every session that

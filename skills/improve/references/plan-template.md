@@ -33,6 +33,7 @@ File naming: `plans/NNN-short-slug.md`, numbered in recommended execution order.
 
 - **Priority**: P1 | P2 | P3
 - **Effort**: S | M | L
+- **Estimate**: % of the executor tool's usage window, low / likely / high, with the plan it assumes (`4 / 7 / 12 on Max 5x`), from `~/.ai/usage-calibration.jsonl` rows for the executor's tier and plan, or "guess"
 - **Risk**: LOW | MED | HIGH
 - **Depends on**: plans/NNN-*.md (or "none")
 - **Category**: bug | security | perf | tests | tech-debt | migration | dx | docs | direction
@@ -99,6 +100,7 @@ Include this section only when the plan changes a visible interface.
 
 - Tie every visual choice to a token, component, or pattern already in the repo, and name the file it comes from.
 - Name the patterns this plan will not introduce.
+- Name the pages to screenshot. Done criteria include screenshots at 375, 768 and 1280 px, light and dark where the site has both, saved under `~/.ai/screenshots/<plan slug>/`, and the report's Needs you asks the author to look at them.
 
 ## Git workflow
 
@@ -129,6 +131,8 @@ callers, then remove old path.)
 - Which existing test to use as the structural pattern:
   "model after `src/users/api.test.ts`".
 - Verification: `<test command>` → all pass, including N new tests.
+- Each new test is run once with the change undone and must fail. Record that it did; a test that passes either way is deleted.
+- A plan that removes a pattern also adds the check that stops it returning: a lint rule whose error names the fix, a type, or a test, shown failing on the old code.
 
 ## Done criteria
 
@@ -185,10 +189,10 @@ honor its STOP conditions, and update your row when done.
 
 ## Execution order & status
 
-| Plan | Title | Priority | Effort | Depends on | Status |
-|------|-------|----------|--------|------------|--------|
-| 001  | ...   | P1       | S      | —          | TODO   |
-| 002  | ...   | P1       | M      | 001        | TODO   |
+| Plan | Title | Priority | Effort | Estimate, % of window | Depends on | Status |
+|------|-------|----------|--------|-----------------------|------------|--------|
+| 001  | ...   | P1       | S      | 2 / 4 / 7 (guess)     | —          | TODO   |
+| 002  | ...   | P1       | M      | 5 / 9 / 15 (guess)    | 001        | TODO   |
 
 Status values: `TODO` | `IN PROGRESS — steps 1–N verified` | `BLOCKED — <reason>` | `DONE` | `REJECTED — <reason>`. The executor updates its own row as it goes. On resume, read that row and start at the first step it does not list as verified. `DONE` means every done criterion was run.
 

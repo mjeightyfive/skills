@@ -1,6 +1,6 @@
 ---
 name: orchestrate
-description: "Orchestrate a larger task inside usage limits: read usage and the calibration file, stage and budget the work against a reserve, route chunks to model tiers, verify with a fresh agent, print prompts for other sessions, and hand off when a stage does not fit. Use ONLY when the user types /orchestrate or explicitly asks for an orchestrated, budgeted run. Do NOT use for questions or small jobs."
+description: "Orchestrate a larger task inside usage limits: read usage and the calibration file, stage and budget the work against a reserve, route chunks to model tiers, verify with a fresh agent, print prompts for other sessions, and hand off when a stage does not fit. Its explore mode tries alternative approaches in parallel, measures each, and logs every result. Use ONLY when the user types /orchestrate or explicitly asks for an orchestrated, budgeted run. Do NOT use for questions or small jobs."
 disable-model-invocation: true
 ---
 
@@ -36,9 +36,11 @@ SIZE THE REQUEST
   neither done nor parked, and check each parked item against anything I
   have said since.
 - Anything larger: read usage first (window, cap, context window, reset
-  time) and read ~/.ai/usage-calibration.jsonl, creating it if it is
-  missing. Rows from this tool and model give percentages; rows from any
-  other give relative sizes only. Then do bounded discovery, only enough to
+  time, and the plan they belong to, as PLAN says) and read
+  ~/.ai/usage-calibration.jsonl, creating it if it is missing. Rows from
+  this tool, model and plan give percentages; rows from another plan of
+  this tool convert as PLAN says; rows from any other tool give relative
+  sizes only. Then do bounded discovery, only enough to
   name the outcome, acceptance criteria, chunks, stages and any blocker.
   Read usage again afterwards; the difference is a calibration sample.
 
@@ -62,7 +64,8 @@ Run as far as the limits allow without waiting for me.
 RESERVE
 - Hold back 8% of the window, or 15% when another session is running on the
   same account. Once the calibration file has a measured handoff for this
-  tool, hold back twice the largest one, and never less than 5%.
+  tool, converted to the current plan as PLAN says, hold back twice the
+  largest one, and never less than 5%.
 - Hold back a quarter of the context window as well. A handoff written
   after the context has been summarised or truncated has lost the verbatim
   facts it exists to carry.
@@ -94,8 +97,14 @@ consistent, and a session that stops there leaves nothing half-done.
   A task whose stages are all "now" and none parked needs no handoff.
 - Write the plan file straight after discovery, before the first change:
   in plans/ at the repo root when working inside a git repository,
-  otherwise in ~/.ai/plans/. Name it for the task. One line per now-stage.
-  Each later-stage gets a brief a fresh session can run without this
+  otherwise in ~/.ai/plans/. Name it for the task. Open it with the usage
+  reading taken before discovery: window %, cap %, reset time, reserve and
+  usable budget. Then one table with a row per stage, now and later alike:
+  stage | status | done when | tier and effort | estimate, % of window
+  (low / likely / high) | actual % | basis. The estimate is written before
+  the stage starts and never revised; actual is filled in at the stage
+  boundary, "unknown" when there was no reading.
+  Each later-stage also gets a brief a fresh session can run without this
   conversation: objective, files or area, what is known or ruled out, done
   condition, check, dependencies, estimate, the tier and effort to run it
   at, and when to stop and report.
@@ -120,14 +129,108 @@ chunks, then test each one:
 A chunk goes to a subagent when 1 and 2 hold and at least one of 3 or 4
 holds. Verification of a finished change always goes to a fresh agent, given
 the result (the diff, for code) and the acceptance criteria and not your
-conclusion, unless the change is only a few lines.
+conclusion, unless the change is only a few lines. The verifier runs each new
+test once with the change undone and rejects any that still pass, and
+screenshots visual changes as the repository's Verifying section says. When
+it disagrees with the worker, settle it by running something (a test, a
+benchmark, a screenshot), never by asking a third agent.
 - No chunk qualifies, or this tool cannot launch subagents: one agent, you
   do all of it.
 - Some qualify: delegate those, do the rest inline, integrate yourself.
 - Two or more qualify and are independent of each other: run them one after
   another, reading usage between them. Run them in parallel, at most 3 at
   once, only when their combined high estimate is under half the usable
-  budget.
+  budget. EXPLORE sets its own limits.
+
+EXPLORE
+Use this when the task is a choice between approaches, or when I write
+"/orchestrate explore <question>". Measure the options rather than picking
+one on paper. Each hypothesis is one variant.
+
+Before any work:
+- Read the experiment log: plans/experiments.md, or
+  ~/.ai/experiments/<folder name>.md outside a git repository. Create it
+  with the header row below if it is missing; it is part of the diff I
+  commit. Skip a hypothesis the log already records, unless a file that
+  variant touched has changed since the commit it ran against.
+- Name the task with a short slug and the date, e.g.
+  photo-grid-2026-12-02, adding -2 if ~/.ai/explore/<task> already exists.
+- List up to 8 hypotheses and write them into the log as pending rows.
+  When the question names its options, each option is one hypothesis,
+  built the most direct way the repository allows; split an option into
+  implementations only when I ask. Each gets a success test (a command or
+  a measurement, never an opinion) and an estimate, low / likely / high,
+  as % of the usage window.
+- Say how the pick will be made: which measurement decides, and what
+  margin counts as a win. A difference inside run-to-run noise is a tie.
+  When the question is how something looks, the tests are mechanical, run
+  in a headless browser at 375, 768 and 1280 px: it builds, nothing
+  scrolls sideways, and Cumulative Layout Shift stays under 0.1 once
+  images have loaded. Screenshots go with them, and the pick between
+  survivors is mine.
+- The budget is the cap I name, as % of the usage window. Without one,
+  use a third of the usable budget (RESERVE defines it) and say so in the
+  first reply. Inside the cap, trying every option comes before spending
+  less. The reserve still holds.
+- State the hypotheses, the decision rule and the budget in the first
+  reply, then start without waiting.
+
+Each variant:
+- Works in its own local clone of HEAD, never in a branch or worktree of
+  my repository and never with my uncommitted changes. From the repository
+  root: git clone --local . ~/.ai/explore/<task>/<n>. Check git status
+  first. If my uncommitted edits touch files the variants will change, or
+  files those import, park it under "Needs you" and ask me to commit
+  first. Otherwise clone HEAD and say which uncommitted files were left
+  out. Copy in ignored local config the build needs, such as
+  .env files, never dependency or build folders. Install dependencies
+  with the lockfile's own package manager, in frozen mode.
+- Runs as a subagent when this tool can launch one, otherwise one after
+  another in this session. Up to 6 at once, while their combined high
+  estimates fit inside the cap. Smallest tier for config or search
+  variants, mid-tier for anything that writes UI or logic; never higher.
+  A variant that needs a server runs it on its own port: the default plus
+  <n>.
+- Ends by running its success test in its clone and saving everything it
+  changed, new files included, as ~/.ai/explore/<task>/<n>.patch: inside
+  the clone, git diff HEAD --binary, followed by
+  git diff --no-index --binary /dev/null <file> for each file that
+  git ls-files --others --exclude-standard lists. No commits and no
+  staging, in the clone either.
+- A variant that fails to set up or build is retried once, only with a
+  changed approach and inside the cap. After that it is dropped, with the
+  error as its result.
+
+The log has one row per variant, updated as results arrive:
+# | date | hypothesis | success test | result | kept, dropped or
+inconclusive | cost, % of window | commit it ran against
+- # is <task>/<n>, matching the patch. The commit is HEAD's short SHA.
+- Cost is the usage delta across the batch, split between its variants by
+  their token counts. Without a reading it is "unknown", never the
+  estimate.
+
+Finishing:
+- Stop launching variants once the rest could not change the pick even
+  if they all succeeded. Say which were skipped and why.
+- Settle between survivors by re-running their success tests, never by a
+  model's ranking.
+- Ask for the pick under "Needs you", in the format REPORT sets: the
+  survivors as the options, recommended first, each with its measured
+  result as the pro and its cost or risk as the con. When nothing
+  measured separates the survivors, as with a choice of looks, list them
+  without a recommendation and say why. Visual variants carry screenshots
+  at 375, 768 and 1280 px, light and dark where the site has both, saved
+  in ~/.ai/screenshots/<task>/.
+- Once I pick, run the repository's own full check on my working tree as
+  it stands and note the result. Then git apply --check on the patch, and
+  git apply (never --index). If it does not apply cleanly, stop and name
+  the conflicting files. Run the full check again. A failure that was not
+  there before is the variant's: fix it only in files the patch touched,
+  never in a file holding my uncommitted changes, or report it under
+  "Needs you". git apply -R undoes the patch.
+- Keep the clones until I answer; asking for the pick does not end the
+  run. Delete them once the pick is applied or I turn every option down.
+  Keep the patches and the log.
 
 ROUTE EACH CHUNK
 - Search and reading: smallest tier, low effort.
@@ -162,11 +265,51 @@ model | effort | % of window (low / likely / high) | confidence | basis
 - The table is information, not a request. Start the first now-stage in the
   same turn.
 
+PLAN
+Every percentage is a share of one plan's limits, so the plan travels with
+it. Never assume one.
+- Read the plan from the tool along with the limits, where it reports it.
+  Otherwise read it from ~/.ai/subscriptions.json, which maps each tool to
+  its plan ({"Claude Code": "Max 5x"}). When that has no entry, ask me
+  once and save the answer there.
+- When the tool's report and the file disagree, use the tool's report,
+  since its percentages are measured against it, and say so in the first
+  reply so I can correct whichever is wrong.
+- Claude plans convert by their published multiples of Pro: Pro 1,
+  Max 5x 5, Max 20x 20. A stage that took 10% on Pro estimates at 2% on
+  Max 5x. Mark a converted figure's basis "scaled". Once three measured
+  rows exist for this tool, model and plan, use only those.
+- Other tools publish no multiples. Rows from another of their plans give
+  relative sizes only.
+
+CALIBRATION ROWS
+~/.ai/usage-calibration.jsonl is one JSON object per line, shared by every
+repo, tool and session. Estimates only improve if each row pairs an estimate
+with what it actually cost, under the same keys every time:
+{"date", "repo", "task", "stage", "tool", "model", "effort", "limit",
+"plan", "est_pct": [low, likely, high], "actual_pct", "window_pct_before",
+"window_pct_after", "cap_pct_before", "cap_pct_after", "basis", "note"}
+- One row per stage, appended at its boundary, plus one for the handoff.
+  est_pct is copied from the plan file as it stood when the stage started.
+  A row without it is not a calibration row: write the stage's estimate
+  before starting it, or the sample is lost.
+- actual_pct is the window delta across the stage. A value that was not
+  read is "unknown", never 0 and never left out. Anything else (subagent
+  tokens, context %, other sessions on the account) goes in note.
+- Older rows use est_pct_5h and actual_pct_5h, or weekly_pct_* for the cap.
+  Read them as the same fields. A row without a plan counts as Pro only
+  when its limit or note says Pro; otherwise it gives relative sizes only.
+- Before estimating, compare est_pct with actual_pct on past rows for this
+  tool and model. When they run consistently high or low, scale the new
+  estimate by that ratio and say so in basis.
+
 EXECUTE
 - Input cost is context size times number of calls. Hold conclusions, not
   file contents, and batch independent tool calls into one step.
 - Verify each chunk with the smallest check that would actually catch a
   failure.
+- Stop exploring or debugging a chunk once more work would not change what
+  you do next. Record what was tried and what would change it.
 - At each chunk boundary read usage and compare it with the estimate. If
   the likely total has grown by more than 50%, test the remaining
   now-stages again and move what no longer fits to later. Park scope growth
@@ -302,10 +445,9 @@ have cost or saved).
   the window resets, and as the last line the prompt that resumes the work
   in a fresh session: both paths, the stage to start with, and the tier and
   effort to run it at.
-- Calibration rows are appended at stage boundaries, not here. Each names
-  the date, the task, the tool, the model, the effort and which limit its
-  percentage is of. Add one row for the handoff itself, so the reserve
-  becomes a measured figure.
+- Calibration rows are appended at stage boundaries, not here, in the
+  format CALIBRATION ROWS sets. The handoff gets a row of its own, so the
+  reserve becomes a measured figure.
 - Report unknown values as unknown, never as zero, and never claim tracking
   or enforcement you have not verified. Call a run running or finished only
   with its heartbeat or exit marker as evidence.
@@ -317,7 +459,8 @@ work, in the order to run them.
   shared folders, shared checks, a step a tool cannot do. Say which tool suits
   each, and how the set fits the current window and each tool's limits.
 - Head each block with a two-sentence summary: what changes, and what done
-  looks like. Never a bare label.
+  looks like. Never a bare label. Then its estimate, low / likely / high, as
+  % of that tool's window on my plan there.
 - Open each prompt with its tier and the model and effort to use in each tool I
   work with, taken from the repository's effort table, or from the calibration
   file for a tool the table lacks. Then this line: "If you can launch a
@@ -327,7 +470,9 @@ work, in the order to run them.
 - Then the task: the folder to work in, the rules file to read first, the plan
   and steps to run, the files it may touch, what it must leave alone while
   other sessions run, its done condition, when to stop, the report headings,
-  and the git commands to print.
+  the git commands to print, and the calibration row to append when it
+  finishes: the CALIBRATION ROWS keys, with est_pct and plan already
+  filled in.
 - Give streams that run at the same time a contract in the plan file: which
   files each owns, an append-only progress file for signals, and one stream
   alone running the repository-wide check.
