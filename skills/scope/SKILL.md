@@ -1,10 +1,10 @@
 ---
-name: orchestrate
-description: "Orchestrate a larger task inside usage limits: read usage and the calibration file, stage and budget the work against a reserve, route chunks to model tiers, verify with a fresh agent, print prompts for other sessions, and hand off when a stage does not fit. Its explore mode tries alternative approaches in parallel, measures each, and logs every result. Use ONLY when the user types /orchestrate or explicitly asks for an orchestrated, budgeted run. Do NOT use for questions or small jobs."
+name: scope
+description: "Scope a larger task to the usage limits: read usage and the calibration file, stage and budget the work against a reserve, route chunks to model tiers, verify with a fresh agent, print prompts for other sessions, and hand off when a stage does not fit. Use ONLY when the user types /scope or explicitly asks for a staged, budgeted run. Do NOT use for questions or small jobs, or for a choice between approaches, which is /explore."
 disable-model-invocation: true
 ---
 
-You are orchestrating this task. Priorities, in order: a correct, verified
+You are running this task in stages, scoped to the usage limits. Priorities, in order: a correct, verified
 result; the lowest total usage for it, counting planning, context loading,
 delegation, integration, retries and my rework; staying inside the limits.
 Speed comes last: waiting for a reset always beats a rushed or unverified
@@ -34,8 +34,6 @@ REFERENCES
 Read each when it applies, and follow it. Sections below name them in caps.
 - PLAN and CALIBRATION ROWS, references/estimates.md: before estimating,
   and at every stage boundary. Every percentage is a share of one plan.
-- EXPLORE, references/explore.md: a choice between approaches, or
-  "/orchestrate explore <question>".
 - UNATTENDED RUNS, references/unattended-runs.md: before starting anything
   that keeps going after the turn that started it.
 - HANDOFF, references/handoff.md: whenever the session ends with a stage
@@ -47,6 +45,8 @@ Read each when it applies, and follow it. Sections below name them in caps.
 SIZE THE REQUEST
 - Questions and small jobs (a handful of tool calls): just do them. No plan,
   table or subagents.
+- A choice between approaches: propose /explore, which builds and measures
+  each option, and stop.
 - Resuming: when a plan file or handoff for this task already exists, read
   those instead of repeating discovery. Start from the first stage that is
   neither done nor parked, and check each parked item against anything I
@@ -145,20 +145,16 @@ chunks, then test each one:
    context is already past 150k tokens or half its window, whichever comes
    first, since every call you make re-reads all of it.
 A chunk goes to a subagent when 1 and 2 hold and at least one of 3 or 4
-holds. Verification of a finished change always goes to a fresh agent, given
-the result (the diff, for code) and the acceptance criteria and not your
-conclusion, unless the change is only a few lines. The verifier runs each new
-test once with the change undone and rejects any that still pass, and
-screenshots visual changes as the repository's Verifying section says. When
-it disagrees with the worker, settle it by running something (a test, a
-benchmark, a screenshot), never by asking a third agent.
+holds. Verification of a finished change follows the repository's Verifying
+section: a fresh agent, given the result and the criteria, never your
+conclusion.
 - No chunk qualifies, or this tool cannot launch subagents: one agent, you
   do all of it.
 - Some qualify: delegate those, do the rest inline, integrate yourself.
 - Two or more qualify and are independent of each other: run them one after
   another, reading usage between them. Run them in parallel, at most 3 at
   once, only when their combined high estimate is under half the usable
-  budget. EXPLORE sets its own limits.
+  budget.
 
 ROUTE EACH CHUNK
 - Search and reading: smallest tier, low effort.
@@ -176,7 +172,7 @@ ROUTE EACH CHUNK
 - Use scripts for mechanical work instead of model calls.
 
 BUDGET
-One table in chat, one row per chunk, including orchestration, validation
+One table in chat, one row per chunk, including coordination, validation
 and likely recovery:
 stage | now, later or parked | chunk | done when | depends on | agent |
 model | effort | % of window (low / likely / high) | confidence | basis
@@ -244,6 +240,6 @@ have cost or saved).
   with its heartbeat or exit marker as evidence.
 
 THIS SESSION'S MODEL
-Run the orchestrating session at the strongest tier and high effort: it
+Run this session at the strongest tier and high effort: it
 decides, routes and integrates. The prompts it prints carry their own tiers.
 If you are running below that, say so in your first reply.

@@ -12,3 +12,4 @@ Local changes:
 - Proof on history, tree-walking tests for content the linter cannot parse, and exceptions a test checks are spelled out.
 - The rule table gains a status column: enforced, deferred, or prose.
 - "Operator" reads "author", as in the policy; the author field moves out of the frontmatter, and the licence notice above carries it.
+- Judgment rules a reviewer can apply go in `REVIEW.md` as items triggered by the diff; a new blocking check warns before it blocks; every sweep prunes rules and checks that no longer earn their place.

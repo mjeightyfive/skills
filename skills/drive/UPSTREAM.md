@@ -12,3 +12,5 @@ Local changes:
 - Every feature carries an empty, error or interrupted journey, and every journey is seen to fail once on purpose.
 - `references/web.md` adds two web probes, offered with the toolset: dark-mode snapshots from one load, and hit targets with a shrink-only baseline.
 - The author field moves out of the frontmatter; the licence notice above carries it.
+- Renamed `drive`, short to type. The skill it generates keeps the name `verify-<app>`.
+- Fixing a failing journey stops after three rounds, as the Verifying policy says.

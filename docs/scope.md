@@ -1,17 +1,20 @@
-# Using orchestrate
+# Using scope and explore
 
-`orchestrate` is in every profile. It runs a task too large for one sitting inside the usage
+`scope` is in every profile. It runs a task too large for one sitting inside the usage
 limits: it reads the window and the cap, sizes the work against a held-back reserve, splits it
 into stages that each end at a checkpoint, routes chunks to the smallest model tier that can do
 them, has a fresh agent verify each finished change, and writes a plan file and a handoff when
 a stage will not fit before the reset. When work goes to other sessions or tools, it prints one
 prompt per piece, each carrying its tier and the model and effort to use in every tool.
 
-Invoke it by name — `/orchestrate` followed by the task — or ask explicitly for an orchestrated,
-budgeted run. `/orchestrate explore <question>` switches to explore mode: it measures several
-approaches in parallel local clones inside a cap you name, logs every result to
-`plans/experiments.md`, and applies the one you pick. It never fires on its own (`disable-model-invocation: true`), and it skips the
-machinery for questions and small jobs.
+Invoke it by name — `/scope` followed by the task — or ask explicitly for a staged, budgeted
+run. It never fires on its own (`disable-model-invocation: true`), and it skips the machinery
+for questions and small jobs.
+
+`explore`, also in every profile, settles a choice between approaches. `/explore <question>`
+builds each approach in its own throwaway local clone inside a budget you name, measures it with
+a success test, logs every result to `plans/experiments.md`, and applies the one you pick. It
+holds the same handoff reserve and reports in the same format as every other run.
 
 Estimates come from the usage log, `usage-calibration.jsonl` in the data folder
 (`$SKILLS_DATA_DIR`, or `~/.ai` when that is unset). Each stage gives two rows, joined by an
@@ -35,16 +38,16 @@ Rows from another Claude plan convert by its published multiple of Pro until thr
 on the new one; other tools publish no multiples, so their other plans give relative sizes
 only.
 
-The window is watched in every session, not only an orchestrated one. Before a job, the agent
+The window is watched in every session, not only a scoped one. Before a job, the agent
 checks its high estimate against what is left of the window minus a reserve for a handoff, and
 says up front when it will not fit. When the reserve is reached it finishes the change in hand,
 stops, and asks whether to write a handoff for a fresh session.
 
 It is a skill rather than policy because it is a procedure for one kind of request, not a rule
 that must hold on every turn. Loaded on every turn it would cost context in every session that
-never orchestrates anything; loaded on request it costs nothing until it is used.
+never runs a staged task; loaded on request it costs nothing until it is used.
 
 Run it on the strongest tier at high effort — the Deep row of the effort table in
 [agents.md](agents.md#model-and-effort), in whichever tool you are in. The
-orchestrating session decides, routes and integrates; the prompts it prints carry their own
+scoping session decides, routes and integrates; the prompts it prints carry their own
 tiers.

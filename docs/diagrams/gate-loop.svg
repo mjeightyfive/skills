@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 224" width="800" height="224" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 224" width="1600" height="448" role="img" aria-labelledby="t d">
 <title id="t">The gate loop</title>
-<desc id="d">A change runs through the gate, then the app driver, then a fresh verifier that sees only the diff and the criteria. Any failure goes back to the change: fix the cause and run again. Passing work is reported, decisions first. The gate and the driver are local commands, set up once and run at no model cost.</desc>
+<desc id="d">A change runs through the gate, then the app driver, then a fresh verifier that sees only the diff and the criteria. Any failure goes back to the change: fix the cause and run again, for at most three rounds; a check still failing after the third goes to the author as a question. Passing work is reported, decisions first. The gate and the driver are local commands, set up once and run at no model cost.</desc>
 <style>
   text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1f2328; }
   .muted { fill: #59636e; }
@@ -43,6 +43,6 @@
 <rect class="good" x="652" y="56" width="128" height="74" rx="8"/><text x="716" y="84" text-anchor="middle" font-size="14" font-weight="600">Report</text><text x="716" y="104" text-anchor="middle" font-size="12" class="muted">Needs you first</text>
 <path class="line" d="M558 130 V180 H84 V132" marker-end="url(#arrow)"/>
 <path class="line" d="M242 130 V180"/><path class="line" d="M400 130 V180"/>
-<text x="321" y="204" text-anchor="middle" font-size="13">Any check fails: fix the cause, run again</text>
+<text x="321" y="204" text-anchor="middle" font-size="13">Any check fails: fix the cause and rerun. Three rounds failed: Needs you</text>
 <text x="716" y="160" text-anchor="middle" font-size="12" class="muted">Evidence in the</text><text x="716" y="176" text-anchor="middle" font-size="12" class="muted">data folder</text>
 </svg>

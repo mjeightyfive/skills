@@ -49,7 +49,7 @@
   "profiles": {
     "core": {
       "description": "Any repository, any stack.",
-      "skills": ["mine/improve", "mine/orchestrate", "mine/correct", "mine/create-verification-skill", "vercel/writing-guidelines", "karpathy/karpathy-guidelines"]
+      "skills": ["mine/improve", "mine/scope", "mine/explore", "mine/correct", "mine/drive", "vercel/writing-guidelines", "karpathy/karpathy-guidelines"]
     },
     "web": {
       "description": "React, Next.js, Tailwind.",
@@ -107,7 +107,7 @@
   },
   "exclude": {
     "pstack/*": {
-      "reason": "Not a source. cursor/plugins keeps its 66 pstack skills under pstack/skills/ with a second copy under harness/, which audit cannot read, and most lean on pstack's own model rule (setup-pstack), its poteto-mode style and its agents, or open pull requests and commit (benny, maintain-*, arena's worktrees). The two that fill a gap here, correct and create-verification-skill, are vendored as mine/ with their changes in UPSTREAM.md.",
+      "reason": "Not a source. cursor/plugins keeps its 66 pstack skills under pstack/skills/ with a second copy under harness/, which audit cannot read, and most lean on pstack's own model rule (setup-pstack), its poteto-mode style and its agents, or open pull requests and commit (benny, maintain-*, arena's worktrees). The two that fill a gap here, correct and create-verification-skill, are vendored as mine/correct and mine/drive, with their changes in UPSTREAM.md.",
       "recheck": "If pstack moves to a root skills/ directory and drops the commits and Cursor-only paths, take it as a source instead of the forks."
     },
     "vercel/deploy-to-vercel": {
@@ -163,7 +163,7 @@
       "reason": "Builds on a local branch, which the branch rule forbids."
     },
     "emil/fix-layout-shift": {
-      "reason": "Left out to keep the set lean. Content that jumps is caught by the interface reviewers and by the layout-shift test in orchestrate's explore mode, so a dedicated fixer adds a skill without adding a check.",
+      "reason": "Left out to keep the set lean. Content that jumps is caught by the interface reviewers and by the layout-shift test in explore, so a dedicated fixer adds a skill without adding a check.",
       "recheck": "If layout shift keeps coming up in reviews, add it to the web profile."
     }
   },
@@ -191,12 +191,12 @@
     {
       "domain": "proving behaviour in the running app",
       "owner": "mine",
-      "rule": "mine/create-verification-skill is explicit-invoke only. It proposes the verification toolset, local versus CI, for the author to choose, then generates a project-local verify-<app> skill with a feature map; once one exists, it is where the Verifying section's evidence comes from. vercel/web-design-guidelines and jakub/interface-review review the result; they do not drive the app."
+      "rule": "mine/drive is explicit-invoke only. It proposes the verification toolset, local versus CI, for the author to choose, then generates a project-local verify-<app> skill with a feature map; once one exists, it is where the Verifying section's evidence comes from. vercel/web-design-guidelines and jakub/interface-review review the result; they do not drive the app."
     },
     {
-      "domain": "orchestrating a task under usage limits",
+      "domain": "staging a task under usage limits",
       "owner": "mine",
-      "rule": "mine/orchestrate is explicit-invoke only: it stages, budgets and routes a task when asked by name, and never fires on its own. Coding behaviour inside each chunk stays with karpathy/karpathy-guidelines."
+      "rule": "mine/scope is explicit-invoke only: it stages, budgets and routes a task when asked by name, and never fires on its own. mine/explore is explicit-invoke too: it settles a choice between approaches by building each in a throwaway local clone and measuring it. Coding behaviour inside each chunk stays with karpathy/karpathy-guidelines."
     }
   ]
 }

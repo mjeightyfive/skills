@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="760" height="430" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="1520" height="860" role="img" aria-labelledby="t d">
 <title id="t">Working by task size</title>
-<desc id="d">Six sizes of request, each with its own path: tiny changes are just done, a small fix uses plan mode only when unclear, a new idea is offered as a numbered plan, work that spans sessions uses orchestrate, a choice uses orchestrate explore, an audit uses improve. Every path runs the gate and the app driver until they pass, then reports.</desc>
+<desc id="d">Six sizes of request, each with its own path: tiny changes are just done, a small fix uses plan mode only when unclear, a new idea is offered as a numbered plan, work that spans sessions uses scope, a choice uses explore, an audit uses improve. Every path runs the gate, and the app driver when the change shows in the app, loops for up to three rounds of fixes, then reports.</desc>
 <style>
   text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1f2328; }
   .muted { fill: #59636e; }
@@ -42,11 +42,11 @@
 <path class="line" d="M558 148 H588" marker-end="url(#arrow)"/>
 <rect class="box" x="20" y="182" width="180" height="40" rx="6"/><text x="110" y="207" text-anchor="middle" font-size="14" font-weight="600">Spans sessions</text>
 <path class="line" d="M200 202 H226" marker-end="url(#arrow)"/>
-<rect class="box" x="228" y="182" width="330" height="40" rx="6"/><text x="243" y="207" font-size="13">/orchestrate: stages, estimates, handoffs</text>
+<rect class="box" x="228" y="182" width="330" height="40" rx="6"/><text x="243" y="207" font-size="13">/scope: stages, estimates, handoffs</text>
 <path class="line" d="M558 202 H588" marker-end="url(#arrow)"/>
 <rect class="box" x="20" y="236" width="180" height="40" rx="6"/><text x="110" y="261" text-anchor="middle" font-size="14" font-weight="600">A choice of approaches</text>
 <path class="line" d="M200 256 H226" marker-end="url(#arrow)"/>
-<rect class="box" x="228" y="236" width="330" height="40" rx="6"/><text x="243" y="261" font-size="13">/orchestrate explore: measure each option</text>
+<rect class="box" x="228" y="236" width="330" height="40" rx="6"/><text x="243" y="261" font-size="13">/explore: measure each option</text>
 <path class="line" d="M558 256 H588" marker-end="url(#arrow)"/>
 <rect class="box" x="20" y="290" width="180" height="40" rx="6"/><text x="110" y="315" text-anchor="middle" font-size="14" font-weight="600">Audit or backlog</text>
 <path class="line" d="M200 310 H226" marker-end="url(#arrow)"/>
@@ -60,8 +60,8 @@
 <text x="665" y="175" text-anchor="middle" font-size="13" font-weight="400" class="muted">journeys by</text>
 <text x="665" y="196" text-anchor="middle" font-size="13" font-weight="400" class="muted">feature ID</text>
 <text x="665" y="238" text-anchor="middle" font-size="13" font-weight="400" class="muted">Set up once.</text>
-<text x="665" y="259" text-anchor="middle" font-size="13" font-weight="400" class="muted">Loop until</text>
-<text x="665" y="280" text-anchor="middle" font-size="13" font-weight="400" class="muted">it passes.</text>
+<text x="665" y="259" text-anchor="middle" font-size="13" font-weight="400" class="muted">Driver when the</text>
+<text x="665" y="280" text-anchor="middle" font-size="13" font-weight="400" class="muted">app changes.</text>
 <path class="line" d="M665 330 V358" marker-end="url(#arrow)"/>
 <rect class="good" x="20" y="360" width="720" height="50" rx="8"/><text x="380" y="382" text-anchor="middle" font-size="14" font-weight="600">Report: Needs you, Changed, Found, Not verified</text><text x="380" y="400" text-anchor="middle" font-size="12" class="muted">Decisions as questions with options. Git commands printed for you to run.</text>
 </svg>

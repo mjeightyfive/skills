@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" width="800" height="320" role="img" aria-labelledby="t d">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" width="1600" height="640" role="img" aria-labelledby="t d">
 <title id="t">Where a rule should live</title>
 <desc id="d">Six layers, widest first: architecture, types, lint, tests that assert outcomes, the app driver, and prose last and narrowest. A correction that repeats moves up to the highest layer that can hold it. The top five run as commands at no model cost; prose is enforced by nothing.</desc>
 <style>

@@ -38,8 +38,8 @@ rules, skills hold the procedures, and `plans/` holds the record agents can be p
 | Tiny: a typo, a rename, one line | Do it, run the gate, report. |
 | Small fix: one file or one behaviour | Plan mode only if the request is unclear. Do it, run the gate, report. |
 | New idea or feature | Offer once to refine it into a numbered plan. On yes, plan mode for the questions, then `plans/NNN-slug.md` from `.agents/skills/improve/references/plan-template.md` with its row in `plans/README.md`, then build from the plan. On no, treat it as a small fix. |
-| Spans sessions or usage windows | Propose `/orchestrate` over the plans. |
-| A choice between approaches | Propose `/orchestrate explore`. |
+| Spans sessions or usage windows | Propose `/scope` over the plans. |
+| A choice between approaches | Propose `/explore`. |
 | Nothing to check the work with | Propose the verification toolset first, as Verifying says. |
 | An audit or a backlog | Propose `/improve`. |
 
@@ -86,11 +86,9 @@ as running a gate or a commit, is listed as "no model" rather than left out.
 | Mechanical | Renames, file moves, config edits, executing an already-written plan | Opus 5.5 Low · Haiku 5.5 | Grok 4.7 Fast · Opus 5.5 Low · GPT-5.6 Sol Low | gpt-6.2-sol Low |
 <!-- skills:models:effort-table:end -->
 
-Two caveats that bite in practice. Cursor's effort switching needs Pro or higher; the Cursor
-column assumes Pro+, where every effort in it can be set. And enforcement does not travel:
-moving a step out of Claude Code drops `permissions.deny`. In Cursor the allowlist Run Mode is
-the guard, in Codex the sandbox mode, and the prose above carries the rest, so say so when a
-step runs near git.
+Enforcement does not travel: moving a step out of Claude Code drops `permissions.deny`. In
+Cursor the allowlist Run Mode is the guard, in Codex the sandbox mode, and the prose above
+carries the rest, so say so when a step runs near git.
 
 The prompt text itself is portable. Write it once; only the model, the effort and the
 enforcement differ between tools.
@@ -115,7 +113,7 @@ hand so nothing is left broken, stop, and ask whether to write a handoff: where 
 stands, what is verified and what is next, in the plan file, for a fresh session. Unattended,
 write it without asking.
 
-Keep contexts small. A long context is re-read on every call and is the largest single cost, so past about 150k tokens, or half the context window, write the state into the plan file and continue in a fresh session. Fan reading and searching out to fresh agents in parallel; keep decisions, and edits to shared files, in one place, one at a time.
+Keep contexts small. A long context is re-read on every call, so every call costs more as it grows. Past about 150k tokens, or half the context window, write the state into the plan file and continue in a fresh session. Fan reading and searching out to fresh agents in parallel; keep decisions, and edits to shared files, in one place, one at a time.
 
 A request to pair reverses this for the session: pause at each step and wait.
 
@@ -128,13 +126,16 @@ A request to pair reverses this for the session: pause at each step and wait.
 A check counts only if it could have failed. Most of a task's tokens belong here, spent as
 commands that check and report in a line, not as reading and re-reading by eye.
 
-- **Gate first.** The repository has one command that runs every fast check: lint, types, unit tests, build. When it has no gate or no app driver, or the project is new, propose the verification toolset before feature work: what runs locally (the gate, and an app driver that launches the app and walks its journeys) and what is left to CI (cross-browser runs, long end-to-end suites, load tests). Give options under Needs you, recommended first; the author decides case by case. Set it up once, then run it after each change until it passes. `create-verification-skill` builds the driver.
+- **Gate first.** The repository has one command that runs every fast check: lint, types, unit tests, build. When it has no gate or no app driver, or the project is new, propose the verification toolset before feature work: what runs locally (the gate, and an app driver that launches the app and walks its journeys) and what is left to CI (cross-browser runs, long end-to-end suites, load tests). Give options under Needs you, recommended first; the author decides case by case. Set it up once, then run it after each change until it passes, for at most three rounds of fixes: a check still failing after the third stops the loop and goes under Needs you with what was tried. `/drive` builds the driver.
 - A new test counts once it has been seen to fail with the change undone. A test that passes either way checks nothing; delete it rather than report it.
 - A test asserts what a user or caller observes. One that breaks when only internals change is rewritten against the outcome or deleted.
 - Journeys cover the empty, error and interrupted states as well as the happy path.
-- A change longer than a few lines is checked by a fresh agent given the diff and the criteria, never the worker's conclusion. When two agents disagree about whether something works, settle it by running something — a test, a benchmark, a screenshot — never by a third opinion. Each such run states what it expects before it runs.
-- Use the repository's own checks before improvising one: its gate, its visual or end-to-end tests, its `verify-<app>` skill and feature map. Anything done by hand twice becomes a script.
-- A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey — and keep prose for what needs judgement. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
+- Pick the test by the change. A user flow gets a driver journey. An invariant, a round trip, an idempotent action or an optimised path gets a property test from the language's generator library. A rewrite or migration gets a differential test against the old code, with irrelevant differences normalised and approved ones listed.
+- A flaky test is fixed at its cause. Never skip it, add a sleep or retry it until it passes; when the cause cannot be found, delete it and say why under Found.
+- A change never loosens the check that judges it to reach green: no changed expected value, disabled rule, grown baseline or relaxed gate config. A test rewritten or deleted under the lines above, or a baseline shrinking as fixes land, is named under Changed with the reason.
+- A change longer than a few lines is checked by a fresh agent given the diff and the criteria, never the worker's conclusion. The criteria include the `REVIEW.md` items whose trigger the diff matches, and the verifier reads any changed check first. When two agents disagree about whether something works, settle it by running something — a test, a benchmark, a screenshot — never by a third opinion. Each such run states what it expects before it runs.
+- Use the repository's own checks, its `verify-<app>` skill included, before improvising one, and turn anything done by hand twice into a script.
+- A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey — and keep prose, or a `REVIEW.md` item, for what needs judgement. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
 - An agent sees only the files it opened and copies the nearest example. Fixing a pattern means fixing the examples it would copy, too.
 - Never write a comment, doc or rule that justifies a workaround. Fix the cause, or report the workaround under Found.
 - Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at 375, 768 and 1280 px wide, light and dark where the site has both, whenever a browser is available. Screenshots go in the data folder's `screenshots/<task>/`, not the repository. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
@@ -166,7 +167,7 @@ Each decision under Needs you is written so it can be made without reading back 
 
 When the run leaves a diff uncommitted, end the reply with copy-pasteable `git add` (explicit paths only, never `git add -A` or `git add .`), `git commit`, and `git push` for that diff. Saying the commands were understood is not a substitute for printing them.
 
-A review lists only what would block the merge. For each item give the file and line, why it is wrong, and how to show it fails. A security finding states what the failing test asserts, with no payload.
+A review lists only what would block the merge; a problem the change did not introduce is marked pre-existing and goes under Found. For each item give the file and line, why it is wrong, and how to show it fails. A security finding states what the failing test asserts, with no payload.
 
 <!-- skills:policy:reporting-back:end -->
 

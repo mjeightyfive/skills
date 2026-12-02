@@ -1,7 +1,22 @@
-EXPLORE
-Use this when the task is a choice between approaches, or when I write
-"/orchestrate explore <question>". Measure the options rather than picking
-one on paper. Each hypothesis is one variant.
+---
+name: explore
+description: "Settle a choice between approaches by building each one and measuring it: up to eight hypotheses, each in its own throwaway local clone with a success test, run in parallel inside a budget, logged to plans/experiments.md, with the pick left to the user and the chosen patch applied. Use ONLY when the user types /explore or explicitly asks to try the options and measure them. Do NOT use for questions, small jobs or a plain search of the codebase."
+disable-model-invocation: true
+---
+
+You are settling a choice between approaches by measuring them rather than
+picking one on paper. Each hypothesis is one variant. Open your first reply
+with the tool, model and effort you are running at.
+
+TERMS
+- The window is the usage limit that resets soonest. Percentages are of the
+  full window. Read it, and the time it resets, however this tool exposes
+  them.
+- The usable budget is what is left of the window minus the handoff reserve
+  that the Long runs section of AGENTS.md sets.
+- Tiers are smallest, mid-tier and strongest: whatever models this tool
+  offers at those levels.
+- <data> is the data folder: $SKILLS_DATA_DIR, or ~/.ai when that is unset.
 
 Before any work:
 - Read the experiment log: plans/experiments.md, or
@@ -25,7 +40,7 @@ Before any work:
   images have loaded. Screenshots go with them, and the pick between
   survivors is mine.
 - The budget is the cap I name, as % of the usage window. Without one,
-  use a third of the usable budget (RESERVE defines it) and say so in the
+  use a third of the usable budget and say so in the
   first reply. Inside the cap, trying every option comes before spending
   less. The reserve still holds.
 - State the hypotheses, the decision rule and the budget in the first
@@ -70,7 +85,7 @@ Finishing:
   if they all succeeded. Say which were skipped and why.
 - Settle between survivors by re-running their success tests, never by a
   model's ranking.
-- Ask for the pick under "Needs you", in the format REPORT sets: the
+- Ask for the pick under "Needs you", in the format the Reporting back section of AGENTS.md sets: the
   survivors as the options, recommended first, each with its measured
   result as the pro and its cost or risk as the con. When nothing
   measured separates the survivors, as with a choice of looks, list them

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, lstatSync, readlinkSync, symlinkSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, cpSync, lstatSync, readlinkSync, symlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePolicySections, syncAgentsMd, ROUTING_BEGIN, ROUTING_END } from './agents-md.mjs';
@@ -58,6 +58,31 @@ function groupBySource(refs) {
     groups.get(source).skills.push(installName(source, skill));
   }
   return groups;
+}
+
+/**
+ * What `update` installs and removes so a consumer matches its profile. A skill the
+ * profile lists but the lockfile lacks is added, from any source. A skill this repository
+ * owns that the lockfile holds but the profile no longer lists, as after a rename, is
+ * removed. Skills from other sources are never removed: a consumer may have added them.
+ * A missing skill whose folder is already on disk is skipped, never overwritten: the
+ * lockfile does not know it, so it may be the consumer's own.
+ */
+export function reconcile(lockSkills, refs, ownRepo, onDisk = new Set()) {
+  const name = (ref) => installName(...ref.split('/'));
+  const wanted = new Set(refs.map(name));
+  const missing = refs.filter((ref) => !(name(ref) in lockSkills));
+  const add = missing.filter((ref) => !onDisk.has(name(ref)));
+  const skipped = missing.filter((ref) => onDisk.has(name(ref))).map(name);
+  const remove = Object.entries(lockSkills)
+    .filter(([n, entry]) => entry.source === ownRepo && !wanted.has(n))
+    .map(([n]) => n);
+  return { add, remove, skipped };
+}
+
+/** The profile a consumer's AGENTS.md routing block records, or null when it records none. */
+export function recordedProfile(agentsText) {
+  return agentsText.match(/^Profile `([\w-]+)`\./m)?.[1] ?? null;
 }
 
 /** Everything the manifest has an opinion about, included or excluded. */
@@ -356,8 +381,10 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
 
   ${c.cyan('init')}    [--profile web] [--agents claude-code,cursor,codex] [--local]
           Install a profile here, seed the policy files, write routing and policy blocks.
-  ${c.cyan('update')}  [--profile web]
-          Pull newer upstream content and regenerate routing and policy blocks.
+  ${c.cyan('update')}  [--profile <name>]
+          Pull newer upstream content, install what the profile gained, remove own skills it
+          dropped, and regenerate routing and policy blocks. Without --profile, keep the
+          profile AGENTS.md records.
           In this checkout, also refreshes CursorBench model names first.
   ${c.cyan('models')}
           Fetch CursorBench and rewrite model names in this repo (source checkout only).
@@ -368,7 +395,7 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
   ${c.cyan('global')}
           Install the user-level skills once.
   ${c.cyan('calibration')} [--file <data>/usage-calibration.jsonl]
-          Check the usage log against the orchestrate row format. Read-only.
+          Check the usage log against the scope row format. Read-only.
   ${c.cyan('calibration add')} estimate|result --json '<row>' [--file ...]
           Validate one row, append it to the log, and print its id.
   ${c.cyan('calibration advise')} --tool <t> --model <m> --plan <p> [--file ...]
@@ -404,6 +431,16 @@ if (invokedDirectly) {
       break;
     }
     case 'update': {
+      // Without --profile, keep the profile this repository was set up with: the default would
+      // install the web set into a project on another profile.
+      const agentsPath = join(CWD, 'AGENTS.md');
+      const recorded = existsSync(agentsPath) ? recordedProfile(readFileSync(agentsPath, 'utf8')) : null;
+      const target = arg('--profile') ?? recorded ?? profile;
+      const lockPath = join(CWD, 'skills-lock.json');
+      if (!arg('--profile') && !recorded && existsSync(lockPath)) {
+        die('AGENTS.md records no profile. Pass --profile <name> so update installs the right set.');
+      }
+      if (!process.argv.includes('--profile')) console.log(c.dim(`profile ${target}${recorded ? ', as AGENTS.md records' : ''}`));
       if (resolve(CWD) === ROOT && isSkillsCheckout()) {
         try {
           const result = await refreshModels();
@@ -417,7 +454,23 @@ if (invokedDirectly) {
       } catch {
         die('`skills update` failed');
       }
-      writeAgents(profile);
+      if (existsSync(lockPath)) {
+        const lock = JSON.parse(readFileSync(lockPath, 'utf8')).skills ?? {};
+        const skillsDir = join(CWD, '.agents', 'skills');
+        const onDisk = new Set(existsSync(skillsDir) ? readdirSync(skillsDir) : []);
+        const { add: missing, remove: stale, skipped } = reconcile(lock, resolveProfile(target), MANIFEST.sources.mine.repo, onDisk);
+        if (skipped.length) console.log(c.yellow(`  left alone, on disk but not in skills-lock.json: ${skipped.join(', ')}`));
+        if (missing.length) install(groupBySource(missing), { agents, local });
+        if (stale.length) {
+          console.log(`\n${c.cyan('→')} removing ${stale.join(', ')} ${c.dim('(no longer in the profile)')}`);
+          try {
+            execFileSync('npx', ['-y', 'skills@latest', 'remove', ...stale, '-y'], { stdio: 'inherit', cwd: CWD });
+          } catch {
+            die(`removing ${stale.join(', ')} failed. Re-run it by hand, then run update again:\n  npx skills remove ${stale.join(' ')} -y`);
+          }
+        }
+      }
+      writeAgents(target);
       warnClaudeLink();
       console.log(`\n${c.dim('Now run')} skills-setup audit ${c.dim('to catch skills upstream added since you last looked.')}`);
       break;

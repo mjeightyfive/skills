@@ -1,5 +1,5 @@
 // Checks, extends and reads back the usage log (<data>/usage-calibration.jsonl) in the
-// CALIBRATION ROWS format of skills/orchestrate/references/estimates.md. Appending a row is
+// CALIBRATION ROWS format of skills/scope/references/estimates.md. Appending a row is
 // the only write: nothing here rewrites or reorders the log.
 
 import { homedir } from 'node:os';

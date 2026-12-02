@@ -150,7 +150,7 @@ Stop and report back (do not improvise) if:
 
 - The code at the locations in "Current state" doesn't match the excerpts
   (the codebase has drifted since this plan was written).
-- A step's verification fails twice after a reasonable fix attempt.
+- A step's verification still fails after three rounds of fixes.
 - The fix appears to require touching an out-of-scope file.
 - You discover the assumption "<key assumption>" is false.
 
