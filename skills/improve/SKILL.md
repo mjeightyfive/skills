@@ -4,7 +4,6 @@ description: Audit a WHOLE codebase as a senior advisor and write self-contained
 license: MIT
 disable-model-invocation: true
 metadata:
-  author: shadcn
   version: "1.0.0"
 ---
 

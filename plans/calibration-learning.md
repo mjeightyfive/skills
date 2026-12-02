@@ -18,7 +18,7 @@
 - **Depends on**: the decision below on who writes the log. Also, nothing else may be editing
   `skills/orchestrate/SKILL.md` at the same time
 - **Planned at**: commit `f7c6f75`, 2026-12-02
-- **State**: not started
+- **State**: done (2026-12-02)
 
 ## Why this matters
 

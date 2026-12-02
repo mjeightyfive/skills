@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 224" width="800" height="224" role="img" aria-labelledby="t d">
+<title id="t">The gate loop</title>
+<desc id="d">A change runs through the gate, then the app driver, then a fresh verifier that sees only the diff and the criteria. Any failure goes back to the change: fix the cause and run again. Passing work is reported, decisions first. The gate and the driver are local commands, set up once and run at no model cost.</desc>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1f2328; }
+  .muted { fill: #59636e; }
+  .box { fill: #f6f8fa; stroke: #d1d9e0; stroke-width: 1; }
+  .accent { fill: #ddf4ff; stroke: #0969da; stroke-width: 1; }
+  .good { fill: #dafbe1; stroke: #1a7f37; stroke-width: 1; }
+  .warn { fill: #fff8c5; stroke: #9a6700; stroke-width: 1; }
+  .line { stroke: #59636e; stroke-width: 1.5; fill: none; }
+  .head { fill: #59636e; }
+  .bar { fill: #0969da; }
+  .bar-good { fill: #1a7f37; }
+  .grid { stroke: #d1d9e0; stroke-width: 1; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    .muted { fill: #9198a1; }
+    .box { fill: #151b23; stroke: #3d444d; }
+    .accent { fill: #121d2f; stroke: #4493f8; }
+    .good { fill: #12261e; stroke: #3fb950; }
+    .warn { fill: #272115; stroke: #d29922; }
+    .line { stroke: #9198a1; }
+    .head { fill: #9198a1; }
+    .bar { fill: #4493f8; }
+    .bar-good { fill: #3fb950; }
+    .grid { stroke: #3d444d; }
+  }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<path class="line" d="M178 46 V38 H464 V46"/><text x="321" y="30" text-anchor="middle" font-size="12" class="muted">Local commands: set up once, run at no model cost</text>
+<rect class="box" x="20" y="56" width="128" height="74" rx="8"/><text x="84" y="84" text-anchor="middle" font-size="14" font-weight="600">Change</text><text x="84" y="104" text-anchor="middle" font-size="12" class="muted">smallest diff</text>
+<path class="line" d="M148 93 H176" marker-end="url(#arrow)"/>
+<rect class="accent" x="178" y="56" width="128" height="74" rx="8"/><text x="242" y="84" text-anchor="middle" font-size="14" font-weight="600">Gate</text><text x="242" y="104" text-anchor="middle" font-size="12" class="muted">lint, types,</text>
+<text x="242" y="120" text-anchor="middle" font-size="12" class="muted">tests, build</text>
+<path class="line" d="M306 93 H334" marker-end="url(#arrow)"/>
+<rect class="accent" x="336" y="56" width="128" height="74" rx="8"/><text x="400" y="84" text-anchor="middle" font-size="14" font-weight="600">App driver</text><text x="400" y="104" text-anchor="middle" font-size="12" class="muted">the journey</text>
+<text x="400" y="120" text-anchor="middle" font-size="12" class="muted">by feature ID</text>
+<path class="line" d="M464 93 H492" marker-end="url(#arrow)"/>
+<rect class="box" x="494" y="56" width="128" height="74" rx="8"/><text x="558" y="84" text-anchor="middle" font-size="14" font-weight="600">Fresh verifier</text><text x="558" y="104" text-anchor="middle" font-size="12" class="muted">the diff and</text>
+<text x="558" y="120" text-anchor="middle" font-size="12" class="muted">criteria only</text>
+<path class="line" d="M622 93 H650" marker-end="url(#arrow)"/>
+<rect class="good" x="652" y="56" width="128" height="74" rx="8"/><text x="716" y="84" text-anchor="middle" font-size="14" font-weight="600">Report</text><text x="716" y="104" text-anchor="middle" font-size="12" class="muted">Needs you first</text>
+<path class="line" d="M558 130 V180 H84 V132" marker-end="url(#arrow)"/>
+<path class="line" d="M242 130 V180"/><path class="line" d="M400 130 V180"/>
+<text x="321" y="204" text-anchor="middle" font-size="13">Any check fails: fix the cause, run again</text>
+<text x="716" y="160" text-anchor="middle" font-size="12" class="muted">Evidence in the</text><text x="716" y="176" text-anchor="middle" font-size="12" class="muted">data folder</text>
+</svg>

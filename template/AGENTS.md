@@ -26,6 +26,27 @@ that reads this file — Claude Code, Cursor, Codex and anything else pointed at
    the agent's to run. Do not hand back unverified work, and do not ask for output that the
    agent could have got itself.
 
+<!-- skills:policy:task-size:begin -->
+
+## Working by task size
+
+Match the path to the size of the request. Plan mode asks the questions, this file holds the
+rules, skills hold the procedures, and `plans/` holds the record agents can be pointed at.
+
+| Size | Path |
+|---|---|
+| Tiny: a typo, a rename, one line | Do it, run the gate, report. |
+| Small fix: one file or one behaviour | Plan mode only if the request is unclear. Do it, run the gate, report. |
+| New idea or feature | Offer once to refine it into a numbered plan. On yes, plan mode for the questions, then `plans/NNN-slug.md` from `.agents/skills/improve/references/plan-template.md` with its row in `plans/README.md`, then build from the plan. On no, treat it as a small fix. |
+| Spans sessions or usage windows | Propose `/orchestrate` over the plans. |
+| A choice between approaches | Propose `/orchestrate explore`. |
+| Nothing to check the work with | Propose the verification toolset first, as Verifying says. |
+| An audit or a backlog | Propose `/improve`. |
+
+Every path ends at the gate, and at the app driver when the change shows in the running app.
+
+<!-- skills:policy:task-size:end -->
+
 <!-- skills:policy:proposing-work:begin -->
 
 ## Proposing work
@@ -40,11 +61,19 @@ More than one task means a table before the first prompt:
 | # | Step | Tier | Claude Code | Cursor | Codex | Estimate |
 |---|---|---|---|---|---|---|
 
-The estimate is the share of the current tool's usage window the step will take, low /
-likely / high, from `~/.ai/usage-calibration.jsonl` where rows for this tool, model and plan
-exist, and marked "guess" where none do. A percentage means nothing without its plan, so name
-it: read it from the tool where the tool reports it, otherwise from `~/.ai/subscriptions.json`,
-and never assume one.
+The estimate is one column: the share of the usage window on the author's plan the step will
+take, low / likely / high, from the usage log (`usage-calibration.jsonl` in the data folder)
+where rows for this tool, model and plan exist, and marked "guess" where none do. The plan is
+the one `subscriptions.json` in the data folder names for this tool. When it names none, ask
+once, offering Max 5x as the default, and save the answer there; where nobody can be asked,
+use Max 5x and say so. A plan the tool reports differently gets one line, never a second
+column, and the plan in `subscriptions.json` stands. Every estimate also gives a rough agent run time in hours and minutes. A set of steps adds where the
+window stands now and when it resets, how many windows the set needs and which steps fit in
+this one, and the run time of the whole set.
+
+The data folder is `$SKILLS_DATA_DIR`, or `~/.ai` when that is unset. It holds the usage log,
+screenshots and other evidence: what the agent learns across repositories, never what one
+repository needs.
 
 A single task carries the same information on one line — `<!-- skills:models:proposing-line:begin -->Deep — Opus 5.5 High · Cursor: Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High<!-- skills:models:proposing-line:end -->`, followed by its estimate. A step that needs no model at all, such
 as running a gate or a commit, is listed as "no model" rather than left out.
@@ -76,6 +105,18 @@ Every handed-off prompt names its finish line, and when to stop and report.
 
 Keep going until the named finish line. Stop only when blocked, at a stop the author, a plan, or a skill has named, or when more exploring or debugging would not change what happens next. Then say what was tried and what would change it. Print destructive steps. Keep the task list in a file in the repo so a later session can resume it.
 
+Watch the window. Before a job of more than a few steps, compare its high estimate with what
+is left of the current usage window minus a reserve for a handoff: 8 % of the window, or 15 %
+when another session shares the account. When it will not fit, say so before starting, in one
+line: what fits now, what spills into the next window, and when this one resets. Then start on
+what fits. While working, read usage at each step boundary where the tool reports it, and the
+context size where it does not. When the remainder reaches the reserve, finish the change in
+hand so nothing is left broken, stop, and ask whether to write a handoff: where the work
+stands, what is verified and what is next, in the plan file, for a fresh session. Unattended,
+write it without asking.
+
+Keep contexts small. A long context is re-read on every call and is the largest single cost, so past about 150k tokens, or half the context window, write the state into the plan file and continue in a fresh session. Fan reading and searching out to fresh agents in parallel; keep decisions, and edits to shared files, in one place, one at a time.
+
 A request to pair reverses this for the session: pause at each step and wait.
 
 <!-- skills:policy:long-runs:end -->
@@ -84,14 +125,19 @@ A request to pair reverses this for the session: pause at each step and wait.
 
 ## Verifying
 
-A check counts only if it could have failed.
+A check counts only if it could have failed. Most of a task's tokens belong here, spent as
+commands that check and report in a line, not as reading and re-reading by eye.
 
+- **Gate first.** The repository has one command that runs every fast check: lint, types, unit tests, build. When it has no gate or no app driver, or the project is new, propose the verification toolset before feature work: what runs locally (the gate, and an app driver that launches the app and walks its journeys) and what is left to CI (cross-browser runs, long end-to-end suites, load tests). Give options under Needs you, recommended first; the author decides case by case. Set it up once, then run it after each change until it passes. `create-verification-skill` builds the driver.
 - A new test counts once it has been seen to fail with the change undone. A test that passes either way checks nothing; delete it rather than report it.
-- When two agents disagree about whether something works, settle it by running something — a test, a benchmark, a screenshot — never by a third opinion.
-- Use the repository's own checks before improvising one: its visual or end-to-end tests, its `verify-<app>` skill and feature map. Anything done by hand twice becomes a script.
-- A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check — architecture, a type, a lint rule whose error names the fix, or a test — and keep prose for what needs judgement. `/correct` does this across a repository.
+- A test asserts what a user or caller observes. One that breaks when only internals change is rewritten against the outcome or deleted.
+- Journeys cover the empty, error and interrupted states as well as the happy path.
+- A change longer than a few lines is checked by a fresh agent given the diff and the criteria, never the worker's conclusion. When two agents disagree about whether something works, settle it by running something — a test, a benchmark, a screenshot — never by a third opinion. Each such run states what it expects before it runs.
+- Use the repository's own checks before improvising one: its gate, its visual or end-to-end tests, its `verify-<app>` skill and feature map. Anything done by hand twice becomes a script.
+- A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey — and keep prose for what needs judgement. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
+- An agent sees only the files it opened and copies the nearest example. Fixing a pattern means fixing the examples it would copy, too.
 - Never write a comment, doc or rule that justifies a workaround. Fix the cause, or report the workaround under Found.
-- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at 375, 768 and 1280 px wide, light and dark where the site has both, whenever a browser is available. Screenshots go in `~/.ai/screenshots/<task>/`, not the repository. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
+- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at 375, 768 and 1280 px wide, light and dark where the site has both, whenever a browser is available. Screenshots go in the data folder's `screenshots/<task>/`, not the repository. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
 
 <!-- skills:policy:verifying:end -->
 
@@ -114,7 +160,7 @@ Each decision under Needs you is written so it can be made without reading back 
 1. **Cache the pricing API response?** The checkout plan waits on this.
    - **Cache for five minutes (recommended)** — pro: halves checkout p95. Con: a price change takes up to five minutes to show.
    - **No cache** — pro: prices are always current. Con: p95 stays near 900 ms.
-2. **Look at the photo grid on `/photos`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. Screenshots: `~/.ai/screenshots/photo-grid/`.
+2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. Screenshots: `~/.ai/screenshots/product-grid/`.
 3. **Push `main`.** Run `git push origin main`.
 ```
 

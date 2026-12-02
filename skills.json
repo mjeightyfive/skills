@@ -24,19 +24,19 @@
     "emil": {
       "repo": "emilkowalski/skills",
       "tier": 3,
-      "label": "Emil Kowalski",
+      "label": "Motion skills",
       "owns": ["motion"]
     },
     "jakub": {
       "repo": "jakubkrehel/skills",
       "tier": 3,
-      "label": "Jakub Krehel",
+      "label": "Interface skills",
       "owns": ["static interface"]
     },
     "karpathy": {
       "repo": "multica-ai/andrej-karpathy-skills",
       "tier": 3,
-      "label": "Karpathy guidelines",
+      "label": "Coding guidelines",
       "owns": ["coding behaviour"]
     },
     "find": {
@@ -52,7 +52,7 @@
       "skills": ["mine/improve", "mine/orchestrate", "mine/correct", "mine/create-verification-skill", "vercel/writing-guidelines", "karpathy/karpathy-guidelines"]
     },
     "web": {
-      "description": "React, Next.js, Tailwind. The mje.fi profile.",
+      "description": "React, Next.js, Tailwind.",
       "extends": ["core"],
       "skills": [
         "vercel/react-best-practices",
@@ -86,7 +86,7 @@
       ]
     },
     "cli": {
-      "description": "Command-line tools and services with no UI surface. The exy profile.",
+      "description": "Command-line tools and services with no UI surface.",
       "extends": ["core"],
       "skills": []
     },
@@ -121,7 +121,7 @@
     "jakub/better-accessibility": {
       "reason": "Competes with vercel/web-design-guidelines on \"check accessibility\". Tier 2 beats tier 3.",
       "losesTo": "vercel/web-design-guidelines",
-      "recheck": "Jakub's version is deeper (6 reference files). Swap if WIG coverage proves too shallow."
+      "recheck": "The interface set's version is deeper (6 reference files). Swap if WIG coverage proves too shallow."
     },
     "jakub/better-writing": {
       "reason": "Competes with vercel/writing-guidelines on \"review my copy\". Tier 2 beats tier 3.",
@@ -133,11 +133,11 @@
       "note": "interface-review is the same review, explicit-invoke only, so it never competes for a trigger."
     },
     "emil/emil-design-eng": {
-      "reason": "Auto-triggering umbrella over Emil's own set. Overlaps animate, review-animations and better-ui without adding a distinct job.",
+      "reason": "Auto-triggering umbrella over the motion set. Overlaps animate, review-animations and better-ui without adding a distinct job.",
       "losesTo": "emil/animate"
     },
     "emil/break-ui": {
-      "reason": "Same job as jakub/break — worst-case data on a throwaway page — but auto-triggers on \"stress-test\" and \"find edge cases\", taking the request from the explicit-invoke break. Static interface is Jakub's domain.",
+      "reason": "Same job as jakub/break — worst-case data on a throwaway page — but auto-triggers on \"stress-test\" and \"find edge cases\", taking the request from the explicit-invoke break. Static interface is the interface skills' domain.",
       "losesTo": "jakub/break",
       "recheck": "If break's scenarios miss values that break-ui's CATALOG.md covers, swap."
     },
@@ -146,7 +146,7 @@
       "recheck": "Include the day a project adds the sonner dependency."
     },
     "emil/ask-emil": {
-      "reason": "A router over Emil's own set, like the excluded emil/emil-design-eng. It adds a trigger without adding a job.",
+      "reason": "A router over the motion set, like the excluded emil/emil-design-eng. It adds a trigger without adding a job.",
       "losesTo": "emil/animate"
     },
     "emil/learn-taste": {
@@ -156,18 +156,22 @@
       "reason": "Builds skills and hooks outside the manifest, which is the one place that decides what is installed."
     },
     "jakub/better-motion": {
-      "reason": "Competes with Emil's skills, who own motion.",
+      "reason": "Competes with the motion skills, which own motion.",
       "losesTo": "emil/animate"
     },
     "jakub/afk": {
       "reason": "Builds on a local branch, which the branch rule forbids."
+    },
+    "emil/fix-layout-shift": {
+      "reason": "Left out to keep the set lean. Content that jumps is caught by the interface reviewers and by the layout-shift test in orchestrate's explore mode, so a dedicated fixer adds a skill without adding a check.",
+      "recheck": "If layout shift keeps coming up in reviews, add it to the web profile."
     }
   },
   "routing": [
     {
       "domain": "motion and animation",
       "owner": "emil",
-      "rule": "Emil's skills own motion. jakub/better-ui is installed for static polish only — surfaces, icons, concentric radius, optical alignment, hit areas. Ignore its animations.md, enter-exit.md and icon-transitions.md."
+      "rule": "The motion skills own motion. jakub/better-ui is installed for static polish only — surfaces, icons, concentric radius, optical alignment, hit areas. Ignore its animations.md, enter-exit.md and icon-transitions.md."
     },
     {
       "domain": "repo-wide audit producing plan files",
@@ -182,12 +186,12 @@
     {
       "domain": "turning repeated corrections into checks",
       "owner": "mine",
-      "rule": "mine/correct is explicit-invoke only. It fixes a mistake that has come twice at the highest level that works (architecture, then types, then a lint whose error names the fix, then a test) and writes prose last. karpathy/karpathy-guidelines still governs how each change is made."
+      "rule": "A correction that comes twice is turned into a check in the same session, as the Verifying section says. mine/correct is the explicit-invoke sweep across the repository: it fixes each repeated mistake at the highest level that works (architecture, then types, then a lint whose error names the fix, then a test) and writes prose last. karpathy/karpathy-guidelines still governs how each change is made."
     },
     {
       "domain": "proving behaviour in the running app",
       "owner": "mine",
-      "rule": "mine/create-verification-skill is explicit-invoke only. It generates a project-local verify-<app> skill with a feature map; once one exists, it is where the Verifying section's evidence comes from. vercel/web-design-guidelines and jakub/interface-review review the result; they do not drive the app."
+      "rule": "mine/create-verification-skill is explicit-invoke only. It proposes the verification toolset, local versus CI, for the author to choose, then generates a project-local verify-<app> skill with a feature map; once one exists, it is where the Verifying section's evidence comes from. vercel/web-design-guidelines and jakub/interface-review review the result; they do not drive the app."
     },
     {
       "domain": "orchestrating a task under usage limits",

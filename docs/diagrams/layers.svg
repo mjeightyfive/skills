@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 320" width="800" height="320" role="img" aria-labelledby="t d">
+<title id="t">Where a rule should live</title>
+<desc id="d">Six layers, widest first: architecture, types, lint, tests that assert outcomes, the app driver, and prose last and narrowest. A correction that repeats moves up to the highest layer that can hold it. The top five run as commands at no model cost; prose is enforced by nothing.</desc>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1f2328; }
+  .muted { fill: #59636e; }
+  .box { fill: #f6f8fa; stroke: #d1d9e0; stroke-width: 1; }
+  .accent { fill: #ddf4ff; stroke: #0969da; stroke-width: 1; }
+  .good { fill: #dafbe1; stroke: #1a7f37; stroke-width: 1; }
+  .warn { fill: #fff8c5; stroke: #9a6700; stroke-width: 1; }
+  .line { stroke: #59636e; stroke-width: 1.5; fill: none; }
+  .head { fill: #59636e; }
+  .bar { fill: #0969da; }
+  .bar-good { fill: #1a7f37; }
+  .grid { stroke: #d1d9e0; stroke-width: 1; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    .muted { fill: #9198a1; }
+    .box { fill: #151b23; stroke: #3d444d; }
+    .accent { fill: #121d2f; stroke: #4493f8; }
+    .good { fill: #12261e; stroke: #3fb950; }
+    .warn { fill: #272115; stroke: #d29922; }
+    .line { stroke: #9198a1; }
+    .head { fill: #9198a1; }
+    .bar { fill: #4493f8; }
+    .bar-good { fill: #3fb950; }
+    .grid { stroke: #3d444d; }
+  }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<rect class="accent" x="20" y="20" width="460" height="40" rx="6"/><text x="34" y="45" font-size="14" font-weight="600">Architecture: one owner, one way</text>
+<rect class="accent" x="20" y="70" width="400" height="40" rx="6"/><text x="34" y="95" font-size="14" font-weight="600">Types: bad states will not compile</text>
+<rect class="accent" x="20" y="120" width="340" height="40" rx="6"/><text x="34" y="145" font-size="14" font-weight="600">Lint: the error names the fix</text>
+<rect class="accent" x="20" y="170" width="280" height="40" rx="6"/><text x="34" y="195" font-size="14" font-weight="600">Tests that assert outcomes</text>
+<rect class="accent" x="20" y="220" width="220" height="40" rx="6"/><text x="34" y="245" font-size="14" font-weight="600">App driver</text>
+<rect class="warn" x="20" y="270" width="160" height="40" rx="6"/><text x="34" y="295" font-size="14" font-weight="600">Prose</text>
+<path class="line" d="M540 290 V24" marker-end="url(#arrow)"/>
+<text x="556" y="40" font-size="13">A correction that comes twice</text>
+<text x="556" y="59" font-size="13">moves up to the highest layer</text>
+<text x="556" y="78" font-size="13">that can hold it.</text>
+<text x="556" y="140" font-size="13" class="muted">The top five run as commands,</text>
+<text x="556" y="159" font-size="13" class="muted">at no model cost, and fail</text>
+<text x="556" y="178" font-size="13" class="muted">with a message.</text>
+<text x="556" y="240" font-size="13" class="muted">Prose is read by every agent</text>
+<text x="556" y="259" font-size="13" class="muted">and enforced by none: keep it</text>
+<text x="556" y="278" font-size="13" class="muted">for judgement calls.</text>
+</svg>

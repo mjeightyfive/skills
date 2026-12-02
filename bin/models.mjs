@@ -425,7 +425,7 @@ export function snapshotFromPage(text, policy, fetchedAt = new Date().toISOStrin
 
 const FILE_REGIONS = [
   {
-    file: 'README.md',
+    file: 'docs/improve.md',
     regions: (picks, policy) => ({
       'improve-runs': renderImproveTable(picks, policy),
       'role-high': picks.high.join,

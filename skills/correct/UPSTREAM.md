@@ -7,3 +7,8 @@ Local changes:
 - The rule table lives outside the generated blocks of `AGENTS.md`.
 - A rule is added only after the same correction comes twice, or when the author asks, instead of after every correction.
 - The reply uses the repository's report headings.
+- It runs by policy as well as by command: a repeated correction is fixed in the same session, and `/correct` is the occasional repository-wide sweep.
+- A common pattern is held by a shrink-only baseline instead of a check on changed lines only.
+- Proof on history, tree-walking tests for content the linter cannot parse, and exceptions a test checks are spelled out.
+- The rule table gains a status column: enforced, deferred, or prose.
+- "Operator" reads "author", as in the policy; the author field moves out of the frontmatter, and the licence notice above carries it.

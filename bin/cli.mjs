@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, lstatSync, readlinkSync, symlinkSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, cpSync, lstatSync, readlinkSync, symlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePolicySections, syncAgentsMd, ROUTING_BEGIN, ROUTING_END } from './agents-md.mjs';
 import { isSkillsCheckout, refreshModels } from './models.mjs';
-import { checkLog, report as calibrationReport } from './calibration.mjs';
+import { adviseTime, adviseUsage, buildRow, checkLog, defaultLog, report as calibrationReport } from './calibration.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -314,13 +313,35 @@ function list(profileName) {
 
 // ---------------------------------------------------------------- calibration
 
-/** Read-only check of the usage log against CALIBRATION ROWS. */
+/** Check the usage log against CALIBRATION ROWS. Read-only. */
 function calibration(file) {
   if (!existsSync(file)) die(`${file} does not exist`);
   const result = checkLog(readFileSync(file, 'utf8'));
   console.log(c.dim(file));
   for (const line of calibrationReport(result)) console.log(line);
   if (result.errors.length) process.exitCode = 1;
+}
+
+/** Validate one estimate or result row and append it; the log is never rewritten. */
+function calibrationAdd(file, kind, json) {
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  let row;
+  try {
+    row = buildRow(kind, json, text);
+  } catch (err) {
+    die(err.message);
+  }
+  mkdirSync(dirname(file), { recursive: true });
+  appendFileSync(file, row.text);
+  console.log(row.id);
+}
+
+/** Print the usage and time scale factors for one tool, model and plan. */
+function calibrationAdvise(file, { tool, model, plan }) {
+  if (!tool || !model || !plan) die('advise needs --tool, --model and --plan');
+  const result = checkLog(existsSync(file) ? readFileSync(file, 'utf8') : '');
+  console.log(adviseUsage(result, { tool, model, plan }));
+  console.log(adviseTime(result, { tool, model }));
 }
 
 // ---------------------------------------------------------------- main
@@ -346,8 +367,14 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           Show what a profile resolves to, and what is excluded and why.
   ${c.cyan('global')}
           Install the user-level skills once.
-  ${c.cyan('calibration')} [--file ~/.ai/usage-calibration.jsonl]
+  ${c.cyan('calibration')} [--file <data>/usage-calibration.jsonl]
           Check the usage log against the orchestrate row format. Read-only.
+  ${c.cyan('calibration add')} estimate|result --json '<row>' [--file ...]
+          Validate one row, append it to the log, and print its id.
+  ${c.cyan('calibration advise')} --tool <t> --model <m> --plan <p> [--file ...]
+          Print how to scale usage and run-time estimates from measured samples.
+
+<data> is $SKILLS_DATA_DIR, or ~/.ai when that is unset or empty.
 
 Profiles: ${Object.keys(MANIFEST.profiles).join(', ')}
 `;
@@ -414,9 +441,15 @@ if (invokedDirectly) {
     case 'list':
       list(profile);
       break;
-    case 'calibration':
-      calibration(resolve(arg('--file', join(homedir(), '.ai/usage-calibration.jsonl'))));
+    case 'calibration': {
+      const file = resolve(arg('--file', defaultLog()));
+      const sub = process.argv[3];
+      if (sub === 'add') calibrationAdd(file, process.argv[4], arg('--json'));
+      else if (sub === 'advise') calibrationAdvise(file, { tool: arg('--tool'), model: arg('--model'), plan: arg('--plan') });
+      else if (sub === undefined || sub.startsWith('--')) calibration(file);
+      else die(`unknown calibration command ${sub}`);
       break;
+    }
     default:
       console.log(usage);
       process.exit(command ? 1 : 0);

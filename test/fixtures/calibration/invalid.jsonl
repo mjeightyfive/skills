@@ -1,5 +1,7 @@
-{"date":"2026-12-02","repo":"a","task":"t","stage":"s1","tool":"Claude Code","model":"opus","effort":"high","limit":"5h","plan":"Pro","est_pct":[2,4,6],"actual_pct":2,"window_pct_before":10,"window_pct_after":12,"cap_pct_before":40,"cap_pct_after":40,"basis":"measured","note":""}
-{"date":"2026-12-02","repo":"a","task":"t","stage":"s2","tool":"Claude Code","model":"opus","effort":"high","limit":"5h","plan":"Pro","est_pct":[2,4,6],"actual_pct":0}
-{"date":"2026-12-02","repo":"a","task":"t","stage":"s3","tool":"Claude Code","model":"opus","effort":"high","limit":"5h","plan":"Pro","est_pct":4,"actual_pct":"about 2","window_pct_before":10,"window_pct_after":12,"cap_pct_before":40,"cap_pct_after":40,"basis":"measured","note":""}
-{"date":"2026-12-02","repo":"a","task":"t","stage":"s4","tool":"Claude Code","model":"opus","effort":"high","limit":"5h","plan":"","est_pct":[2,"4",6],"window_pct_before":10,"window_pct_after":12,"cap_pct_before":40,"cap_pct_after":40,"basis":"measured","note":""}
+{"id":"e1","date":"2026-11-20","kind":"estimate","repo":"a","task":"t","stage":"s","tool":"Claude Code","model":"opus","effort":"high","limit":"5h window","plan":"Max 5x","basis":"guess","note":"","est_pct":[2,4,6],"est_min":[10,20,40]}
+{"id":"e2","date":"2026-11-20","kind":"estimate","repo":"a","task":"t","stage":"s","tool":"Claude Code","model":"opus","effort":"high","limit":"5h window","plan":"Max 5x","basis":"guess","note":"","est_pct":[2,4,6],"est_min":[10,20,40],"actual_pct":3}
+{"id":"e3","date":"2026-11-20","kind":"estimate","repo":"a","task":"t","stage":"s","tool":"Claude Code","model":"opus","effort":"high","limit":"5h window","plan":"Max 5x","basis":"guess","note":"","est_pct":[4,2,6],"est_min":[10,20,40]}
+{"id":"r1","covers":["e1","nope"],"date":"2026-11-20","kind":"result","tool":"Claude Code","plan":"Max 5x","limit":"5h window","cap_pct_before":40,"cap_pct_after":41,"note":"","window_pct_before":1,"window_pct_after":2,"duration_min":5,"shared_account":false}
+{"id":"e4","date":"2026-11-20","kind":"estimate","repo":"a","task":"t","stage":"s","tool":"Claude Code","model":"opus","effort":"high","limit":"5h window","plan":"Max 5x","basis":"guess","note":"","est_pct":[2,4,6]}
+{"kind":"other"}
 not json

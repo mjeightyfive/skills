@@ -28,10 +28,11 @@ cd ~/Dev/skills && node bin/cli.mjs audit
 It exits non-zero while anything is undecided. Add each to a profile or to `exclude` with a
 reason, commit, and push before going further.
 
-Update every consumer repository:
+Update every consumer repository. List them once in `skills-consumers` in the data folder
+(`$SKILLS_DATA_DIR`, or `~/.ai`), one `path:profile` per line, such as `/srv/code/shop:web`:
 
 ```bash
-for pair in /Users/marcin/Sites/mje.fi:web; do cd "${pair%:*}" && node ~/Dev/skills/bin/cli.mjs update --profile "${pair#*:}"; done
+while IFS=: read -r dir profile; do (cd "$dir" && node ~/Dev/skills/bin/cli.mjs update --profile "$profile"); done < "${SKILLS_DATA_DIR:-$HOME/.ai}/skills-consumers"
 ```
 
 Update the user-level skills, which the wrapper does not cover:
@@ -40,27 +41,57 @@ Update the user-level skills, which the wrapper does not cover:
 npx -y skills@latest update -g -y
 ```
 
-Commit each consumer:
+Commit each consumer once its own gate passes, from the consumer's root:
 
 ```bash
-cd /Users/marcin/Sites/mje.fi && pnpm verify && git add skills-lock.json .agents/skills .claude/skills AGENTS.md && git commit -m "Update agent skills"
+git add skills-lock.json .agents/skills .claude/skills AGENTS.md && git commit -m "Update agent skills"
 ```
 
 ## Checking the usage log
 
-`calibration` checks `~/.ai/usage-calibration.jsonl` against the row format in the CALIBRATION
-ROWS section of `skills/orchestrate/SKILL.md`. It only reads the log.
+The usage log is `<data>/usage-calibration.jsonl`, where `<data>` is `$SKILLS_DATA_DIR`, or
+`~/.ai` when that is unset or empty. Its format is CALIBRATION ROWS in
+`skills/orchestrate/references/estimates.md`: an estimate row appended before a stage starts and
+a result row appended at its boundary, joined by `id`. Every command takes `--file <path>` to use
+another log.
 
 ```bash
 cd ~/Dev/skills && node bin/cli.mjs calibration
 ```
 
-Pass `--file <path>` to check another file. It prints total rows, legacy rows (`est_pct_5h`,
-`actual_pct_5h`, `weekly_pct_*`, or no `plan`), valid samples, non-samples (`est_pct` of
-`"unknown"`) and errors, then the ratio of actual to likely estimate for every tool, model and
-plan with at least two samples whose `actual_pct` is a number. A new-format row with a missing
-key or a wrong type is printed with its line number, and the command exits non-zero. Legacy rows
-never fail it. Fix a bad row by hand; nothing rewrites the log.
+`calibration` only reads the log. It prints rows, legacy rows (no `kind`), estimates, results,
+samples, samples in ratios, time samples, orphans and errors, then the ratio of actual to likely
+estimate for every tool, model and plan with three samples in ratios. A row with an unknown key,
+a missing key, a wrong type, `est_pct` or `est_min` out of order, or a `covers` id no estimate has
+is printed with its line number, and the command exits non-zero. An estimate older than seven
+days that no result covers is printed as an orphan, without failing. Legacy rows never fail it.
+Fix a bad row by hand; nothing rewrites the log.
+
+The checker computes each actual as `window_pct_after - window_pct_before`, summed over the
+estimates a result covers. A change of 0 and a result with `shared_account: true` are samples
+kept out of ratios; `after < before` is a reset and not a sample. A numeric `duration_min` is a
+time sample against the summed likely `est_min`.
+
+```bash
+node bin/cli.mjs calibration add estimate --json '<row>'
+node bin/cli.mjs calibration add result --json '<row>'
+```
+
+`calibration add` is the only write. It fills in `kind`, `date` and, for an estimate, `id`
+(`<repo>-<yyyymmdd>-<task>-<n>`, unique in the file), checks the row against the whole log,
+appends one line and prints the id. A result's `covers` must name estimates already in the log. A
+refused row leaves the file byte-identical. From another repository the same commands run as
+`npx -y github:mjeightyfive/skills calibration ...`.
+
+```bash
+node bin/cli.mjs calibration advise --tool '<tool>' --model '<model>' --plan '<plan>'
+```
+
+`calibration advise` prints two lines: how to scale usage estimates for that tool, model and
+plan, and how to scale run-time estimates for that tool and model. Each needs three samples and
+otherwise says to estimate as a guess. Usage for a plan with published multiples (Pro, Max 5x,
+Max 20x) converts samples from the other such plans when its own are too few, and is marked
+scaled.
 
 ## Things that bite
 

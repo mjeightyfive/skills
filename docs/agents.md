@@ -46,7 +46,7 @@ Two generated regions, both marker-delimited, both rewritten on `init` and `upda
    moved, it reports a conflict and refuses to overwrite.
 
 They are several named sections, not one policy block. A consumer's `AGENTS.md` is mostly
-theirs — mje.fi rewrote Non-negotiable. One wrap around
+theirs — a consumer may rewrite Non-negotiable. One wrap around
 the whole template would either stamp over that or sit in permanent conflict, and a new
 section like Proposing work could not land without taking the rest. Each portable section is
 its own region, opted in by markers in the template. Unmarked headings in the template are
@@ -83,13 +83,14 @@ Notes that bite in practice:
   `cursorPinned` in [`data/models.json`](../data/models.json), and it leads the Mechanical cell.
   Grok Build, the separate tool, is not used.
 - The Codex column does not come from CursorBench, which does not rank those models. It comes
-  from the calibration rows in `~/.ai/usage-calibration.jsonl`, recorded under `codex` in
+  from the calibration rows in the usage log (`usage-calibration.jsonl` in the data
+  folder), recorded under `codex` in
   [`data/models.json`](../data/models.json): the lead model at high for Deep, the reviewer
   model at medium and low for Standard and Mechanical. Edit it there when the models change.
 - The `improve` skill is explicit-invoke and read-only. Advisor commands use the High knobs
   (`/improve deep` uses Opus High, with Sol Max in Cursor). That split — expensive model writes `plans/`, cheaper one
   executes them — is the whole point. Plan mode is an optional harness in the
-  [README runbook](../README.md#using-improve), not a substitute for the plan file.
+  [improve runbook](improve.md), not a substitute for the plan file.
 - Fast mode is worth it for Plan-mode back-and-forth. Leave it off for `/improve deep` and for runs nobody watches.
 - Before `/improve security` or `/improve deep`, set "Switch models when a message is flagged" to ask first. Anything written after a switch came from the older model.
 

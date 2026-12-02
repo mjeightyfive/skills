@@ -48,9 +48,10 @@ test('template declares named policy sections', () => {
   const sections = parsePolicySections(TEMPLATE);
   assert.deepEqual(
     sections.map((s) => s.id),
-    ['proposing-work', 'long-runs', 'verifying', 'reporting-back'],
+    ['task-size', 'proposing-work', 'long-runs', 'verifying', 'reporting-back'],
   );
-  assert.equal(sections[0].title, 'Proposing work');
+  assert.equal(sections[0].title, 'Working by task size');
+  assert.equal(sections[1].title, 'Proposing work');
 });
 
 test('wraps an unmarked heading whose text still matches', () => {
@@ -218,8 +219,8 @@ test('renderPolicySection is stable under normalize', () => {
   assert.equal(a, b);
 });
 
-test('wraps the real template section in a mje.fi-shaped file', () => {
-  const [section] = parsePolicySections(TEMPLATE);
+test('wraps the real template section in a consumer-shaped file', () => {
+  const section = parsePolicySections(TEMPLATE).find((s) => s.id === 'proposing-work');
   const body = `# Agent instructions
 
 ## Non-negotiable rules
@@ -250,8 +251,8 @@ ${ROUTING}
   assert.match(next, /<!-- skills:policy:proposing-work:end -->\n\n## Git workflow/);
 });
 
-test('inserts the real template section into an exy-shaped file', () => {
-  const [section] = parsePolicySections(TEMPLATE);
+test('inserts the real template section into a minimal consumer file', () => {
+  const section = parsePolicySections(TEMPLATE).find((s) => s.id === 'proposing-work');
   const body = `# AGENTS
 
 ## No AI traces
@@ -277,6 +278,15 @@ ${ROUTING}
   assert.match(next, /<!-- skills:policy:proposing-work:end -->\n\n<!-- skills:begin -->/);
 });
 
+test('a new template section lands before the next managed one', () => {
+  const sections = parsePolicySections(TEMPLATE);
+  const proposing = sections.find((s) => s.id === 'proposing-work');
+  const body = `# Agent instructions\n\n${renderPolicySection('proposing-work', proposing.inner)}\n\n${ROUTING}\n`;
+  const { body: next, notes } = syncAgentsMd(body, { sections: sections.slice(0, 2), routing: ROUTING });
+  assert.deepEqual(notes, ['policy "task-size" inserted']);
+  assert.ok(next.indexOf('skills:policy:task-size:begin') < next.indexOf('skills:policy:proposing-work:begin'));
+});
+
 test('syncing a rendered section twice does not grow it', () => {
   const once = sync('# Intro\n\n## Elsewhere\n\nKeep.\n\n' + ROUTING);
   const twice = sync(once.body);
@@ -291,4 +301,12 @@ test('a second inserted section has a blank line before it', () => {
   );
   const { body } = sync('# Intro\n\n## Skills\n\nNotes.\n\n' + ROUTING, { sections });
   assert.match(body, /<!-- skills:policy:alpha:end -->\n\n<!-- skills:policy:beta:begin/);
+});
+
+test("this repository's own AGENTS.md carries the template's policy sections unchanged", () => {
+  const own = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8');
+  const { body, notes, conflicts } = syncAgentsMd(own, { sections: parsePolicySections(TEMPLATE), routing: '' });
+  assert.deepEqual(conflicts, []);
+  assert.deepEqual(notes, [], 'resync AGENTS.md from template/AGENTS.md');
+  assert.equal(body, own);
 });

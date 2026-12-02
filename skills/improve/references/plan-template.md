@@ -33,7 +33,7 @@ File naming: `plans/NNN-short-slug.md`, numbered in recommended execution order.
 
 - **Priority**: P1 | P2 | P3
 - **Effort**: S | M | L
-- **Estimate**: % of the executor tool's usage window, low / likely / high, with the plan it assumes (`4 / 7 / 12 on Max 5x`), from `~/.ai/usage-calibration.jsonl` rows for the executor's tier and plan, or "guess"
+- **Estimate**: % of the executor tool's usage window, low / likely / high, with the plan it assumes (`4 / 7 / 12 on Max 5x`) and a rough agent run time (`40 min to 1 h 20 min`), from the usage log (`usage-calibration.jsonl` in the data folder: `$SKILLS_DATA_DIR`, or `~/.ai`) rows for the executor's tier and plan, or "guess"
 - **Risk**: LOW | MED | HIGH
 - **Depends on**: plans/NNN-*.md (or "none")
 - **Category**: bug | security | perf | tests | tech-debt | migration | dx | docs | direction
@@ -100,7 +100,7 @@ Include this section only when the plan changes a visible interface.
 
 - Tie every visual choice to a token, component, or pattern already in the repo, and name the file it comes from.
 - Name the patterns this plan will not introduce.
-- Name the pages to screenshot. Done criteria include screenshots at 375, 768 and 1280 px, light and dark where the site has both, saved under `~/.ai/screenshots/<plan slug>/`, and the report's Needs you asks the author to look at them.
+- Name the pages to screenshot. Done criteria include screenshots at 375, 768 and 1280 px, light and dark where the site has both, saved under the data folder's `screenshots/<plan slug>/`, and the report's Needs you asks the author to look at them.
 
 ## Git workflow
 

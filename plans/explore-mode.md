@@ -127,7 +127,7 @@ limit; it does not remove it).
 ### Step 3: read it cold
 
 Have a fresh agent at Standard tier read only the new section and answer two questions:
-- What would it do for "should the photo grid use masonry, a fixed grid or justified
+- What would it do for "should the product grid use masonry, a fixed grid or justified
   rows?"
 - Where would it write results?
 

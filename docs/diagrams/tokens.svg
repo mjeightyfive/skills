@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 280" width="760" height="280" role="img" aria-labelledby="t d">
+<title id="t">Where tokens go</title>
+<desc id="d">Measured across more than 80 agent stages: a long context re-read on every call took 85 to 90 percent of a usage window per stage; checking visual work by eye took 13 to 88 percent per round; building on the strongest tier took 15 to 20 percent per stage; a fresh-context review took under 1 percent.</desc>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1f2328; }
+  .muted { fill: #59636e; }
+  .box { fill: #f6f8fa; stroke: #d1d9e0; stroke-width: 1; }
+  .accent { fill: #ddf4ff; stroke: #0969da; stroke-width: 1; }
+  .good { fill: #dafbe1; stroke: #1a7f37; stroke-width: 1; }
+  .warn { fill: #fff8c5; stroke: #9a6700; stroke-width: 1; }
+  .line { stroke: #59636e; stroke-width: 1.5; fill: none; }
+  .head { fill: #59636e; }
+  .bar { fill: #0969da; }
+  .bar-good { fill: #1a7f37; }
+  .grid { stroke: #d1d9e0; stroke-width: 1; }
+  @media (prefers-color-scheme: dark) {
+    text { fill: #e6edf3; }
+    .muted { fill: #9198a1; }
+    .box { fill: #151b23; stroke: #3d444d; }
+    .accent { fill: #121d2f; stroke: #4493f8; }
+    .good { fill: #12261e; stroke: #3fb950; }
+    .warn { fill: #272115; stroke: #d29922; }
+    .line { stroke: #9198a1; }
+    .head { fill: #9198a1; }
+    .bar { fill: #4493f8; }
+    .bar-good { fill: #3fb950; }
+    .grid { stroke: #3d444d; }
+  }
+</style>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="head"/></marker></defs>
+<path class="grid" d="M300.0 14 V226"/><text x="300.0" y="244" text-anchor="middle" font-size="12" class="muted">0 %</text>
+<path class="grid" d="M410.0 14 V226"/><text x="410.0" y="244" text-anchor="middle" font-size="12" class="muted">25 %</text>
+<path class="grid" d="M520.0 14 V226"/><text x="520.0" y="244" text-anchor="middle" font-size="12" class="muted">50 %</text>
+<path class="grid" d="M630.0 14 V226"/><text x="630.0" y="244" text-anchor="middle" font-size="12" class="muted">75 %</text>
+<path class="grid" d="M740.0 14 V226"/><text x="740.0" y="244" text-anchor="middle" font-size="12" class="muted">100 %</text>
+<text x="20" y="36" font-size="14" font-weight="600">Long context re-read on every call</text><text x="20" y="54" font-size="12" class="muted">85 to 90 % of a window per stage</text>
+<rect class="bar" x="674.0" y="28" width="22.0" height="22" rx="3"/>
+<text x="20" y="88" font-size="14" font-weight="600">Checking visual work by eye</text><text x="20" y="106" font-size="12" class="muted">13 to 88 % per round</text>
+<rect class="bar" x="357.2" y="80" width="330.0" height="22" rx="3"/>
+<text x="20" y="140" font-size="14" font-weight="600">Building on the strongest tier</text><text x="20" y="158" font-size="12" class="muted">15 to 20 % per stage</text>
+<rect class="bar" x="366.0" y="132" width="22.0" height="22" rx="3"/>
+<text x="20" y="192" font-size="14" font-weight="600">A fresh-context review</text><text x="20" y="210" font-size="12" class="muted">under 1 %</text>
+<rect class="bar-good" x="300.0" y="184" width="5.0" height="22" rx="3"/>
+<text x="520.0" y="266" text-anchor="middle" font-size="12" class="muted">Share of one usage window, low to high, across more than 80 measured agent stages</text>
+</svg>
