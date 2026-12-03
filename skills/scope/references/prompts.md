@@ -18,9 +18,9 @@ work, in the order to run them.
   and steps to run, the files it may touch, what it must leave alone while
   other sessions run, its done condition, when to stop, the report headings,
   the git commands to print, and the estimate row, already appended, and
-  its id. The prompt ends with the exact calibration add result command to
-  run when it finishes, with covers set to that id and tool and plan filled
-  in, as CALIBRATION ROWS says.
+  its id. End with the local script's full command line for add result,
+  using the scope skill's path in the receiving session. Set covers to the
+  estimate id and fill in the tool and plan as CALIBRATION ROWS says.
 - Give streams that run at the same time a contract in the plan file: which
   files each owns, an append-only progress file for signals, and one stream
   alone running the repository-wide check.

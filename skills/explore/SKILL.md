@@ -16,17 +16,12 @@ TERMS
   that the Long runs section of AGENTS.md sets.
 - Tiers are smallest, mid-tier and strongest: whatever models this tool
   offers at those levels.
-- Keep clones and patches in the tool's temp folder under explore/<task>/.
-  If the tool has none, use $TMPDIR/explore/<task>/. Keep clones outside
-  the project because its tools may scan every folder under the root.
-- Use .work/ in the current folder for files the author needs to see,
-  at the project root when there is one. Put * in .work/.gitignore.
+- Keep clones, patches and screenshots in explore/<task>/ in the tool's
+  scratchpad, or in $TMPDIR/<task>/ if the tool has no scratchpad.
 
 Before any work:
-- Read the experiment log: plans/experiments.md, or
-  .work/experiments/<folder name>.md outside a git repository. Create it
-  with the header row below if it is missing; it is part of the diff I
-  commit. Skip a hypothesis the log already records, unless a file that
+- Read plans/experiments.md in the project. If it is missing, create it with
+  the header row below and include it in the diff. Skip a hypothesis the log already records, unless a file that
   variant touched has changed since the commit it ran against.
 - Name the task with a short slug and the date, e.g.
   card-grid-2026-12-02, adding -2 if the task's temp folder already exists.
@@ -94,9 +89,8 @@ Finishing:
   result as the pro and its cost or risk as the con. When nothing
   measured separates the survivors, as with a choice of looks, list them
   without a recommendation and say why. Visual variants carry screenshots
-  at 375, 768 and 1280 px, light and dark where the site has both, saved
-  in .work/<task>/screenshots/. Keep screenshots requested under
-  "Needs you" until I have seen them and print the command to delete them.
+  at 375, 768 and 1280 px, light and dark where the site has both. Give
+  the temporary screenshot paths under "Needs you" so I can review them.
 - Once I pick, run the repository's own full check on my working tree as
   it stands and note the result. Then git apply --check on the patch, and
   git apply (never --index). If it does not apply cleanly, stop and name
@@ -104,6 +98,6 @@ Finishing:
   there before is the variant's: fix it only in files the patch touched,
   never in a file holding my uncommitted changes, or report it under
   "Needs you". git apply -R undoes the patch.
-- Keep the clones and patches until I answer. Delete both once the pick
-  is applied or I turn every option down, and report the cleanup.
+- Delete the task's temp folder once the pick is applied or I turn every
+  option down. Report the cleanup.
   Keep the experiment log.

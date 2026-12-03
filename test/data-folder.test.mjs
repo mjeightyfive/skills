@@ -16,12 +16,13 @@ function filesWithExtension(folder, extension, recursive = false) {
   });
 }
 
-test('the data folder is used only for calibration and config', () => {
+test('working files stay out of projects and the data folder', () => {
   const files = [
     ...filesWithExtension('skills', '.md', true),
     ...filesWithExtension('template', '.md', true),
-    ...filesWithExtension('docs', '.md'),
+    ...filesWithExtension('docs', '.md', true),
     ...filesWithExtension('docs/diagrams', '.svg'),
+    'AGENTS.md',
     'README.md',
   ];
   const violations = [];
@@ -29,6 +30,7 @@ test('the data folder is used only for calibration and config', () => {
   for (const file of files) {
     const lines = readFileSync(join(ROOT, file), 'utf8').split('\n');
     for (const [index, line] of lines.entries()) {
+      if (line.includes('.work/')) violations.push(`${file}:${index + 1}: ${line.trim()}`);
       for (const match of line.matchAll(DATA_PATH)) {
         const path = match.groups.namedPath ?? match.groups.path.replace(/\.$/, '');
         if (!ALLOWED.has(path)) violations.push(`${file}:${index + 1}: ${match[0]}`);
@@ -36,5 +38,5 @@ test('the data folder is used only for calibration and config', () => {
     }
   }
 
-  assert.equal(violations.length, 0, `Unexpected data folder paths:\n${violations.join('\n')}`);
+  assert.equal(violations.length, 0, `Unexpected working or data folder paths:\n${violations.join('\n')}`);
 });

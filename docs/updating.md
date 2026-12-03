@@ -80,8 +80,8 @@ node bin/cli.mjs calibration add result --json '<row>'
 `calibration add` is the only write. It fills in `kind`, `date` and, for an estimate, `id`
 (`<repo>-<yyyymmdd>-<task>-<n>`, unique in the file), checks the row against the whole log,
 appends one line and prints the id. A result's `covers` must name estimates already in the log. A
-refused row leaves the file byte-identical. From another repository the same commands run as
-`npx -y github:mjeightyfive/skills calibration ...`.
+refused row leaves the file byte-identical. In a project with scope installed, run the same
+commands using `node .agents/skills/scope/scripts/calibration.mjs <command>`.
 
 ```bash
 node bin/cli.mjs calibration advise --tool '<tool>' --model '<model>' --plan '<plan>'
@@ -114,10 +114,9 @@ named in the generated block (``Profile `cli`.``). When the block names none and
 repository has a `skills-lock.json`, it stops and asks for `--profile` rather than install the
 web set. Pass `--profile` to move a repository to another profile.
 
-**`update` converges on the profile.** After refreshing what `skills-lock.json` lists, it
-installs any skill the profile gained and removes own skills the profile no longer lists, as
-after a rename. Skills from other sources are never removed, since a consumer may have added
-them by hand.
+**`update` matches the profile.** It installs missing skills and removes skills from sources
+listed in `skills.json` when the profile omits them. It prints each removal and the reason.
+Skills from unlisted sources stay.
 
 **Named policy sections regenerate the same way, except they will not overwrite a local edit.**
 A section whose text is still what the CLI last wrote is replaced from `template/AGENTS.md`. A

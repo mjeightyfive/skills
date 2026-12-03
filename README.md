@@ -82,13 +82,14 @@ and name the model and effort for each tool.
 | `plans/` | numbered plans and their index: the record of what was decided and why |
 | `.agents/skills/`, linked into `.claude/skills/` | the installed skills. Never edit one in place |
 | the data folder: `$SKILLS_DATA_DIR`, or `~/.ai` | the usage log, the plan each tool runs on and the list of consumer repositories |
+| the tool's scratchpad or `$TMPDIR/<task>/` | working files such as patches and screenshots, deleted when the task is done |
 
 ## Commands
 
 | | |
 |---|---|
 | `init [--profile <name>]` | Install a profile here, seed policy files, write routing and policy blocks. Bare `init` installs `core` and lists the available profiles |
-| `update [--profile <name>]` | Pull newer upstream content, install what the profile gained, remove own skills it dropped, regenerate routing and policy blocks. Without `--profile`, keep the one `AGENTS.md` records |
+| `update [--profile <name>]` | Pull newer upstream content, match the profile's skills from manifest sources, and regenerate routing and policy blocks. Without `--profile`, keep the one `AGENTS.md` records |
 | `list --profile <name>` | Show what a profile resolves to, and what is excluded and why |
 | `audit` | Report upstream skills the manifest has never ruled on |
 | `global` | Install the user-level skills once |

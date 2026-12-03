@@ -33,7 +33,7 @@ TERMS
 REFERENCES
 Read each when it applies, and follow it. Sections below name them in caps.
 - PLAN and CALIBRATION ROWS, references/estimates.md: read once per session, before the first estimate.
-  Use the output of `node bin/cli.mjs calibration` after that. Every percentage is a share of one plan.
+  Run `node "<this skill's folder>/scripts/calibration.mjs"` to check the log.
 - UNATTENDED RUNS, references/unattended-runs.md: before starting anything
   that keeps going after the turn that started it.
 - HANDOFF, references/handoff.md: whenever the session ends with a stage
@@ -52,9 +52,8 @@ SIZE THE REQUEST
   neither done nor parked, and check each parked item against anything I
   have said since.
 - Anything larger: read usage first (window, cap, context window, reset
-  time, and the plan they belong to, as PLAN says) and run calibration
-  advise for this tool, model and plan, as CALIBRATION ROWS says, creating
-  <data>/usage-calibration.jsonl if it is missing. It converts rows from
+  time, and the plan they belong to, as PLAN says) and run the local
+  script's advise command for this tool, model and plan. It converts rows from
   another plan of this tool as PLAN says; rows from any other tool give
   relative sizes only. Then do bounded discovery, only enough to
   name the outcome, acceptance criteria, chunks, stages and any blocker.
@@ -112,10 +111,8 @@ consistent, and a session that stops there leaves nothing half-done.
 - Stages are "now" while the running total of their high estimates stays
   inside the usable budget. The rest are "later" and run after the reset.
   A task whose stages are all "now" and none parked needs no handoff.
-- Write the plan file straight after discovery, before the first change:
-  in plans/ at the repo root when working inside a git repository,
-  otherwise in .work/plans/ in the current folder, with * in .work/.gitignore.
-  Name it for the task. Open it with the usage
+- After discovery, write the plan in the project's plans/ before the first
+  change. Name it for the task. Open it with the usage
   reading taken before discovery: window %, cap %, reset time, reserve and
   usable budget. Then one table with a row per stage, now and later alike:
   stage | status | done when | tier and effort | estimate, % of window
@@ -177,7 +174,7 @@ One table in chat, one row per chunk, including coordination, validation
 and likely recovery:
 stage | now, later or parked | chunk | done when | depends on | agent |
 model | effort | % of window (low / likely / high) | confidence | basis
-- Derive percentages from calibration advise and from deltas measured in
+- Derive percentages from the script's advise command and deltas measured in
   this session. Mark each row's basis as measured, calibrated or guess. A
   guess is allowed if labelled, with a wide range.
 - Close the table with: the now-stages total, the reserve, the usable

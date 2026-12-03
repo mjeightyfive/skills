@@ -21,14 +21,13 @@ CALIBRATION ROWS
 repo, tool and session. Estimates only improve if each estimate is paired
 with what it actually cost, so a sample is two rows joined by id, and the
 command line writes them: it fixes the keys, checks the types, and refuses a
-bad row. From any repository run
-  npx -y github:mjeightyfive/skills calibration <command>
-or, from a local checkout of that repository,
-  node <checkout>/bin/cli.mjs calibration <command>
-Each command takes --file <path> to use another log.
+bad row. Run the script from the installed skill:
+  node "<this skill's folder>/scripts/calibration.mjs" <command>
+Replace the folder placeholder with the path to the scope skill. Each
+command takes --file <path> to use another log.
 - Before a stage starts, append its estimate row, copied from the plan file:
-  calibration add estimate --json '{"repo": "skills", "task": "calibration
-  learning", "stage": "step 2: add and pair", "tool": "<tool>", "model": "<model>",
+  add estimate --json '{"repo": "skills", "task": "calibration learning",
+  "stage": "step 2: add and pair", "tool": "<tool>", "model": "<model>",
   "effort": "medium", "limit": "5h window", "plan": "<plan>", "est_pct": [2, 4, 7], "est_min": [20, 35, 60],
   "basis": "guess", "note": ""}'
   It fills in kind, date and id, and prints the id. est_pct is % of the
@@ -36,7 +35,7 @@ Each command takes --file <path> to use another log.
   high] in that order. There is no "unknown": a stage without an estimate
   gets no estimate row, and its sample is lost.
 - At the stage boundary, append its result row:
-  calibration add result --json '{"covers":
+  add result --json '{"covers":
   ["skills-20261202-calibration-learning-1"], "tool": "<tool>",
   "plan": "<plan>", "limit": "5h window", "window_pct_before": 19,
   "window_pct_after": 23, "cap_pct_before": 41, "cap_pct_after": 42,
@@ -57,14 +56,14 @@ Each command takes --file <path> to use another log.
 - The handoff gets an estimate and a result of its own, so the reserve
   becomes a measured figure.
 - Before estimating, run
-  calibration advise --tool <tool> --model <model> --plan <plan>
+  advise --tool <tool> --model <model> --plan <plan>
   It prints one line for usage and one for time: "scale estimates by 0.74
   (5 samples, Max 5x, measured)" or "too few samples (2 of 3): estimate as
   a guess and say so in basis", then the same for run time. Usage converts
   between plans as PLAN says and is marked scaled; time does not
   depend on the plan. Scale the new estimate by what it prints and copy the
   basis it names.
-- calibration with no command checks the whole log, and reports estimates
+- The script with no command checks the whole log and reports estimates
   older than seven days that no result covers.
 - Rows with no kind are legacy (est_pct_5h, actual_pct_5h, weekly_pct_*,
   or the older single row with actual_pct). They are counted and never

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -97,6 +97,33 @@ const ESTIMATE = {
   repo: 'skills', task: 'calibration learning', stage: 'step 2', tool: 'Claude Code', model: 'opus',
   effort: 'medium', limit: '5h window', plan: 'Max 5x', est_pct: [2, 4, 7], est_min: [10, 20, 40], basis: 'guess',
 };
+
+test('an installed scope script checks, advises and appends like the CLI', (t) => {
+  const dir = tmp();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const script = join(dir, 'calibration.mjs');
+  copyFileSync(resolve(HERE, '../skills/scope/scripts/calibration.mjs'), script);
+  const standalone = (args) => spawnSync('node', [script, ...args], { cwd: dir, encoding: 'utf8' });
+
+  for (const args of [
+    ['--file', fixture('valid.jsonl')],
+    ['--file', fixture('invalid.jsonl')],
+    ['advise', '--tool', 'Claude Code', '--model', 'opus', '--plan', 'Max 5x', '--file', fixture('advise.jsonl')],
+  ]) {
+    const { status, stdout, stderr } = cli(args);
+    const local = standalone(args);
+    assert.deepEqual([local.status, local.stdout, local.stderr], [status, stdout, stderr]);
+  }
+
+  const add = ['add', 'estimate', '--json', JSON.stringify({ ...ESTIMATE, date: TODAY.today }), '--file'];
+  const cliLog = join(dir, 'cli.jsonl');
+  const localLog = join(dir, 'local.jsonl');
+  const cliRun = cli([...add, cliLog]);
+  const localRun = standalone([...add, localLog]);
+  assert.equal(localRun.status, 0, localRun.stderr);
+  assert.equal(localRun.stdout, cliRun.stdout);
+  assert.equal(readFileSync(localLog, 'utf8'), readFileSync(cliLog, 'utf8'));
+});
 
 test('add estimate appends exactly one line, fills kind, id and date, and prints the id', () => {
   const file = join(tmp(), 'log.jsonl');

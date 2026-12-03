@@ -100,7 +100,7 @@ Include this section only when the plan changes a visible interface.
 
 - Tie every visual choice to a token, component, or pattern already in the repo, and name the file it comes from.
 - Name the patterns this plan will not introduce.
-- Name the pages to screenshot. Done criteria include screenshots at 375, 768 and 1280 px, light and dark where the site has both, in `.work/<plan slug>/screenshots/` at the project root. Put `*` in `.work/.gitignore`. Under Needs you, ask the author to look at the screenshots and print the command to delete them. Keep the screenshots until the author has seen them.
+- Name the pages to screenshot. Done criteria include screenshots at 375, 768 and 1280 px, light and dark where the site has both, in the tool's scratchpad or `$TMPDIR/<task>/`. Give the paths under Needs you for the author's review. Delete the screenshots when the task is done.
 
 ## Git workflow
 

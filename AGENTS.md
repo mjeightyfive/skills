@@ -61,7 +61,7 @@ Every path ends at the gate, and at the app driver when the change shows in the 
 <!-- skills:policy:task-size:end -->
 
 
-<!-- skills:policy:proposing-work:begin hash="f66ef4fc50eb8e06" -->
+<!-- skills:policy:proposing-work:begin hash="8d42db88d38d5b07" -->
 
 ## Proposing work
 
@@ -90,7 +90,7 @@ column, and the plan in `subscriptions.json` stands. Every estimate also gives a
 window stands now and when it resets, how many windows the set needs and which steps fit in
 this one, and the run time of the whole set.
 
-The data folder (`$SKILLS_DATA_DIR`, or `~/.ai`) holds only the usage log, `subscriptions.json` and `skills-consumers`. Working files go in the tool's temp folder, or `.work/<task>/` (`.gitignore`: `*`) if the author must see them. Delete them when done.
+The data folder (`$SKILLS_DATA_DIR`, or `~/.ai`) holds only the usage log, `subscriptions.json` and `skills-consumers`. Use the tool's scratchpad or `$TMPDIR/<task>/` for working files. Delete them when done. Keep lasting results in project files.
 
 A single task carries the same information on one line — `<!-- skills:models:proposing-line:begin -->Deep — Opus 5.5 High · Cursor: Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High<!-- skills:models:proposing-line:end -->`, followed by its estimate. A step that needs no model at all, such
 as running a gate or a commit, is listed as "no model" rather than left out.
@@ -138,7 +138,7 @@ A request to pair reverses this for the session: pause at each step and wait.
 <!-- skills:policy:long-runs:end -->
 
 
-<!-- skills:policy:verifying:begin hash="db2f2a46b37d1a9b" -->
+<!-- skills:policy:verifying:begin hash="257da3fd02eb18ca" -->
 
 ## Verifying
 
@@ -156,7 +156,7 @@ A check counts only if it could have failed. Spend tokens on checks that print a
 - A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey — and keep prose, or a `REVIEW.md` item, for what needs judgement. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
 - An agent sees only the files it opened and copies the nearest example. Fixing a pattern means fixing the examples it would copy, too.
 - Never write a comment, doc or rule that justifies a workaround. Fix the cause, or report the workaround under Found.
-- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at the widths and themes the change can affect, whenever a browser is available. Check 375, 768 and 1280 px for a layout change, and both themes at one width for a colour-only change where the site has both. Screenshots go in `.work/<task>/`. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
+- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at the widths and themes the change can affect, whenever a browser is available. Check 375, 768 and 1280 px for a layout change, and both themes at one width for a colour-only change where the site has both. Save screenshots in the task's temp folder. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
 
 <!-- skills:policy:verifying:end -->
 
@@ -180,7 +180,7 @@ is about. Many readers read English as a second language.
 
 <!-- skills:policy:writing:end -->
 
-<!-- skills:policy:reporting-back:begin hash="d5258838c8410332" -->
+<!-- skills:policy:reporting-back:begin hash="2014a16b68b6e984" -->
 
 ## Reporting back
 
@@ -199,7 +199,7 @@ Each decision under Needs you is written so it can be made without reading back 
 1. **Cache the pricing API response?** The checkout plan waits on this.
    - **Cache for five minutes (recommended)** — pro: halves checkout p95. Con: a price change takes up to five minutes to show.
    - **No cache** — pro: prices are always current. Con: p95 stays near 900 ms.
-2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. Screenshots: `.work/product-grid/`.
+2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. See screenshots in `$TMPDIR/product-grid/`.
 3. **Push `main`.** Run `git push origin main`.
 ```
 

@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, cpSync, lstatSync, readlinkSync, symlinkSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, cpSync, lstatSync, readlinkSync, symlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePolicySections, syncAgentsMd, ROUTING_BEGIN, ROUTING_END } from './agents-md.mjs';
 import { isSkillsCheckout, refreshModels } from './models.mjs';
-import { adviseTime, adviseUsage, buildRow, checkLog, defaultLog, report as calibrationReport } from './calibration.mjs';
+import { runCalibration } from './calibration.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const CWD = process.cwd();
 
 const MANIFEST = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8'));
+const PROFILE_SOURCES = new Set(Object.values(MANIFEST.sources).map(({ repo }) => repo));
 
 const c = {
   dim: (s) => `\x1b[2m${s}\x1b[0m`,
@@ -62,20 +63,19 @@ function groupBySource(refs) {
 
 /**
  * What `update` installs and removes so a consumer matches its profile. A skill the
- * profile lists but the lockfile lacks is added, from any source. A skill this repository
- * owns that the lockfile holds but the profile no longer lists, as after a rename, is
- * removed. Skills from other sources are never removed: a consumer may have added them.
+ * profile lists but the lockfile lacks is added. A skill from a source in the manifest is
+ * removed when the profile omits it. A skill from an unlisted source stays.
  * A missing skill whose folder is already on disk is skipped, never overwritten: the
  * lockfile does not know it, so it may be the consumer's own.
  */
-export function reconcile(lockSkills, refs, ownRepo, onDisk = new Set()) {
+export function reconcile(lockSkills, refs, onDisk = new Set()) {
   const name = (ref) => installName(...ref.split('/'));
   const wanted = new Set(refs.map(name));
   const missing = refs.filter((ref) => !(name(ref) in lockSkills));
   const add = missing.filter((ref) => !onDisk.has(name(ref)));
   const skipped = missing.filter((ref) => onDisk.has(name(ref))).map(name);
   const remove = Object.entries(lockSkills)
-    .filter(([n, entry]) => entry.source === ownRepo && !wanted.has(n))
+    .filter(([n, entry]) => PROFILE_SOURCES.has(entry.source) && !wanted.has(n))
     .map(([n]) => n);
   return { add, remove, skipped };
 }
@@ -342,39 +342,6 @@ function list(profileName) {
   console.log();
 }
 
-// ---------------------------------------------------------------- calibration
-
-/** Check the usage log against CALIBRATION ROWS. Read-only. */
-function calibration(file) {
-  if (!existsSync(file)) die(`${file} does not exist`);
-  const result = checkLog(readFileSync(file, 'utf8'));
-  console.log(c.dim(file));
-  for (const line of calibrationReport(result)) console.log(line);
-  if (result.errors.length) process.exitCode = 1;
-}
-
-/** Validate one estimate or result row and append it; the log is never rewritten. */
-function calibrationAdd(file, kind, json) {
-  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  let row;
-  try {
-    row = buildRow(kind, json, text);
-  } catch (err) {
-    die(err.message);
-  }
-  mkdirSync(dirname(file), { recursive: true });
-  appendFileSync(file, row.text);
-  console.log(row.id);
-}
-
-/** Print the usage and time scale factors for one tool, model and plan. */
-function calibrationAdvise(file, { tool, model, plan }) {
-  if (!tool || !model || !plan) die('advise needs --tool, --model and --plan');
-  const result = checkLog(existsSync(file) ? readFileSync(file, 'utf8') : '');
-  console.log(adviseUsage(result, { tool, model, plan }));
-  console.log(adviseTime(result, { tool, model }));
-}
-
 // ---------------------------------------------------------------- main
 
 function arg(flag, fallback) {
@@ -388,8 +355,8 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
   ${c.cyan('init')}    [--profile core] [--agents claude-code,cursor,codex] [--local]
           Install a profile here, seed the policy files, write routing and policy blocks.
   ${c.cyan('update')}  [--profile <name>]
-          Pull newer upstream content, install what the profile gained, remove own skills it
-          dropped, and regenerate routing and policy blocks. Without --profile, keep the
+          Pull newer upstream content, match the profile's skills from manifest sources,
+          and regenerate routing and policy blocks. Without --profile, keep the
           profile AGENTS.md records.
           In this checkout, also refreshes CursorBench model names first.
   ${c.cyan('models')}
@@ -467,11 +434,13 @@ if (invokedDirectly) {
         const lock = JSON.parse(readFileSync(lockPath, 'utf8')).skills ?? {};
         const skillsDir = join(CWD, '.agents', 'skills');
         const onDisk = new Set(existsSync(skillsDir) ? readdirSync(skillsDir) : []);
-        const { add: missing, remove: stale, skipped } = reconcile(lock, resolveProfile(target), MANIFEST.sources.mine.repo, onDisk);
+        const { add: missing, remove: stale, skipped } = reconcile(lock, resolveProfile(target), onDisk);
         if (skipped.length) console.log(c.yellow(`  left alone, on disk but not in skills-lock.json: ${skipped.join(', ')}`));
         if (missing.length) install(groupBySource(missing), { agents, local });
         if (stale.length) {
-          console.log(`\n${c.cyan('→')} removing ${stale.join(', ')} ${c.dim('(no longer in the profile)')}`);
+          for (const name of stale) {
+            console.log(`${c.cyan('→')} removing ${name} ${c.dim(`(no longer in the ${target} profile)`)}`);
+          }
           try {
             execFileSync('npx', ['-y', 'skills@latest', 'remove', ...stale, '-y'], { stdio: 'inherit', cwd: CWD });
           } catch {
@@ -503,15 +472,9 @@ if (invokedDirectly) {
     case 'list':
       list(profile);
       break;
-    case 'calibration': {
-      const file = resolve(arg('--file', defaultLog()));
-      const sub = process.argv[3];
-      if (sub === 'add') calibrationAdd(file, process.argv[4], arg('--json'));
-      else if (sub === 'advise') calibrationAdvise(file, { tool: arg('--tool'), model: arg('--model'), plan: arg('--plan') });
-      else if (sub === undefined || sub.startsWith('--')) calibration(file);
-      else die(`unknown calibration command ${sub}`);
+    case 'calibration':
+      runCalibration(process.argv.slice(3));
       break;
-    }
     default:
       console.log(usage);
       process.exit(command ? 1 : 0);
