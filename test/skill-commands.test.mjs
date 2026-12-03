@@ -60,8 +60,72 @@ test('the one-command check flags chains, not groups', () => {
   assert.equal(chainedLines(['```js', 'a && b()', '```'].join('\n'), 'f').length, 0);
 });
 
+const EXAMPLE_FILES = [...skillFiles('skills'), ...skillFiles('template'), ...skillFiles('docs'), 'README.md']
+  .filter((file) => file.endsWith('.md'));
+
 test('shell examples put one command on each line', () => {
-  const files = [...skillFiles('skills'), ...skillFiles('template'), ...skillFiles('docs'), 'README.md']
-    .filter((file) => file.endsWith('.md'));
-  assert.deepEqual(files.flatMap((file) => chainedLines(readFileSync(join(ROOT, file), 'utf8'), file)), []);
+  assert.deepEqual(EXAMPLE_FILES.flatMap((file) => chainedLines(readFileSync(join(ROOT, file), 'utf8'), file)), []);
+});
+
+// The author picks which blocks to paste: the commit block alone commits on the
+// current branch, and the branch and pull request blocks around it are optional.
+// So a branch switch and a pull request never share a block with anything else.
+// A heredoc body is text, not commands, so it is folded into the line that opens it.
+function shellBlocks(text) {
+  const blocks = [];
+  let fence = null;
+  for (const line of text.split('\n')) {
+    if (/^\s*```/.test(line)) {
+      if (fence) fence = null;
+      else {
+        fence = /^\s*```(bash|sh|zsh|shell)\s*$/.test(line) ? 'shell' : 'other';
+        if (fence === 'shell') blocks.push([]);
+      }
+      continue;
+    }
+    if (fence === 'shell') blocks.at(-1).push(line);
+  }
+  return blocks.map((lines) => lines.join('\n')
+    .replace(/<<-?\s*['"]?(\w+)['"]?\n[\s\S]*?\n\1(?:\n|$)/g, '<<$1 ')
+    .split('\n').filter((line) => line.trim()));
+}
+
+function blockProblems(text, file) {
+  return shellBlocks(text).flatMap((lines) => {
+    const all = lines.join('\n');
+    const found = [];
+    if (/\bgh pr create\b/.test(all) && /\bgit (?:commit|push)\b/.test(all)) {
+      found.push(file + ': the pull request shares a block with a commit or push: ' + lines[0]);
+    }
+    if (/\bgit (?:switch|checkout -b)\b/.test(all)
+      && lines.some((line) => !/^\s*(?:cd\s|git (?:switch|checkout -b)\b)/.test(line))) {
+      found.push(file + ': the branch switch shares a block: ' + lines[0]);
+    }
+    return found;
+  });
+}
+
+test('the block check flags a merged pull request or branch switch', () => {
+  const block = (lines) => ['```bash', ...lines, '```'].join('\n');
+  const commit = ['cd /r &&', 'npm test &&', 'git add a &&', 'git commit -m "$(cat <<\'EOF\'', 'm', 'EOF', ')" &&', 'git push -u origin HEAD'];
+  const pr = ['gh pr create --title "t" --body "$(cat <<\'EOF\'', 'Run git push first.', 'EOF', ')"'];
+  assert.equal(blockProblems(block([...commit.slice(0, -1), 'git push -u origin HEAD &&', ...pr]), 'f').length, 1);
+  assert.equal(blockProblems(block(['cd /r &&', 'git switch -c b &&', ...commit.slice(1)]), 'f').length, 1);
+  assert.equal(blockProblems([block(['cd /r &&', 'git switch -c b']), block(commit), block(['cd /r &&', ...pr])].join('\n'), 'f').length, 0);
+});
+
+test('shell examples keep the branch switch and the pull request in blocks of their own', () => {
+  assert.deepEqual(EXAMPLE_FILES.flatMap((file) => blockProblems(readFileSync(join(ROOT, file), 'utf8'), file)), []);
+});
+
+test('the policy shows the branch, commit and pull request blocks, each line chained to the next', () => {
+  const policy = readFileSync(join(ROOT, 'template/AGENTS.md'), 'utf8');
+  const section = policy.slice(policy.indexOf('## Reporting back'), policy.indexOf('<!-- skills:policy:reporting-back:end -->'));
+  const blocks = shellBlocks(section);
+  assert.equal(blocks.length, 3);
+  const [branch, commit, pr] = blocks.map((lines) => lines.join('\n'));
+  assert.match(branch, /^cd .* &&\ngit switch -c \S+$/);
+  assert.match(commit, /git add .*&&[\s\S]*git commit[\s\S]*git push -u origin HEAD$/);
+  assert.match(pr, /^cd .* &&\ngh pr create /);
+  for (const lines of blocks) for (const line of lines.slice(0, -1)) assert.match(line, /&&$/);
 });

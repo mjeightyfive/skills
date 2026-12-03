@@ -61,7 +61,7 @@ Every path ends at the gate, and at the app driver when the change shows in the 
 <!-- skills:policy:task-size:end -->
 
 
-<!-- skills:policy:proposing-work:begin hash="772b710eda5298f5" -->
+<!-- skills:policy:proposing-work:begin hash="86dc38bbd8ec8309" -->
 
 ## Proposing work
 
@@ -102,16 +102,15 @@ A single task carries the same information on one line — `<!-- skills:models:p
 | Mechanical | Renames, file moves, config edits, executing an already-written plan | Opus 5.5 Low · Haiku 5.5 | Grok 4.7 Fast · Opus 5.5 Low · GPT-5.6 Sol Low | gpt-6.2-sol Low |
 <!-- skills:models:effort-table:end -->
 
-Enforcement does not travel: moving a step out of Claude Code drops `permissions.deny`. In
-Cursor the allowlist Run Mode is the guard, in Codex the sandbox mode, and the prose above
-carries the rest, so say so when a step runs near git.
+Enforcement does not travel: outside Claude Code there is no `permissions.deny`, only Cursor's
+allowlist Run Mode, Codex's sandbox mode and the prose above, so say so when a step runs near git.
 
 A handed-off prompt is the same in every tool but for the model, the effort and the enforcement, and names its finish line and when to stop and report.
 
 <!-- skills:policy:proposing-work:end -->
 
 
-<!-- skills:policy:long-runs:begin hash="076ae47dd30c86c5" -->
+<!-- skills:policy:long-runs:begin hash="c025a8a1e2c720a6" -->
 
 ## Long runs
 
@@ -121,8 +120,8 @@ Watch the window. Before a job of more than a few steps, compare its high estima
 is left of the current usage window minus a reserve for a handoff: 8 % of the window, or 15 %
 when another session shares the account. When it will not fit, say so before starting, in one
 line: what fits now, what spills into the next window, and when this one resets. Then start on
-what fits. Read usage before starting a stage, before launching agents, and when near the reserve. Read the
-context size where the tool does not report usage. When the remainder reaches the reserve, finish the change in
+what fits. Read usage, or the context size where the tool reports none, before a stage, before launching
+agents and near the reserve. When the remainder reaches the reserve, finish the change in
 hand so nothing is left broken, stop, and ask whether to write a handoff: where the work
 stands, what is verified and what is next, in the plan file, for a fresh session. Unattended,
 write it without asking.
@@ -134,7 +133,7 @@ A request to pair reverses this for the session: pause at each step and wait.
 <!-- skills:policy:long-runs:end -->
 
 
-<!-- skills:policy:verifying:begin hash="f155303c87d74f2f" -->
+<!-- skills:policy:verifying:begin hash="d83b74a5e217d90f" -->
 
 ## Verifying
 
@@ -152,7 +151,7 @@ A check counts only if it could have failed. Spend tokens on checks that print a
 - A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey — and keep prose, or a `REVIEW.md` item, for what needs judgement. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
 - An agent sees only the files it opened and copies the nearest example. Fixing a pattern means fixing the examples it would copy, too.
 - Never write a comment, doc or rule that justifies a workaround. Fix the cause, or report the workaround under Found.
-- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at the widths and themes the change can affect. Check 375, 768 and 1280 px for a layout change, and both themes at one width for a colour-only change where the site has both. Save screenshots in the task's temp folder. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
+- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at the widths and themes the change can affect. Check 375, 768 and 1280 px for a layout change, and both themes at one width for a colour-only change where the site has both. Save screenshots in the task's temp folder. Without a browser, it goes under Not verified. Either way, how it looks is the author's call, and Needs you asks them to look, as its example shows. A design choice with real alternatives is a decision there, with its options.
 
 <!-- skills:policy:verifying:end -->
 
@@ -176,7 +175,7 @@ is about. Many readers read English as a second language.
 
 <!-- skills:policy:writing:end -->
 
-<!-- skills:policy:reporting-back:begin hash="b3c80e7abc098371" -->
+<!-- skills:policy:reporting-back:begin hash="98dc2b7a0b4cbea7" -->
 
 ## Reporting back
 
@@ -187,7 +186,7 @@ End a run with these headings:
 - **Found** — anything learned that was not a change.
 - **Not verified** — checks that did not run, and why.
 
-Each decision under Needs you is written so it can be made without reading back through the run. State it as one question, and say what waits on the answer. List the options below it, the recommended one first and marked "(recommended)", each with one short pro and one short con. A decision needs at least two real options; with only one, it is an action. An action — a sign-in, a secret, a push, a command only the author may run — gives the exact step or command instead.
+Each decision under Needs you is written so it can be made without reading back through the run. State it as one question, and say what waits on the answer. List the options below it, the recommended one first and marked "(recommended)", each with one short pro and one short con. A decision needs two real options or more. With one, it is an action, such as a sign-in, a secret or a command only the author may run, and gives the exact step or command.
 
 ```markdown
 **Needs you**
@@ -196,10 +195,33 @@ Each decision under Needs you is written so it can be made without reading back 
    - **Cache for five minutes (recommended)** — pro: halves checkout p95. Con: a price change takes up to five minutes to show.
    - **No cache** — pro: prices are always current. Con: p95 stays near 900 ms.
 2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. See screenshots in `$TMPDIR/product-grid/`.
-3. **Push `main`.** Run `git push origin main`.
 ```
 
-When the run leaves a diff uncommitted, end with the commands that commit and push it. Print every command the author runs in a fenced `bash` block: one command per line, each but the last ending in ` &&`, so a failure stops the rest; a heredoc goes inside `$(...)`, with ` &&` after the closing `)`. Start with `cd` to the repository's absolute path, add no comments, stage explicit paths only and run the gate before `git push`. A branch switch gets its own block.
+When the run leaves a diff uncommitted, end with these three blocks, filled in, each pasted whole; `<repo>` is the repository's absolute path. All three make a branch and a pull request; the second alone commits on the current branch. One command per line, each but the last ending in ` &&` so a failure stops the rest, and no comments. Without a GitHub remote, skip the third.
+
+```bash
+cd <repo> &&
+git switch -c <branch>
+```
+
+```bash
+cd <repo> &&
+<gate> &&
+git add <explicit paths> &&
+git commit -m "$(cat <<'EOF'
+<message>
+EOF
+)" &&
+git push -u origin HEAD
+```
+
+```bash
+cd <repo> &&
+gh pr create --title "<title>" --body "$(cat <<'EOF'
+<body>
+EOF
+)"
+```
 
 A review lists only what would block the merge; a problem the change did not introduce is marked pre-existing and goes under Found. For each item give the file and line, why it is wrong, and how to show it fails. A security finding states what the failing test asserts, with no payload.
 

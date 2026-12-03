@@ -105,7 +105,7 @@ Include this section only when the plan changes a visible interface.
 ## Git workflow
 
 - Do not create or switch branches. Work on the current branch. If this work needs its own branch, print the `git switch -c` command and stop.
-- Do not commit. When the plan is finished, print one `git add` of the in-scope paths and one `git commit`. Take the message style from `git log`.
+- Do not commit. When the plan is finished, print the branch, commit and pull request blocks that Reporting back in `AGENTS.md` shows, with the in-scope paths in `git add`. Take the message style from `git log`.
 - Do not push or open a PR.
 
 ## Steps
