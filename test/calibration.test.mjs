@@ -5,6 +5,7 @@ import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSyn
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hashBlock, renderPolicySection } from '../bin/agents-md.mjs';
 import { adviseTime, adviseUsage, checkLog, dataDir, report } from '../bin/calibration.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -209,4 +210,325 @@ test('the default log lives in $SKILLS_DATA_DIR, or ~/.ai when it is unset or em
   assert.equal(added.status, 0, added.stderr);
   assert.equal(readFileSync(join(dir, 'usage-calibration.jsonl'), 'utf8').split('\n').length, 2);
   assert.match(cli([], { SKILLS_DATA_DIR: dir }).stdout, /rows 1, legacy 0, estimates 1/);
+});
+
+const TASK = {
+  repo: 'sample', task: 'fix a parser', stage: 'whole task', tool: 'local', model: 'standard',
+  effort: 'medium', limit: '5h window', plan: 'Pro', est_pct: [2, 3, 4], est_min: [10, 20, 30],
+  basis: 'guess', date: TODAY.today,
+};
+const SAVINGS = {
+  policy_version: 'a123', profile: 'core', fixed_tokens: 4200, task_size: 'small',
+  task_class: 'parser defects', tier: 'Standard', rework_rounds: 1, outcome: 'pass',
+};
+const RESULT = {
+  tool: TASK.tool, plan: TASK.plan, limit: TASK.limit, window_pct_before: 19, window_pct_after: 23,
+  cap_pct_before: 'unknown', cap_pct_after: 'unknown', duration_min: 22, shared_account: false,
+};
+
+function tempLog(t) {
+  const dir = tmp();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return join(dir, 'usage.jsonl');
+}
+
+function add(file, kind, row) {
+  return cli(['add', kind, '--json', JSON.stringify(row), '--file', file]);
+}
+
+function appendEstimate(file, overrides = {}) {
+  const run = add(file, 'estimate', { ...TASK, ...overrides });
+  assert.equal(run.status, 0, run.stderr);
+  return run.stdout.trim();
+}
+
+test('savings metadata round-trips alongside legacy rows and ordinary results', (t) => {
+  const file = tempLog(t);
+  copyFileSync(fixture('valid.jsonl'), file);
+  const id = appendEstimate(file);
+  const before = readFileSync(file, 'utf8');
+  const added = add(file, 'result', { ...RESULT, covers: [id], savings: SAVINGS });
+  assert.equal(added.status, 0, added.stderr);
+  assert.equal(added.stdout.trim(), id);
+  const after = readFileSync(file, 'utf8');
+  assert.ok(after.startsWith(before));
+  assert.deepEqual(JSON.parse(after.trimEnd().split('\n').at(-1)).savings, SAVINGS);
+  const checked = cli(['--file', file]);
+  assert.equal(checked.status, 0, checked.stdout);
+  assert.match(checked.stdout, /rows 18, legacy 2, estimates 9, results 7/);
+});
+
+test('savings metadata rejects bad fields and bundled results without appending', (t) => {
+  const file = tempLog(t);
+  const first = appendEstimate(file);
+  const second = appendEstimate(file);
+  const before = readFileSync(file);
+  const cases = [
+    [{ ...SAVINGS, extra: true }, [first], /unknown savings key extra/],
+    [null, [first], /savings must be an object/],
+    [{ ...SAVINGS, profile: undefined }, [first], /savings.profile must be a non-empty string/],
+    [{ ...SAVINGS, policy_version: ' ' }, [first], /savings.policy_version must be a non-empty string/],
+    [{ ...SAVINGS, task_class: '' }, [first], /savings.task_class must be a non-empty string/],
+    [{ ...SAVINGS, fixed_tokens: -1 }, [first], /savings.fixed_tokens must be a nonnegative integer or "unknown"/],
+    [{ ...SAVINGS, rework_rounds: 0.5 }, [first], /savings.rework_rounds must be a nonnegative integer or "unknown"/],
+    [{ ...SAVINGS, task_size: 'large' }, [first], /savings.task_size must be/],
+    [{ ...SAVINGS, tier: 'other' }, [first], /savings.tier must be/],
+    [{ ...SAVINGS, outcome: 'done' }, [first], /savings.outcome must be/],
+    [{ ...SAVINGS, study: 'trial' }, [first], /savings.study, savings.pair and savings.arm must appear together/],
+    [{ ...SAVINGS, study: 'trial', pair: 'p1', arm: 'other' }, [first], /savings.arm must be/],
+    [SAVINGS, [first, second], /savings requires exactly one estimate id in covers/],
+  ];
+  for (const [savings, covers, message] of cases) {
+    const run = add(file, 'result', { ...RESULT, covers, savings });
+    assert.equal(run.status, 1);
+    assert.deepEqual(readFileSync(file), before);
+    assert.match(run.stderr, message);
+  }
+  const wrongKind = add(file, 'estimate', { ...TASK, savings: SAVINGS });
+  assert.equal(wrongKind.status, 1);
+  assert.match(wrongKind.stderr, /unknown key savings/);
+  assert.deepEqual(readFileSync(file), before);
+  const unknown = { ...SAVINGS, policy_version: 'unknown', profile: 'unknown', tier: 'unknown',
+    fixed_tokens: 'unknown', rework_rounds: 'unknown' };
+  const run = add(file, 'result', { ...RESULT, covers: [first], savings: unknown });
+  assert.equal(run.status, 0, run.stderr);
+});
+
+function taskRows(id, { estimate, result, savings } = {}) {
+  return [
+    { ...TASK, kind: 'estimate', id, task: `fix ${id}`, note: '', ...estimate },
+    { ...RESULT, kind: 'result', id, covers: [id], date: TODAY.today, note: '',
+      savings: { ...SAVINGS, ...savings }, ...result },
+  ];
+}
+
+function runSavings(file, rows) {
+  if (rows) writeFileSync(file, rows.map((row) => JSON.stringify(row)).join('\n'));
+  const run = cli(['savings', '--file', file]);
+  assert.equal(run.status, 0, run.stderr);
+  return run.stdout;
+}
+
+function studyRows({ count = 20, difference = 4, change = () => ({}) } = {}) {
+  return Array.from({ length: count }, (_, index) => {
+    const pair = `task-${index + 1}`;
+    return ['control', 'candidate'].flatMap((arm) => {
+      const control = arm === 'control';
+      const delta = typeof difference === 'function' ? difference(index) : difference;
+      const { estimate, result, savings } = change(index, arm);
+      return taskRows(`${pair}-${arm}`, {
+        estimate: { task: pair, model: control ? 'economy' : 'standard',
+          effort: control ? 'low' : 'medium', ...estimate },
+        result: { window_pct_after: 23 + Math.max(0, control ? delta : -delta), ...result },
+        savings: { study: 'parser-trial', pair, arm,
+          ...(control && { policy_version: 'minimal', profile: 'minimal', fixed_tokens: 0 }), ...savings },
+      });
+    });
+  }).flat();
+}
+
+test('savings report groups whole tasks and shows cost, forecast hits and exclusions', (t) => {
+  const file = tempLog(t);
+  const rows = [
+    ...taskRows('r1'),
+    ...taskRows('r2', { result: { window_pct_after: 26 }, savings: { outcome: 'fail', rework_rounds: 0 } }),
+    ...taskRows('r3', { result: { window_pct_after: 'unknown' }, savings: { rework_rounds: 'unknown' } }),
+    ...taskRows('r4', { result: { window_pct_after: 5 } }),
+    ...taskRows('r5', { result: { window_pct_after: 19 } }),
+    ...taskRows('r6', { result: { shared_account: true } }),
+    ...taskRows('r7', { savings: { policy_version: 'b123' } }),
+    ...taskRows('r8', { estimate: { plan: 'Max 5x' }, result: { plan: 'Max 5x' } }),
+  ];
+  const out = runSavings(file, rows);
+  assert.match(out, /eligible tasks 4/);
+  assert.match(out, /sample \/ local \/ Pro \/ 5h window \/ parser defects \/ small \/ core \/ a123: tasks 6, accepted 5, observational 6/);
+  assert.match(out, /median observed cost 5\.5 window points, median rework rounds 1, estimates held 1\/2/);
+  assert.match(out, /sample \/ local \/ Pro .+ \/ b123: tasks 1, accepted 1/);
+  assert.match(out, /sample \/ local \/ Max 5x .+ \/ a123: tasks 1, accepted 1/);
+  assert.match(out, /attempt r2 \(fix r2\): fail, observed cost 7 window points/);
+  assert.match(out, /shared accounts 1, unknown readings 1, resets 1, zero changes 1/);
+});
+
+test('savings report decides both directions with the sixth and fifteenth differences', (t) => {
+  const file = tempLog(t);
+  const out = runSavings(file, studyRows());
+  assert.match(out, /study parser-trial/);
+  assert.match(out, /control policy minimal, profile minimal, models and efforts economy \/ low/);
+  assert.match(out, /candidate policy a123, profile core, models and efforts standard \/ medium/);
+  assert.match(out, /comparable tasks 20\/20, median paired difference \+4 window points, interval \[\+4, \+4\]/);
+  assert.match(out, /decision: saving/);
+  const spread = [1, 1, 1, 1, 1, 3, 4, 4, 4, 4, 4, 4, 4, 4, 5, 6, 6, 6, 6, 6];
+  const sameProfile = runSavings(file, studyRows({
+    difference: (index) => spread[index],
+    change: (_, arm) => arm === 'control'
+      ? { savings: { policy_version: 'previous', profile: 'core', fixed_tokens: 3900 } } : {},
+  }));
+  assert.match(sameProfile, /median paired difference \+4 window points, interval \[\+3, \+5\]/);
+  assert.match(sameProfile, /decision: saving/);
+  const reversed = runSavings(file, studyRows({ difference: -4 }));
+  assert.match(reversed, /median paired difference -4 window points, interval \[-4, -4\]/);
+  assert.match(reversed, /decision: cost increase/);
+});
+
+test('savings report stays inconclusive for incomplete readings, meter noise and quality failures', (t) => {
+  const file = tempLog(t);
+  const cases = [
+    [{ count: 19 }, /expected 20 pairs, found 19/],
+    [{ difference: 0 }, /interval \[0, 0\]/],
+    [{ difference: (index) => index < 6 ? 2 : 4 }, /interval \[\+2, \+4\]/],
+    [{ change: (index, arm) => index === 0 && arm === 'candidate' ? { savings: { outcome: 'unresolved' } } : {} },
+      /quality outcomes: unresolved 1/],
+    [{ change: (index, arm) => index === 0 && arm === 'candidate' ? { savings: { outcome: 'fail' } } : {} },
+      /quality outcomes: fail 1/],
+    [{ change: (index, arm) => index === 0 && arm === 'candidate' ? { result: { shared_account: true } } : {} },
+      /comparable tasks 19\/20/],
+  ];
+  for (const [options, reason] of cases) {
+    const out = runSavings(file, studyRows(options));
+    assert.match(out, /decision: inconclusive/);
+    assert.match(out, reason);
+  }
+});
+
+test('savings report rejects incompatible settings, duplicate arms and extra pairs', (t) => {
+  const file = tempLog(t);
+  const changedCandidate = (overrides) => studyRows({
+    change: (index, arm) => index === 0 && arm === 'candidate' ? overrides : {},
+  });
+  const cases = [
+    [[...studyRows(), ...taskRows('duplicate', { savings: { study: 'parser-trial', pair: 'task-1', arm: 'candidate' } })],
+      /task-1: duplicate candidate arm/],
+    [studyRows().slice(0, -2), /task-20: missing candidate arm/],
+    [changedCandidate({ savings: { task_size: 'feature' } }), /task-1: incompatible settings/],
+    [changedCandidate({ estimate: { plan: 'Max 5x' }, result: { plan: 'Max 5x' } }), /task-1: incompatible settings/],
+    [changedCandidate({ savings: { policy_version: 'b123' } }), /candidate has mixed policy versions or profiles/],
+    [studyRows({ count: 21 }), /expected 20 pairs, found 21/],
+    [studyRows({ change: (_, arm) => arm === 'control' ? { savings: { profile: 'web' } } : {} }),
+      /incompatible control and candidate profiles/],
+  ];
+  for (const [rows, reason] of cases) {
+    const out = runSavings(file, rows);
+    assert.match(out, /decision: inconclusive/);
+    assert.match(out, reason);
+  }
+});
+
+test('savings report requires a policy change or a verified minimal control', async (t) => {
+  const file = tempLog(t);
+  const cases = [
+    ['identical policies and profiles',
+      () => ({ policy_version: 'candidate', profile: 'core', fixed_tokens: 4200 }),
+      /control and candidate have the same policy version and profile/],
+    ['minimal profile with nonzero startup tokens',
+      (_, arm) => arm === 'control' ? { policy_version: 'previous', fixed_tokens: 4200 } : {},
+      /a verified minimal control with fixed_tokens 0/],
+    ['minimal profile with a regular policy version',
+      (_, arm) => arm === 'control' ? { policy_version: 'previous' } : {},
+      /a verified minimal control with fixed_tokens 0/],
+    ['minimal profile with one unknown startup count',
+      (index, arm) => index === 0 && arm === 'control' ? { fixed_tokens: 'unknown' } : {},
+      /a verified minimal control with fixed_tokens 0/],
+  ];
+  for (const [name, savingsForRun, reason] of cases) {
+    await t.test(name, () => {
+      const out = runSavings(file, studyRows({
+        change: (index, arm) => ({ savings: savingsForRun(index, arm) }),
+      }));
+      assert.match(out, /decision: inconclusive/);
+      assert.match(out, reason);
+    });
+  }
+});
+
+test('calibration rejects out-of-range window and cap readings', async (t) => {
+  const file = tempLog(t);
+  for (const [field, value] of [
+    ['window_pct_before', -1], ['window_pct_after', 105],
+    ['cap_pct_before', 101], ['cap_pct_after', -0.5],
+  ]) {
+    await t.test(field, () => {
+      writeFileSync(file, '');
+      const id = appendEstimate(file);
+      const before = readFileSync(file);
+      const run = add(file, 'result', { ...RESULT, covers: [id], [field]: value });
+      assert.equal(run.status, 1, `add accepted ${field} ${value}`);
+      assert.match(run.stderr, new RegExp(`${field} must be a number from 0 to 100`));
+      assert.deepEqual(readFileSync(file), before);
+    });
+  }
+  await t.test('check and savings report invalid readings in a study', () => {
+    const rows = studyRows({
+      change: (_, arm) => arm === 'control' ? { result: { window_pct_after: 105 } } : {},
+    });
+    rows[3].cap_pct_before = -1;
+    writeFileSync(file, rows.map((row) => JSON.stringify(row)).join('\n'));
+    const results = [[], ['savings']].map((args) => cli([...args, '--file', file]));
+    assert.deepEqual(results.map(({ status, stdout }) => ({
+      status,
+      errors: stdout.match(/errors \d+/)?.[0],
+      decision: stdout.match(/decision: \w+/)?.[0],
+      difference: stdout.match(/median paired difference [^,]+/)?.[0],
+    })), [
+      { status: 1, errors: 'errors 21', decision: undefined, difference: undefined },
+      { status: 1, errors: 'errors 21', decision: 'decision: inconclusive',
+        difference: 'median paired difference unknown' },
+    ]);
+    for (const { stdout } of results) {
+      assert.match(stdout, /line 2: window_pct_after must be a number from 0 to 100/);
+      assert.match(stdout, /line 4: cap_pct_before must be a number from 0 to 100/);
+    }
+  });
+});
+
+test('savings report handles empty, historical and invalid logs without writing', (t) => {
+  const file = tempLog(t);
+  for (const [source, count] of [['', 0], [readFileSync(fixture('valid.jsonl'), 'utf8'), 8]]) {
+    writeFileSync(file, source);
+    const mtime = statSync(file).mtimeMs;
+    const out = runSavings(file);
+    assert.match(out, /eligible tasks 0/);
+    assert.match(out, new RegExp(`historical rows ${count}`));
+    assert.doesNotMatch(out, /decision: saving/);
+    assert.equal(readFileSync(file, 'utf8'), source);
+    assert.equal(statSync(file).mtimeMs, mtime);
+  }
+  const bad = cli(['savings', '--file', fixture('invalid.jsonl')]);
+  assert.equal(bad.status, 1);
+  assert.match(bad.stdout, /line 7: not JSON/);
+  assert.match(bad.stdout, /errors 6/);
+  const missing = cli(['savings', '--file', join(dirname(file), 'missing.jsonl')]);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /does not exist/);
+});
+
+test('savings example runs the documented commands against a temporary log', (t) => {
+  const doc = readFileSync(resolve(HERE, '../skills/scope/references/estimates.md'), 'utf8');
+  const exampleHeading = '### How do I try a whole-task entry?';
+  const example = doc.split(exampleHeading)[1]?.split('```sh\n')[1]?.split('\n```')[0];
+  assert.ok(example, 'missing savings example in estimates.md');
+  const dir = dirname(tempLog(t));
+  const run = spawnSync('sh', { input: example, cwd: resolve(HERE, '..'), encoding: 'utf8',
+    env: { ...process.env, TMPDIR: dir, SKILLS_DATA_DIR: dir } });
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /eligible tasks 1/);
+  assert.match(run.stdout, /sample \/ local \/ Pro \/ 5h window \/ parser defects \/ small \/ core \/ a123: tasks 1, accepted 1, observational 1/);
+  assert.match(run.stdout, /median observed cost 4 window points, median rework rounds 1, estimates held 1\/1/);
+});
+
+test('policy fingerprint example sorts by section ID before rendering hash lines', (t) => {
+  const doc = readFileSync(resolve(HERE, '../skills/scope/references/estimates.md'), 'utf8');
+  const heading = '### How do I identify the policy that ran?';
+  const example = doc.split(heading)[1]?.split('```sh\n')[1]?.split('\n```')[0];
+  assert.ok(example, 'missing policy fingerprint example in estimates.md');
+  const file = tempLog(t);
+  const writing = '## Writing\n\nUse plain words.';
+  const style = '## Writing style\n\nUse active voice.';
+  writeFileSync(file, renderPolicySection('writing-style', style) + renderPolicySection('writing', writing));
+  const run = spawnSync('sh', {
+    input: example.replace('/path/to/project/AGENTS.md', '"$POLICY_FILE"'),
+    cwd: resolve(HERE, '..'), encoding: 'utf8', env: { ...process.env, POLICY_FILE: file },
+  });
+  assert.equal(run.status, 0, run.stderr);
+  const expected = hashBlock(`writing=${hashBlock(writing)}\nwriting-style=${hashBlock(style)}`);
+  assert.equal(run.stdout.trim(), expected);
 });

@@ -2,7 +2,9 @@
 
 > **Executor instructions.** Follow the steps in order. Run each verification command and record its result. Stop at any condition listed below. Update row 003 in `plans/README.md` unless the reviewer maintains the index.
 >
-> **Drift check.** Run `git diff --stat dc701ec..HEAD -- bin/calibration.mjs bin/cli.mjs test/calibration.test.mjs skills/scope/references/estimates.md plans/README.md` first. If a listed file changed, compare it with the current state below before editing.
+> **Drift check.** Run `git diff --stat 5dae573..HEAD -- bin/calibration.mjs bin/cli.mjs skills/scope/scripts/calibration.mjs test/calibration.test.mjs skills/scope/references/estimates.md plans/README.md` first. If a listed file changed, compare it with the current state below before editing.
+>
+> **Revised at `5dae573`.** Commit `5dae573` moved the calibration logic and its command dispatch into `skills/scope/scripts/calibration.mjs`, so the scope skill can run it without the network. `bin/calibration.mjs` now only re-exports that script, and `bin/cli.mjs` passes `calibration` arguments to its `runCalibration()`. Wherever a step below names `bin/calibration.mjs` or the dispatch in `bin/cli.mjs`, make the change in the script instead.
 
 ## Status
 
@@ -27,8 +29,8 @@ A token is a unit of text a model reads or writes. A usage window is the period 
 |---|---|
 | `scripts/session-cost.mjs:19` | `sessionCost(profile)` counts policy text, routing instructions and this repository’s skill descriptions. It rounds each component at four characters per token. |
 | `bin/agents-md.mjs:11` | `hashBlock(s)` produces a 16-character identifier from normalized text. `parsePolicySections()` returns each named section and its actual text. A consumer can have local edits beneath an unchanged marker. |
-| `bin/calibration.mjs:17` | `ESTIMATE_KEYS` and `RESULT_KEYS` specify the accepted fields. `rowProblems()` currently treats every listed key as required. `buildRow()` checks a new line before appending it. |
-| `bin/cli.mjs:506` | The `calibration` command dispatches to `add`, `advise`, or the read-only log check. Each accepts `--file` to select a log. |
+| `skills/scope/scripts/calibration.mjs:19` | `ESTIMATE_KEYS` and `RESULT_KEYS` specify the accepted fields. `rowProblems()` currently treats every listed key as required. `buildRow()` checks a new line before appending it. |
+| `skills/scope/scripts/calibration.mjs:334` | `runCalibration()` dispatches to `add`, `advise`, or the read-only log check. Each accepts `--file` to select a log. `bin/cli.mjs` calls it for `calibration`; `bin/calibration.mjs` re-exports the script. The script uses Node built-ins only and never the network, and `test/skill-commands.test.mjs` guards that. |
 | `skills/scope/references/estimates.md` | `CALIBRATION ROWS` documents how to record a stage. A result can cover several estimates when only one usage reading was taken. |
 | `test/calibration.test.mjs:16` | `tmp()` and `cli()` exercise the real command against temporary files. Existing tests cover old rows, invalid rows, grouped stages and read-only reporting. |
 | `plans/README.md` | The index ends at 002. Add row 003 when execution begins if it is still absent. |
@@ -87,7 +89,7 @@ Routine before-and-after project rows can show trends immediately. Label those r
 
 ## Scope
 
-**In scope.** Change `bin/calibration.mjs`, `bin/cli.mjs`, `test/calibration.test.mjs`, `skills/scope/references/estimates.md` and row 003 in `plans/README.md`. Use temporary logs in tests.
+**In scope.** Change `skills/scope/scripts/calibration.mjs`, the help text in `bin/cli.mjs` if it lists calibration commands, `test/calibration.test.mjs`, `skills/scope/references/estimates.md` and row 003 in `plans/README.md`. Use temporary logs in tests.
 
 **Out of scope.** Leave consumer repositories, policy text, the startup calculator, dependencies, subscriptions and historical logs untouched. This plan delivers the estimate, recording method and report. Spending project usage to collect the 40 results is a later decision.
 
@@ -99,7 +101,7 @@ Work on the current branch. Leave an unstaged diff. At handoff, print explicit-p
 
 ### Step 1. Record what ran without breaking old logs
 
-Keep the existing required key sets in `bin/calibration.mjs`. Let `rowProblems()` and `buildRow()` accept one additional optional result key, `savings`. Validate its fields when present. Preserve rejection of unknown keys, existing estimate IDs and the append-only write path.
+Keep the existing required key sets in `skills/scope/scripts/calibration.mjs`. Let `rowProblems()` and `buildRow()` accept one additional optional result key, `savings`. Validate its fields when present. Preserve rejection of unknown keys, existing estimate IDs and the append-only write path.
 
 | Field inside `savings` | Meaning and rule |
 |---|---|
@@ -118,7 +120,7 @@ Derive whether the estimate held. For an eligible reading, test whether actual w
 
 ### Step 2. Report how cost changes between policies
 
-Add `calibration savings [--file <path>]` to dispatch and help in `bin/cli.mjs`. Build the report in `bin/calibration.mjs` from `checkLog()` results. Follow the existing check command’s file handling and exit status. Report malformed rows with their line numbers. Keep the report read-only.
+Add `calibration savings [--file <path>]` to `runCalibration()` and its usage text in `skills/scope/scripts/calibration.mjs`, and to the help in `bin/cli.mjs` if it lists calibration commands. Build the report in the same script from `checkLog()` results. Follow the existing check command’s file handling and exit status. Report malformed rows with their line numbers. Keep the report read-only.
 
 For routine monitoring, record one result covering one estimate for a whole task, from start through acceptance. Existing stage results remain useful for forecasting. Exclude stage-only and bundled readings from per-task totals. Document that the `savings` object identifies a whole-task result and reject it when `covers` contains several IDs.
 

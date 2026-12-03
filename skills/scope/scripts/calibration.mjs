@@ -15,7 +15,7 @@ export function dataDir(env = process.env) {
 
 export const defaultLog = (env = process.env) => join(dataDir(env), 'usage-calibration.jsonl');
 
-/** The closed key sets. Anything else an agent wants to record goes in note. */
+/** The required key sets. */
 export const ESTIMATE_KEYS = [
   'kind', 'id', 'date', 'repo', 'task', 'stage', 'tool', 'model', 'effort', 'limit', 'plan',
   'est_pct', 'est_min', 'basis', 'note',
@@ -29,11 +29,52 @@ export const RESULT_KEYS = [
 export const PLAN_MULTIPLES = { pro: 1, 'max 5x': 5, 'max 20x': 20 };
 export const MIN_SAMPLES = 3;
 const ORPHAN_DAYS = 7;
+const STUDY_PAIRS = 20;
+const METER_UNCERTAINTY = 2; // Four whole-point readings contribute up to half a point each.
 
 const isNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 const isText = (v) => typeof v === 'string' && v.trim() !== '';
-const isReading = (v) => isNumber(v) || v === 'unknown';
+const isReading = (v) => v === 'unknown' || (isNumber(v) && v >= 0 && v <= 100);
 const planKey = (p) => String(p).trim().toLowerCase();
+
+const SAVINGS_TEXT = ['policy_version', 'profile', 'task_class'];
+const SAVINGS_COUNTS = ['fixed_tokens', 'rework_rounds'];
+const SAVINGS_CHOICES = {
+  task_size: ['tiny', 'small', 'feature', 'multi-session'],
+  tier: ['Mechanical', 'Standard', 'Deep', 'mixed', 'unknown'],
+  outcome: ['pass', 'fail', 'interrupted', 'unresolved'],
+};
+const STUDY_KEYS = ['study', 'pair', 'arm'];
+const SAVINGS_KEYS = [...SAVINGS_TEXT, ...SAVINGS_COUNTS, ...Object.keys(SAVINGS_CHOICES), ...STUDY_KEYS];
+
+function savingsProblems(savings) {
+  if (!savings || typeof savings !== 'object' || Array.isArray(savings)) return ['savings must be an object'];
+  const problems = [];
+  const unknown = Object.keys(savings).filter((key) => !SAVINGS_KEYS.includes(key));
+  if (unknown.length) problems.push(`unknown savings key ${unknown.join(', ')}`);
+  for (const key of SAVINGS_TEXT) {
+    if (!isText(savings[key])) problems.push(`savings.${key} must be a non-empty string`);
+  }
+  for (const key of SAVINGS_COUNTS) {
+    const value = savings[key];
+    if (value !== 'unknown' && !(Number.isInteger(value) && value >= 0)) {
+      problems.push(`savings.${key} must be a nonnegative integer or "unknown"`);
+    }
+  }
+  for (const [key, choices] of Object.entries(SAVINGS_CHOICES)) {
+    if (!choices.includes(savings[key])) problems.push(`savings.${key} must be one of ${choices.join(', ')}`);
+  }
+  if (STUDY_KEYS.some((key) => Object.hasOwn(savings, key))) {
+    if (!STUDY_KEYS.every((key) => Object.hasOwn(savings, key))) {
+      problems.push('savings.study, savings.pair and savings.arm must appear together');
+    } else {
+      if (!isText(savings.study)) problems.push('savings.study must be a non-empty string');
+      if (!isText(savings.pair)) problems.push('savings.pair must be a non-empty string');
+      if (!['control', 'candidate'].includes(savings.arm)) problems.push('savings.arm must be control or candidate');
+    }
+  }
+  return problems;
+}
 
 function rangeProblem(row, key) {
   const v = row[key];
@@ -51,7 +92,7 @@ export function rowProblems(row) {
     return [`kind must be "estimate" or "result", got ${JSON.stringify(row.kind)}`];
   }
   const keys = row.kind === 'estimate' ? ESTIMATE_KEYS : RESULT_KEYS;
-  const unknown = Object.keys(row).filter((k) => !keys.includes(k));
+  const unknown = Object.keys(row).filter((k) => !keys.includes(k) && !(row.kind === 'result' && k === 'savings'));
   if (unknown.length) problems.push(`unknown key ${unknown.join(', ')} (put anything else in note)`);
   const missing = keys.filter((k) => !(k in row));
   if (missing.length) problems.push(`missing ${missing.join(', ')}`);
@@ -75,12 +116,20 @@ export function rowProblems(row) {
       problems.push('covers must be a non-empty list of estimate ids');
     }
     for (const k of ['window_pct_before', 'window_pct_after', 'cap_pct_before', 'cap_pct_after']) {
-      if (k in row && !isReading(row[k])) problems.push(`${k} must be a number or "unknown", got ${JSON.stringify(row[k])}`);
+      if (k in row && !isReading(row[k])) {
+        problems.push(`${k} must be a number from 0 to 100 or "unknown", got ${JSON.stringify(row[k])}`);
+      }
     }
     if ('duration_min' in row && !(row.duration_min === 'unknown' || (isNumber(row.duration_min) && row.duration_min >= 0))) {
       problems.push(`duration_min must be minutes or "unknown", got ${JSON.stringify(row.duration_min)}`);
     }
     if ('shared_account' in row && typeof row.shared_account !== 'boolean') problems.push('shared_account must be true or false');
+    if ('savings' in row) {
+      problems.push(...savingsProblems(row.savings));
+      if (!Array.isArray(row.covers) || row.covers.length !== 1) {
+        problems.push('savings requires exactly one estimate id in covers');
+      }
+    }
   }
   return problems;
 }
@@ -150,6 +199,9 @@ export function checkLog(text, { today = new Date().toISOString().slice(0, 10) }
     if (covers.some((e) => e.tool !== row.tool || planKey(e.plan) !== planKey(row.plan))) {
       problems.push('tool and plan must match the estimates it covers');
     }
+    if (row.savings && covers.some((e) => e.limit !== row.limit)) {
+      problems.push('limit must match the estimate for a savings result');
+    }
     if (problems.length) {
       result.errors.push({ line: entry.line, problems });
       continue;
@@ -160,10 +212,12 @@ export function checkLog(text, { today = new Date().toISOString().slice(0, 10) }
   result.errors.sort((a, b) => a.line - b.line);
   result.results = good;
 
-  for (const { line, row, covers } of good) {
+  for (const entry of good) {
+    const { line, row, covers } = entry;
     const { tool, model, plan } = covers[0];
     const before = row.window_pct_before;
     const after = row.window_pct_after;
+    if (row.savings) entry.estimateHeld = 'unknown';
     // after < before means the window reset mid-stage: valid, but not a sample.
     if (isNumber(before) && isNumber(after) && after >= before) {
       const actual = after - before;
@@ -171,6 +225,10 @@ export function checkLog(text, { today = new Date().toISOString().slice(0, 10) }
       const inRatio = actual > 0 && !row.shared_account;
       const likely = covers.reduce((s, e) => s + e.est_pct[1], 0);
       result.samples.push({ line, tool, model, plan, actual, likely, inRatio });
+      if (row.savings && inRatio) {
+        const [low, , high] = covers[0].est_pct;
+        entry.estimateHeld = actual >= low && actual <= high;
+      }
     }
     if (isNumber(row.duration_min)) {
       const likely = covers.reduce((s, e) => s + e.est_min[1], 0);
@@ -251,6 +309,187 @@ export function report(result) {
   return lines;
 }
 
+function groupBy(entries, keyFor) {
+  const groups = new Map();
+  for (const entry of entries) {
+    const key = keyFor(entry);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  }
+  return groups;
+}
+
+const sortedNumbers = (values) => [...values].sort((a, b) => a - b);
+
+function median(sorted) {
+  if (!sorted.length) return null;
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+const costText = (cost) => cost === null ? 'unknown' : `${cost} window points`;
+const signed = (value) => value > 0 ? `+${value}` : String(value);
+
+function taskSettings({ row, estimate, savings }, plan = row.plan) {
+  return [estimate.repo, row.tool, plan, row.limit, savings.task_class, savings.task_size];
+}
+
+function settingsKey(task) {
+  return JSON.stringify(taskSettings(task, planKey(task.row.plan)));
+}
+
+function taskReport(tasks) {
+  const { savings } = tasks[0];
+  const label = [...taskSettings(tasks[0]), savings.profile, savings.policy_version].join(' / ');
+  const accepted = tasks.filter((task) => task.savings.outcome === 'pass').length;
+  const observational = tasks.filter((task) => !task.savings.study).length;
+  const eligible = tasks.filter((task) => task.cost !== null);
+  const cost = median(sortedNumbers(eligible.map((task) => task.cost)));
+  const rework = median(sortedNumbers(tasks.map((task) => task.savings.rework_rounds).filter(isNumber)));
+  const hits = eligible.filter((task) => task.estimateHeld).length;
+  const lines = [
+    `${label}: tasks ${tasks.length}, accepted ${accepted}, observational ${observational}, ` +
+      `median observed cost ${costText(cost)}, median rework rounds ${rework ?? 'unknown'}, ` +
+      `estimates held ${hits}/${eligible.length}`,
+  ];
+  for (const { row, estimate, savings, cost } of tasks) {
+    if (savings.outcome !== 'pass') {
+      lines.push(`  attempt ${row.id} (${estimate.task}): ${savings.outcome}, observed cost ${costText(cost)}`);
+    }
+  }
+  return lines;
+}
+
+function studyArm(arm, tasks, reasons) {
+  const labels = new Map(tasks.map(({ savings }) => [
+    JSON.stringify([savings.policy_version, savings.profile]), savings,
+  ]));
+  const versions = [...labels.values()];
+  if (versions.length > 1) reasons.push(`${arm} has mixed policy versions or profiles`);
+  if (versions.some(({ policy_version, profile }) => policy_version === 'unknown' || profile === 'unknown')) {
+    reasons.push(`${arm} has an unknown policy version or profile`);
+  }
+  const label = versions.map(({ policy_version, profile }) => `policy ${policy_version}, profile ${profile}`)
+    .join(' and ') || 'missing';
+  const choices = new Set(tasks.map(({ estimate }) => `${estimate.model} / ${estimate.effort}`));
+  const version = versions.length === 1 ? versions[0] : null;
+  return {
+    profile: version?.profile,
+    policyVersion: version?.policy_version,
+    line: `  ${arm} ${label}, models and efforts ${[...choices].join(', ') || 'unknown'}`,
+  };
+}
+
+function studyReport(id, tasks, hasLogErrors) {
+  const lines = [`study ${id}`];
+  const reasons = [];
+  const arms = groupBy(tasks, (task) => task.savings.arm);
+  const controlTasks = arms.get('control') ?? [];
+  const control = studyArm('control', controlTasks, reasons);
+  const candidate = studyArm('candidate', arms.get('candidate') ?? [], reasons);
+  lines.push(control.line, candidate.line);
+  if (control.profile && candidate.profile) {
+    if (control.profile === candidate.profile) {
+      if (control.policyVersion === candidate.policyVersion) {
+        reasons.push('control and candidate have the same policy version and profile');
+      }
+    } else if (control.profile !== 'minimal' || candidate.profile === 'unknown' ||
+        controlTasks.some(({ savings }) => savings.fixed_tokens !== 0 || savings.policy_version !== 'minimal')) {
+      reasons.push('incompatible control and candidate profiles (different profiles require a verified minimal control with fixed_tokens 0 and policy version minimal)');
+    }
+  }
+  if (new Set(tasks.map(settingsKey)).size > 1) reasons.push('incompatible settings across the study');
+
+  const pairs = groupBy(tasks, (task) => task.savings.pair);
+  if (pairs.size !== STUDY_PAIRS) reasons.push(`expected ${STUDY_PAIRS} pairs, found ${pairs.size}`);
+  const differences = [];
+  for (const [pair, entries] of pairs) {
+    const pairArms = groupBy(entries, (task) => task.savings.arm);
+    const controls = pairArms.get('control') ?? [];
+    const candidates = pairArms.get('candidate') ?? [];
+    for (const [arm, runs] of [['control', controls], ['candidate', candidates]]) {
+      if (runs.length === 0) reasons.push(`${pair}: missing ${arm} arm`);
+      if (runs.length > 1) reasons.push(`${pair}: duplicate ${arm} arm`);
+    }
+    if (controls.length !== 1 || candidates.length !== 1) continue;
+    const [baseline] = controls;
+    const [trial] = candidates;
+    if (settingsKey(baseline) !== settingsKey(trial)) {
+      reasons.push(`${pair}: incompatible settings`);
+      continue;
+    }
+    if (baseline.cost === null || trial.cost === null) {
+      reasons.push(`${pair}: no eligible reading for one or both runs`);
+      continue;
+    }
+    differences.push(baseline.cost - trial.cost);
+  }
+
+  const quality = groupBy(tasks.filter((task) => task.savings.outcome !== 'pass'), (task) => task.savings.outcome);
+  const complete = reasons.length === 0 && differences.length === STUDY_PAIRS;
+  let statistics = 'median paired difference unknown, interval unknown';
+  let decision = 'inconclusive';
+  if (complete) {
+    const sorted = sortedNumbers(differences);
+    const low = sorted[5];
+    const high = sorted[14];
+    statistics = `median paired difference ${signed(median(sorted))} window points, interval [${signed(low)}, ${signed(high)}]`;
+    if (low <= METER_UNCERTAINTY && high >= -METER_UNCERTAINTY) {
+      reasons.push(`interval overlaps meter uncertainty of ±${METER_UNCERTAINTY} window points`);
+    } else if (!hasLogErrors && quality.size === 0) {
+      decision = low > METER_UNCERTAINTY ? 'saving' : 'cost increase';
+    }
+  }
+  if (quality.size) {
+    reasons.push(`quality outcomes: ${[...quality].map(([outcome, runs]) => `${outcome} ${runs.length}`).join(', ')}`);
+  }
+  if (hasLogErrors) reasons.push('the log has invalid rows');
+  lines.push(`  comparable tasks ${differences.length}/${STUDY_PAIRS}, ${statistics}`);
+  lines.push(`  decision: ${decision}`);
+  for (const reason of reasons) lines.push(`  ${reason}`);
+  return lines;
+}
+
+function savingsReport(result) {
+  const samples = new Map(result.samples.map((sample) => [sample.line, sample]));
+  const tasks = [];
+  let stageOnly = 0;
+  let bundled = 0;
+  let shared = 0;
+  let unknown = 0;
+  let resets = 0;
+  let zeros = 0;
+  for (const { line, row, covers: [estimate], estimateHeld } of result.results) {
+    const { savings, window_pct_before: before, window_pct_after: after } = row;
+    if (!savings) {
+      if (row.covers.length > 1) bundled++;
+      else stageOnly++;
+      continue;
+    }
+    const sample = samples.get(line);
+    if (!isNumber(before) || !isNumber(after)) unknown++;
+    else if (!sample) resets++;
+    else if (sample.actual === 0) zeros++;
+    if (row.shared_account) shared++;
+    tasks.push({ row, estimate, savings, estimateHeld, cost: sample?.inRatio ? sample.actual : null });
+  }
+  const eligible = tasks.filter((task) => task.cost !== null).length;
+  const lines = [
+    `whole-task results ${tasks.length}, eligible tasks ${eligible}, errors ${result.errors.length}`,
+    `historical rows ${result.legacy + stageOnly + bundled} (legacy ${result.legacy}, stage-only results ${stageOnly}, bundled results ${bundled})`,
+    `reading exclusions: shared accounts ${shared}, unknown readings ${unknown}, resets ${resets}, zero changes ${zeros} (below meter resolution)`,
+  ];
+  for (const { line, problems } of result.errors) lines.push(`line ${line}: ${problems.join('; ')}`);
+  const groups = groupBy(tasks, (task) => JSON.stringify([
+    settingsKey(task), task.savings.profile, task.savings.policy_version,
+  ]));
+  for (const group of groups.values()) lines.push(...taskReport(group));
+  const studies = groupBy(tasks.filter((task) => task.savings.study), (task) => task.savings.study);
+  for (const [id, study] of studies) lines.push(...studyReport(id, study, result.errors.length > 0));
+  if (!studies.size) lines.push('no matched studies');
+  return lines;
+}
+
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
 
 /**
@@ -300,12 +539,12 @@ function die(message) {
   process.exit(1);
 }
 
-/** Check the usage log against CALIBRATION ROWS. Read-only. */
-function calibration(file) {
+/** Read the usage log and print a report. */
+function calibration(file, render = report) {
   if (!existsSync(file)) die(`${file} does not exist`);
   const result = checkLog(readFileSync(file, 'utf8'));
   console.log(`\x1b[2m${file}\x1b[0m`);
-  for (const line of report(result)) console.log(line);
+  for (const line of render(result)) console.log(line);
   if (result.errors.length) process.exitCode = 1;
 }
 
@@ -336,10 +575,19 @@ export function runCalibration(args) {
     const index = args.indexOf(flag);
     return index === -1 ? fallback : args[index + 1];
   };
-  const file = resolve(arg('--file', defaultLog()));
   const [command, kind] = args;
+  if (command === '--help' || command === '-h') {
+    console.log(`Usage (each command accepts --file <path>):
+  calibration [--file <path>]
+  calibration add estimate|result --json '<row>' [--file <path>]
+  calibration advise --tool <t> --model <m> --plan <p> [--file <path>]
+  calibration savings [--file <path>]`);
+    return;
+  }
+  const file = resolve(arg('--file', defaultLog()));
   if (command === 'add') calibrationAdd(file, kind, arg('--json'));
   else if (command === 'advise') calibrationAdvise(file, { tool: arg('--tool'), model: arg('--model'), plan: arg('--plan') });
+  else if (command === 'savings') calibration(file, savingsReport);
   else if (command === undefined || command.startsWith('--')) calibration(file);
   else die(`unknown calibration command ${command}`);
 }

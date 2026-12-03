@@ -26,3 +26,42 @@ test('skills use local commands instead of downloading code to run', () => {
   }
   assert.deepEqual(violations, []);
 });
+
+// A pasted block runs one command per line, and a line ending in `&&` stops the
+// rest when it fails. Two commands joined on one line are hard to read, so the
+// examples agents copy keep to one per line. `&&` inside `( ... )` stays one command.
+function chainedLines(text, file) {
+  const found = [];
+  let inShell = false;
+  let depth = 0;
+  text.split('\n').forEach((line, i) => {
+    const fence = line.match(/^\s*```(\w*)/);
+    if (fence) {
+      inShell = !inShell && /^(bash|sh|zsh|shell)$/.test(fence[1]);
+      depth = 0;
+      return;
+    }
+    if (!inShell) return;
+    let flat = line;
+    while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, 'group');
+    if (depth === 0 && /&&\s*\S/.test(flat)) found.push(file + ':' + (i + 1) + ': ' + line.trim());
+    depth = Math.max(0, depth + (flat.match(/\(/g) || []).length - (flat.match(/\)/g) || []).length);
+  });
+  return found;
+}
+
+test('the one-command check flags chains, not groups', () => {
+  const block = (lines) => ['```bash', ...lines, '```'].join('\n');
+  assert.equal(chainedLines(block(['cd x && node y']), 'f').length, 1);
+  assert.equal(chainedLines(block(['cd x && (node y)']), 'f').length, 1);
+  assert.equal(chainedLines(block(['(cd x && node y)']), 'f').length, 0);
+  assert.equal(chainedLines(block(['(', 'cd x && node y', ')']), 'f').length, 0);
+  assert.equal(chainedLines(block(['cd x &&', 'node y']), 'f').length, 0);
+  assert.equal(chainedLines(['```js', 'a && b()', '```'].join('\n'), 'f').length, 0);
+});
+
+test('shell examples put one command on each line', () => {
+  const files = [...skillFiles('skills'), ...skillFiles('template'), ...skillFiles('docs'), 'README.md']
+    .filter((file) => file.endsWith('.md'));
+  assert.deepEqual(files.flatMap((file) => chainedLines(readFileSync(join(ROOT, file), 'utf8'), file)), []);
+});

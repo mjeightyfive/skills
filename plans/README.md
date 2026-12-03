@@ -9,7 +9,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 |------|-------|----------|--------|-----------------------|------------|--------|
 | 001 | [Cut the tokens the skill set costs before any work starts](001-cut-session-token-cost.md) | P1 | M | 5 / 9 / 15 (guess) | none | DONE |
 | 002 | [Keep the data folder for calibration and config, and clean up working files](002-data-folder-for-calibration-and-config-only.md) | P1 | S | 3 / 5 / 9 (guess) | 001 | DONE |
-| 003 | [Measure what the skill set saves per task](003-measure-skill-set-savings.md) | P2 | M | 6 / 11 / 18 (guess) | none | TODO |
+| 003 | [Measure what the skill set saves per task](003-measure-skill-set-savings.md) | P2 | M | 6 / 11 / 18 (guess) | none | DONE |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 

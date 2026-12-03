@@ -373,6 +373,8 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           Validate one row, append it to the log, and print its id.
   ${c.cyan('calibration advise')} --tool <t> --model <m> --plan <p> [--file ...]
           Print how to scale usage and run-time estimates from measured samples.
+  ${c.cyan('calibration savings')} [--file <path>]
+          Report whole-task costs and matched policy comparisons. Read-only.
 
 <data> is $SKILLS_DATA_DIR, or ~/.ai when that is unset or empty.
 

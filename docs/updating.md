@@ -16,13 +16,15 @@ doing it twice.
 Refresh the CursorBench snapshot and the generated model tables:
 
 ```bash
-cd ~/Dev/skills && node bin/cli.mjs models
+cd ~/Dev/skills &&
+node bin/cli.mjs models
 ```
 
 Check for skills no one has ruled on yet:
 
 ```bash
-cd ~/Dev/skills && node bin/cli.mjs audit
+cd ~/Dev/skills &&
+node bin/cli.mjs audit
 ```
 
 It exits non-zero while anything is undecided. Add each to a profile or to `exclude` with a
@@ -44,8 +46,11 @@ npx -y skills@latest update -g -y
 Commit each consumer once its own gate passes, from the consumer's root:
 
 ```bash
-git add skills-lock.json .agents/skills .claude/skills AGENTS.md && git commit -m "Update agent skills"
+git add skills-lock.json .agents/skills .claude/skills AGENTS.md &&
+git commit -m "Update agent skills"
 ```
+
+When the installer also linked skills into another agent's folder, such as `.grok/skills`, add that folder to the `git add` line.
 
 ## Checking the usage log
 
@@ -56,7 +61,8 @@ a result row appended at its boundary, joined by `id`. Every command takes `--fi
 another log.
 
 ```bash
-cd ~/Dev/skills && node bin/cli.mjs calibration
+cd ~/Dev/skills &&
+node bin/cli.mjs calibration
 ```
 
 `calibration` only reads the log. It prints rows, legacy rows (no `kind`), estimates, results,
@@ -100,7 +106,9 @@ rule and, for every sample, the usage-log line, its share of the window and why 
 Edit the data, then redraw the chart and confirm every sample against the log (read-only):
 
 ```bash
-cd ~/Dev/skills && node bin/tokens-chart.mjs && node bin/tokens-chart.mjs --check-log
+cd ~/Dev/skills &&
+node bin/tokens-chart.mjs &&
+node bin/tokens-chart.mjs --check-log
 ```
 
 `npm test` fails while the SVG and its data disagree. The published note that shows the chart

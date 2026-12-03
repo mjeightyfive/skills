@@ -61,7 +61,7 @@ Every path ends at the gate, and at the app driver when the change shows in the 
 <!-- skills:policy:task-size:end -->
 
 
-<!-- skills:policy:proposing-work:begin hash="8d42db88d38d5b07" -->
+<!-- skills:policy:proposing-work:begin hash="772b710eda5298f5" -->
 
 ## Proposing work
 
@@ -73,7 +73,7 @@ Name the model and the effort level in every tool, not just the one you are in, 
 - when work moves to another session or tool, or another tool or model is recommended because a usage limit is near;
 - when the author asks for an estimate or a plan, and in every plan file's Status.
 
-Elsewhere, a recommendation names only its tier: Deep, Standard or Mechanical. When the table is due, it covers every tool, because work often moves between tools.
+Elsewhere, a recommendation names only its tier: Deep, Standard or Mechanical.
 
 More than one task means one row per task:
 
@@ -92,8 +92,7 @@ this one, and the run time of the whole set.
 
 The data folder (`$SKILLS_DATA_DIR`, or `~/.ai`) holds only the usage log, `subscriptions.json` and `skills-consumers`. Use the tool's scratchpad or `$TMPDIR/<task>/` for working files. Delete them when done. Keep lasting results in project files.
 
-A single task carries the same information on one line — `<!-- skills:models:proposing-line:begin -->Deep — Opus 5.5 High · Cursor: Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High<!-- skills:models:proposing-line:end -->`, followed by its estimate. A step that needs no model at all, such
-as running a gate or a commit, is listed as "no model" rather than left out.
+A single task carries the same information on one line — `<!-- skills:models:proposing-line:begin -->Deep — Opus 5.5 High · Cursor: Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High<!-- skills:models:proposing-line:end -->`, followed by its estimate. A step that needs no model, such as running a gate or a commit, is listed as "no model".
 
 <!-- skills:models:effort-table:begin -->
 | Tier | Work | Claude Code | Cursor | Codex |
@@ -107,10 +106,7 @@ Enforcement does not travel: moving a step out of Claude Code drops `permissions
 Cursor the allowlist Run Mode is the guard, in Codex the sandbox mode, and the prose above
 carries the rest, so say so when a step runs near git.
 
-The prompt text itself is portable. Write it once; only the model, the effort and the
-enforcement differ between tools.
-
-Every handed-off prompt names its finish line, and when to stop and report.
+A handed-off prompt is the same in every tool but for the model, the effort and the enforcement, and names its finish line and when to stop and report.
 
 <!-- skills:policy:proposing-work:end -->
 
@@ -138,13 +134,13 @@ A request to pair reverses this for the session: pause at each step and wait.
 <!-- skills:policy:long-runs:end -->
 
 
-<!-- skills:policy:verifying:begin hash="257da3fd02eb18ca" -->
+<!-- skills:policy:verifying:begin hash="f155303c87d74f2f" -->
 
 ## Verifying
 
 A check counts only if it could have failed. Spend tokens on checks that print a short pass or fail, and stop once the checks that cover the change pass.
 
-- **Gate first.** The repository has one command that runs every fast check: lint, types, unit tests, build. When it has no gate or no app driver, or the project is new, propose the verification toolset before feature work: what runs locally (the gate, and an app driver that launches the app and walks its journeys) and what is left to CI (cross-browser runs, long end-to-end suites, load tests). Give options under Needs you, recommended first; the author decides case by case. Set it up once, then run it after each change until it passes, for at most three rounds of fixes: a check still failing after the third stops the loop and goes under Needs you with what was tried. `/drive` builds the driver.
+- **Gate first.** The repository has one command that runs every fast check: lint, types, unit tests, build. When it has no gate or no app driver, or the project is new, propose the verification toolset before feature work: what runs locally (the gate, and an app driver that launches the app and walks its journeys) and what is left to CI (cross-browser runs, long end-to-end suites, load tests). Give the options under Needs you; the author decides case by case. Set it up once, then run it after each change until it passes, for at most three rounds of fixes: a check still failing after the third stops the loop and goes under Needs you with what was tried. `/drive` builds the driver.
 - A new test counts once it has been seen to fail with the change undone. A test that passes either way checks nothing; delete it rather than report it.
 - A test asserts what a user or caller observes. One that breaks when only internals change is rewritten against the outcome or deleted.
 - Journeys cover the empty, error and interrupted states as well as the happy path.
@@ -156,7 +152,7 @@ A check counts only if it could have failed. Spend tokens on checks that print a
 - A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey — and keep prose, or a `REVIEW.md` item, for what needs judgement. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
 - An agent sees only the files it opened and copies the nearest example. Fixing a pattern means fixing the examples it would copy, too.
 - Never write a comment, doc or rule that justifies a workaround. Fix the cause, or report the workaround under Found.
-- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at the widths and themes the change can affect, whenever a browser is available. Check 375, 768 and 1280 px for a layout change, and both themes at one width for a colour-only change where the site has both. Save screenshots in the task's temp folder. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
+- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at the widths and themes the change can affect. Check 375, 768 and 1280 px for a layout change, and both themes at one width for a colour-only change where the site has both. Save screenshots in the task's temp folder. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
 
 <!-- skills:policy:verifying:end -->
 
@@ -180,7 +176,7 @@ is about. Many readers read English as a second language.
 
 <!-- skills:policy:writing:end -->
 
-<!-- skills:policy:reporting-back:begin hash="2014a16b68b6e984" -->
+<!-- skills:policy:reporting-back:begin hash="b3c80e7abc098371" -->
 
 ## Reporting back
 
@@ -203,7 +199,7 @@ Each decision under Needs you is written so it can be made without reading back 
 3. **Push `main`.** Run `git push origin main`.
 ```
 
-When the run leaves a diff uncommitted, end the reply with copy-pasteable `git add` (explicit paths only, never `git add -A` or `git add .`), `git commit`, and `git push` for that diff. Saying the commands were understood is not a substitute for printing them.
+When the run leaves a diff uncommitted, end with the commands that commit and push it. Print every command the author runs in a fenced `bash` block: one command per line, each but the last ending in ` &&`, so a failure stops the rest; a heredoc goes inside `$(...)`, with ` &&` after the closing `)`. Start with `cd` to the repository's absolute path, add no comments, stage explicit paths only and run the gate before `git push`. A branch switch gets its own block.
 
 A review lists only what would block the merge; a problem the change did not introduce is marked pre-existing and goes under Found. For each item give the file and line, why it is wrong, and how to show it fails. A security finding states what the failing test asserts, with no payload.
 

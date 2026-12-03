@@ -29,6 +29,36 @@ The same log is what estimates learn from. Each stage's estimate is written befo
 and paired with what it cost, and `calibration advise` scales the next estimate by how far past
 ones ran high or low. [Using scope and explore](docs/scope.md) has the details.
 
+## What does the skill set cost, and what does it save?
+
+With the core profile it costs about 4,550 tokens at the start of every session, plus the
+descriptions of skills from other sources. Nobody has measured yet whether it saves more than that. A token is about four characters of text that a model reads.
+
+That fixed cost is the policy in `AGENTS.md`, the list of which skill owns what, and the
+one-line description of each skill this repository owns. Descriptions of skills from other
+sources are not counted. `node scripts/session-cost.mjs` measures it for
+each profile, and a test fails when a profile goes over its budget. Plan 001 cut the core
+profile from 5,058 to about 4,550 tokens, about 10 % less. The web profile costs about 4,660.
+
+The first estimate of the savings is a guess, written down in
+[plan 003](plans/003-measure-skill-set-savings.md). Fresh sessions, short pass-or-fail checks,
+a fresh review, plain wording and checking the window before a job may save about 6,800 tokens per task. After the cost of the
+reviews and estimates, the likely net saving is about 1,600 tokens per task. The range runs from
+a loss of 6,700 to a saving of 13,800 tokens, and a session with only one task likely costs
+more than it saves.
+
+## How do we track the savings?
+
+The usage log tracks them. Each task's result row records the policy version and profile it
+ran with, the task's size and kind, how many rounds of fixes it needed, and whether it passed.
+`calibration savings` groups those rows and prints the median share of the usage window that a
+finished task used, so a policy change shows up as a change in that share.
+
+These everyday rows show a trend but prove nothing, because the tasks differ from one week to
+the next. A claim needs a study: 20 tasks, each run twice from the same files, once with the
+skill set and once with a minimal `AGENTS.md`. The decision is made once, after all 40 runs,
+from the median difference and its range.
+
 ## How to work
 
 Plan mode asks the questions, `AGENTS.md` holds the rules, skills hold the procedures, and
@@ -97,6 +127,7 @@ and name the model and effort for each tool.
 | `calibration` | Check the usage log, and report estimates no result covers |
 | `calibration add estimate\|result --json '<row>'` | Validate one row, fill in its kind, date and id, and append it to the log |
 | `calibration advise --tool <t> --model <m> --plan <p>` | Print how far to scale usage and run-time estimates, from measured samples |
+| `calibration savings` | Report the median share of the usage window per finished task, grouped by policy version and profile, and the result of a paired study |
 
 `--agents` overrides the target list, which defaults to Claude Code, Cursor, Codex and the
 universal directory.
