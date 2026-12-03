@@ -1,5 +1,18 @@
 # skills
 
+A coding agent wastes tokens in two ways.
+
+First, it re-reads its context, the whole conversation so far, at every step it takes. A single
+request can start dozens of steps, so a long conversation is read dozens of times.
+
+Second, it studies screenshots to decide whether a change worked. A screenshot costs many
+tokens, and what comes back is a judgement rather than a pass or fail.
+
+Its tokens are better spent on checks I build into each repository, such as tests, type checks
+and linters (tools that scan code for mistakes). Each one runs where the agent works and prints
+a short pass or fail. The agent can then check its work after every change, and fix it until the
+checks pass.
+
 Rules and skills that steer coding agents toward verified work at the lowest token cost, in
 any repository and with any agent: Claude Code, Cursor or Codex. Install once. From then on
 every agent that opens the repository reads the same rules, checks its own work with commands
