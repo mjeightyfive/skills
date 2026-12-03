@@ -16,16 +16,20 @@ TERMS
   that the Long runs section of AGENTS.md sets.
 - Tiers are smallest, mid-tier and strongest: whatever models this tool
   offers at those levels.
-- <data> is the data folder: $SKILLS_DATA_DIR, or ~/.ai when that is unset.
+- Keep clones and patches in the tool's temp folder under explore/<task>/.
+  If the tool has none, use $TMPDIR/explore/<task>/. Keep clones outside
+  the project because its tools may scan every folder under the root.
+- Use .work/ in the current folder for files the author needs to see,
+  at the project root when there is one. Put * in .work/.gitignore.
 
 Before any work:
 - Read the experiment log: plans/experiments.md, or
-  <data>/experiments/<folder name>.md outside a git repository. Create it
+  .work/experiments/<folder name>.md outside a git repository. Create it
   with the header row below if it is missing; it is part of the diff I
   commit. Skip a hypothesis the log already records, unless a file that
   variant touched has changed since the commit it ran against.
 - Name the task with a short slug and the date, e.g.
-  card-grid-2026-12-02, adding -2 if <data>/explore/<task> already exists.
+  card-grid-2026-12-02, adding -2 if the task's temp folder already exists.
 - List up to 8 hypotheses and write them into the log as pending rows.
   When the question names its options, each option is one hypothesis,
   built the most direct way the repository allows; split an option into
@@ -49,7 +53,7 @@ Before any work:
 Each variant:
 - Works in its own local clone of HEAD, never in a branch or worktree of
   my repository and never with my uncommitted changes. From the repository
-  root: git clone --local . <data>/explore/<task>/<n>. Check git status
+  root, run git clone --local . "<task temp folder>/<n>". Check git status
   first. If my uncommitted edits touch files the variants will change, or
   files those import, park it under "Needs you" and ask me to commit
   first. Otherwise clone HEAD and say which uncommitted files were left
@@ -63,7 +67,7 @@ Each variant:
   A variant that needs a server runs it on its own port: the default plus
   <n>.
 - Ends by running its success test in its clone and saving everything it
-  changed, new files included, as <data>/explore/<task>/<n>.patch: inside
+  changed, new files included, as <n>.patch in the task's temp folder. Inside
   the clone, git diff HEAD --binary, followed by
   git diff --no-index --binary /dev/null <file> for each file that
   git ls-files --others --exclude-standard lists. No commits and no
@@ -91,7 +95,8 @@ Finishing:
   measured separates the survivors, as with a choice of looks, list them
   without a recommendation and say why. Visual variants carry screenshots
   at 375, 768 and 1280 px, light and dark where the site has both, saved
-  in <data>/screenshots/<task>/.
+  in .work/<task>/screenshots/. Keep screenshots requested under
+  "Needs you" until I have seen them and print the command to delete them.
 - Once I pick, run the repository's own full check on my working tree as
   it stands and note the result. Then git apply --check on the patch, and
   git apply (never --index). If it does not apply cleanly, stop and name
@@ -99,6 +104,6 @@ Finishing:
   there before is the variant's: fix it only in files the patch touched,
   never in a file holding my uncommitted changes, or report it under
   "Needs you". git apply -R undoes the patch.
-- Keep the clones until I answer; asking for the pick does not end the
-  run. Delete them once the pick is applied or I turn every option down.
-  Keep the patches and the log.
+- Keep the clones and patches until I answer. Delete both once the pick
+  is applied or I turn every option down, and report the cleanup.
+  Keep the experiment log.

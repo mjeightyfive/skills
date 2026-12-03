@@ -12,9 +12,27 @@ import {
   ROUTING_END,
   syncAgentsMd,
 } from '../bin/agents-md.mjs';
+import { resolveProfile, routingBlock } from '../bin/cli.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE = readFileSync(join(ROOT, 'template/AGENTS.md'), 'utf8');
+
+test('cli routing names only skills installed by the cli profile', () => {
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8'));
+  const known = new Set([
+    ...Object.keys(manifest.profiles).flatMap((profile) => resolveProfile(profile)),
+    ...manifest.global.skills,
+    ...Object.keys(manifest.exclude),
+  ]);
+  const installed = new Set(resolveProfile('cli'));
+  const routing = routingBlock('cli');
+  const bullets = routing.split('\n').filter((line) => line.startsWith('- '));
+  const refs = bullets.flatMap((line) => line.match(/\b[a-z][\w-]*\/(?:[\w-]+|\*)/g) ?? []);
+  const missing = [...new Set(refs.filter((ref) => known.has(ref) && !installed.has(ref)))];
+  assert.deepEqual(missing, [], 'routing mentions skills outside the cli profile');
+  assert.match(routing, /Skills left out on purpose, with the reason for each: run `skills-setup list`\./);
+  assert.doesNotMatch(routing, /### Deliberately not installed/);
+});
 const ROUTING = `${ROUTING_BEGIN}
 
 ## Installed skills
@@ -305,7 +323,10 @@ test('a second inserted section has a blank line before it', () => {
 
 test("this repository's own AGENTS.md carries the template's policy sections unchanged", () => {
   const own = readFileSync(join(ROOT, 'AGENTS.md'), 'utf8');
-  const { body, notes, conflicts } = syncAgentsMd(own, { sections: parsePolicySections(TEMPLATE), routing: '' });
+  const { body, notes, conflicts } = syncAgentsMd(own, {
+    sections: parsePolicySections(TEMPLATE),
+    routing: routingBlock('core'),
+  });
   assert.deepEqual(conflicts, []);
   assert.deepEqual(notes, [], 'resync AGENTS.md from template/AGENTS.md');
   assert.equal(body, own);

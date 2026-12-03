@@ -69,7 +69,13 @@
         "jakub/interface-review",
         "jakub/variant",
         "jakub/build-design",
-        "jakub/state-machine",
+        "jakub/state-machine"
+      ]
+    },
+    "motion": {
+      "description": "Web projects with animation and motion work.",
+      "extends": ["web"],
+      "skills": [
         "emil/animate",
         "emil/animation-performance",
         "emil/animation-vocabulary",

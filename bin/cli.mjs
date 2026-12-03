@@ -30,7 +30,7 @@ function die(msg) {
 // ---------------------------------------------------------------- manifest
 
 /** Every `source/skill` a profile pulls in, following `extends`. */
-function resolveProfile(name, seen = new Set()) {
+export function resolveProfile(name, seen = new Set()) {
   const profile = MANIFEST.profiles[name];
   if (!profile) die(`unknown profile "${name}". Known: ${Object.keys(MANIFEST.profiles).join(', ')}`);
   if (seen.has(name)) return [];
@@ -139,6 +139,10 @@ function install(groups, { agents, global: isGlobal, local }) {
  */
 export function routingBlock(profileName) {
   const refs = resolveProfile(profileName);
+  const installed = new Set(refs);
+  const known = declared();
+  const skillRefs = (text) => (text.match(/\b[a-z][\w-]*\/[\w-]+/g) ?? [])
+    .filter((ref) => known.has(ref));
   const lines = [
     ROUTING_BEGIN,
     '',
@@ -150,12 +154,14 @@ export function routingBlock(profileName) {
     '',
   ];
   for (const rule of MANIFEST.routing) {
-    lines.push(`- **${rule.domain}** — ${MANIFEST.sources[rule.owner].label}. ${rule.rule}`);
+    const owners = skillRefs(rule.rule).filter((ref) => ref.startsWith(`${rule.owner}/`));
+    if (owners.length && !owners.some((ref) => installed.has(ref))) continue;
+
+    const passages = rule.rule.split(/(?<=\.) (?!(?:They share|Ignore its) )/);
+    const text = passages.filter((part) => skillRefs(part).every((ref) => installed.has(ref))).join(' ');
+    lines.push(`- **${rule.domain}** — ${MANIFEST.sources[rule.owner].label}. ${text}`);
   }
-  lines.push('', '### Deliberately not installed', '');
-  for (const [ref, meta] of Object.entries(MANIFEST.exclude)) {
-    lines.push(`- \`${ref}\` — ${meta.reason}`);
-  }
+  lines.push('', 'Skills left out on purpose, with the reason for each: run `skills-setup list`.');
   lines.push('', `${refs.length} skills installed. Run \`skills-setup list\` to see them.`, '', ROUTING_END);
   return lines.join('\n');
 }
@@ -379,7 +385,7 @@ function arg(flag, fallback) {
 const usage = `
 ${c.bold('skills-setup')} — one curated skill set across every project and every agent
 
-  ${c.cyan('init')}    [--profile web] [--agents claude-code,cursor,codex] [--local]
+  ${c.cyan('init')}    [--profile core] [--agents claude-code,cursor,codex] [--local]
           Install a profile here, seed the policy files, write routing and policy blocks.
   ${c.cyan('update')}  [--profile <name>]
           Pull newer upstream content, install what the profile gained, remove own skills it
@@ -390,7 +396,7 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           Fetch CursorBench and rewrite model names in this repo (source checkout only).
   ${c.cyan('audit')}
           Report upstream skills the manifest has never ruled on.
-  ${c.cyan('list')}    [--profile web]
+  ${c.cyan('list')}    [--profile core]
           Show what a profile resolves to, and what is excluded and why.
   ${c.cyan('global')}
           Install the user-level skills once.
@@ -409,7 +415,7 @@ Profiles: ${Object.keys(MANIFEST.profiles).join(', ')}
 const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invokedDirectly) {
   const command = process.argv[2];
-  const profile = arg('--profile', 'web');
+  const profile = arg('--profile', 'core');
   const agents = (arg('--agents') ?? MANIFEST.agents.join(',')).split(',').map((s) => s.trim()).filter(Boolean);
   const local = process.argv.includes('--local');
 
@@ -417,6 +423,10 @@ if (invokedDirectly) {
     case 'init': {
       const hadAgents = existsSync(join(CWD, 'AGENTS.md'));
       const hadClaude = existsSync(join(CWD, 'CLAUDE.md'));
+      if (!process.argv.includes('--profile')) {
+        const profiles = Object.entries(MANIFEST.profiles).map(([name, { description }]) => `${name}: ${description}`);
+        console.log(`Profiles: ${profiles.join(' ')}`);
+      }
       console.log(`${c.bold('Installing')} profile ${c.cyan(profile)} for ${c.dim(agents.join(', '))}`);
       install(groupBySource(resolveProfile(profile)), { agents, local });
       console.log();
@@ -431,8 +441,7 @@ if (invokedDirectly) {
       break;
     }
     case 'update': {
-      // Without --profile, keep the profile this repository was set up with: the default would
-      // install the web set into a project on another profile.
+      // Without --profile, keep the profile this repository was set up with.
       const agentsPath = join(CWD, 'AGENTS.md');
       const recorded = existsSync(agentsPath) ? recordedProfile(readFileSync(agentsPath, 'utf8')) : null;
       const target = arg('--profile') ?? recorded ?? profile;

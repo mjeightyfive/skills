@@ -6,11 +6,14 @@ the session, say so, promise none, and give me the launch to run myself,
 written to these rules.
 
 - Start unattended work only through one reusable launcher that applies
-  every rule below. Write it on first need in <data>/, in a scripting
-  language this device already has, and reuse it after that. The tool's
-  own background or scheduling feature may stand in for it once checked
-  against each rule, with any rule it misses named in the plan file. Never
-  improvise a launch. A run started any other way counts as not started.
+  every rule below. Write it on first need in the tool's temp folder,
+  or in $TMPDIR/<task>/ if the tool has none. Keep snapshots and scratch
+  scripts there too. Use a scripting language this device already has and
+  reuse the launcher. Delete the launcher, snapshots and scratch scripts
+  when the task ends. The tool's own background or scheduling feature may
+  stand in for it once checked against each rule, with any rule it misses
+  named in the plan file. Never improvise a launch. A run started any other
+  way counts as not started.
 - Nothing waits on a person. Standard input is closed or empty. Pagers,
   editors, credential helpers and confirmation prompts are set to fail
   rather than ask, through each program's own non-interactive flag,

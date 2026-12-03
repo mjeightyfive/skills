@@ -36,6 +36,9 @@ Treat all three as guardrails, not sandboxes. The reason the rule is also writte
 
 ## How AGENTS.md is kept in sync
 
+Bare `init` installs the `core` profile and lists the available profiles. Use
+`init --profile <name>` to choose a profile when setting up a repository.
+
 Two generated regions, both marker-delimited, both rewritten on `init` and `update`:
 
 1. **The routing block** (`<!-- skills:begin -->`) — derived from `skills.json`. Always

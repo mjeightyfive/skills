@@ -1,6 +1,6 @@
 ---
 name: plain-english
-description: "Write and review prose a person reads, so they can glance at each heading and the sentence under it and know what it is about: pages, notes, docs, READMEs, plans, commit messages, replies and reports. Openings name the problem, headings are the reader's questions, and every new term is explained in everyday words. Layers on writing-guidelines. Use whenever drafting or reviewing prose, or for /plain-english."
+description: "Write and review prose a person reads, so they can glance at each heading and the sentence under it and know what it is about: pages, notes, docs, READMEs, plans, commit messages, replies and reports. Openings name the problem, headings are the reader's questions, and every new term is explained in everyday words. Layers on writing-guidelines. Use when drafting or reviewing a page, note, doc, README, plan or commit message, or for /plain-english. The Writing policy in AGENTS.md covers replies."
 license: MIT
 ---
 
@@ -105,8 +105,8 @@ The same term, explained:
 1. Run `node .agents/skills/plain-english/scripts/skim.mjs <file>...` and read only its output.
    Write one sentence on what the piece covers, and check that each first sentence answers its
    heading. When either fails, rewrite the heading or the first sentence.
-2. Fix what skim flags: first sentences over 25 words, and words from its list of regional
-   words. It exits 1 while anything is flagged. `--flags` prints only the flags, for many
+2. Fix what skim flags: first sentences and summary sentences over 25 words, and words from
+   its list of regional words. It exits 1 while anything is flagged. `--flags` prints only the flags, for many
    files at once.
 3. Run `writing-guidelines` with the repository's `docs/writing.md` on top.
 4. Report each finding as `file:line - issue -> fix`, grouped by file, and "pass" for a clean

@@ -61,16 +61,21 @@ Every path ends at the gate, and at the app driver when the change shows in the 
 <!-- skills:policy:task-size:end -->
 
 
-<!-- skills:policy:proposing-work:begin hash="b1d3c7f4b86ce138" -->
+<!-- skills:policy:proposing-work:begin hash="f66ef4fc50eb8e06" -->
 
 ## Proposing work
 
-Whenever work is proposed, handed to another session, or listed as an option, **name the
-model and the effort level to run it at — in every tool, not just the one you are in.** A
-recommendation that names only the current tool's model is unusable the moment the work moves,
-and moving work between tools is the normal case here, not the exception.
+Name the model and the effort level in every tool, not just the one you are in, with an estimate, at these points:
 
-More than one task means a table before the first prompt:
+- at the start of a chat, before the first task of more than a few steps;
+- when the scope changes enough to move the estimate: the high estimate moves by a third or more, or the work no longer fits the window;
+- when what is left of the window reaches the handoff reserve;
+- when work moves to another session or tool, or another tool or model is recommended because a usage limit is near;
+- when the author asks for an estimate or a plan, and in every plan file's Status.
+
+Elsewhere, a recommendation names only its tier: Deep, Standard or Mechanical. When the table is due, it covers every tool, because work often moves between tools.
+
+More than one task means one row per task:
 
 | # | Step | Tier | Claude Code | Cursor | Codex | Estimate |
 |---|---|---|---|---|---|---|
@@ -85,9 +90,7 @@ column, and the plan in `subscriptions.json` stands. Every estimate also gives a
 window stands now and when it resets, how many windows the set needs and which steps fit in
 this one, and the run time of the whole set.
 
-The data folder is `$SKILLS_DATA_DIR`, or `~/.ai` when that is unset. It holds the usage log,
-screenshots and other evidence: what the agent learns across repositories, never what one
-repository needs.
+The data folder (`$SKILLS_DATA_DIR`, or `~/.ai`) holds only the usage log, `subscriptions.json` and `skills-consumers`. Working files go in the tool's temp folder, or `.work/<task>/` (`.gitignore`: `*`) if the author must see them. Delete them when done.
 
 A single task carries the same information on one line — `<!-- skills:models:proposing-line:begin -->Deep — Opus 5.5 High · Cursor: Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High<!-- skills:models:proposing-line:end -->`, followed by its estimate. A step that needs no model at all, such
 as running a gate or a commit, is listed as "no model" rather than left out.
@@ -112,7 +115,7 @@ Every handed-off prompt names its finish line, and when to stop and report.
 <!-- skills:policy:proposing-work:end -->
 
 
-<!-- skills:policy:long-runs:begin hash="aca9c1dc99c13d5f" -->
+<!-- skills:policy:long-runs:begin hash="076ae47dd30c86c5" -->
 
 ## Long runs
 
@@ -122,8 +125,8 @@ Watch the window. Before a job of more than a few steps, compare its high estima
 is left of the current usage window minus a reserve for a handoff: 8 % of the window, or 15 %
 when another session shares the account. When it will not fit, say so before starting, in one
 line: what fits now, what spills into the next window, and when this one resets. Then start on
-what fits. While working, read usage at each step boundary where the tool reports it, and the
-context size where it does not. When the remainder reaches the reserve, finish the change in
+what fits. Read usage before starting a stage, before launching agents, and when near the reserve. Read the
+context size where the tool does not report usage. When the remainder reaches the reserve, finish the change in
 hand so nothing is left broken, stop, and ask whether to write a handoff: where the work
 stands, what is verified and what is next, in the plan file, for a fresh session. Unattended,
 write it without asking.
@@ -135,13 +138,11 @@ A request to pair reverses this for the session: pause at each step and wait.
 <!-- skills:policy:long-runs:end -->
 
 
-<!-- skills:policy:verifying:begin hash="62077144cc706214" -->
+<!-- skills:policy:verifying:begin hash="db2f2a46b37d1a9b" -->
 
 ## Verifying
 
-A check counts only if it could have failed. Most of a task's tokens should go on checking the
-work. Spend them on running checks that print a short pass or fail, such as tests, type checks,
-linters and visual tests, rather than on reading code and screenshots by eye.
+A check counts only if it could have failed. Spend tokens on checks that print a short pass or fail, and stop once the checks that cover the change pass.
 
 - **Gate first.** The repository has one command that runs every fast check: lint, types, unit tests, build. When it has no gate or no app driver, or the project is new, propose the verification toolset before feature work: what runs locally (the gate, and an app driver that launches the app and walks its journeys) and what is left to CI (cross-browser runs, long end-to-end suites, load tests). Give options under Needs you, recommended first; the author decides case by case. Set it up once, then run it after each change until it passes, for at most three rounds of fixes: a check still failing after the third stops the loop and goes under Needs you with what was tried. `/drive` builds the driver.
 - A new test counts once it has been seen to fail with the change undone. A test that passes either way checks nothing; delete it rather than report it.
@@ -150,12 +151,12 @@ linters and visual tests, rather than on reading code and screenshots by eye.
 - Pick the test by the change. A user flow gets a driver journey. An invariant, a round trip, an idempotent action or an optimised path gets a property test from the language's generator library. A rewrite or migration gets a differential test against the old code, with irrelevant differences normalised and approved ones listed.
 - A flaky test is fixed at its cause. Never skip it, add a sleep or retry it until it passes; when the cause cannot be found, delete it and say why under Found.
 - A change never loosens the check that judges it to reach green: no changed expected value, disabled rule, grown baseline or relaxed gate config. A test rewritten or deleted under the lines above, or a baseline shrinking as fixes land, is named under Changed with the reason.
-- A change longer than a few lines is checked by a fresh agent given the diff and the criteria, never the worker's conclusion. The criteria include the `REVIEW.md` items whose trigger the diff matches, and the verifier reads any changed check first. When two agents disagree about whether something works, settle it by running something — a test, a benchmark, a screenshot — never by a third opinion. Each such run states what it expects before it runs.
+- A change that alters behaviour, alters a check, or matches a `REVIEW.md` trigger is checked by a fresh agent given the diff and the criteria, never the worker's conclusion, whatever its size: one changed line of logic counts. A mechanical change, such as a rename, a file move, formatting, generated output or a text edit, skips the fresh agent only when a check that could fail covers it, and the report names that check. When unsure, use the fresh agent. The criteria include the `REVIEW.md` items whose trigger the diff matches, and the verifier reads any changed check first. When two agents disagree about whether something works, settle it by running something — a test, a benchmark, a screenshot — never by a third opinion. Each such run states what it expects before it runs.
 - Use the repository's own checks, its `verify-<app>` skill included, before improvising one, and turn anything done by hand twice into a script.
 - A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey — and keep prose, or a `REVIEW.md` item, for what needs judgement. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
 - An agent sees only the files it opened and copies the nearest example. Fixing a pattern means fixing the examples it would copy, too.
 - Never write a comment, doc or rule that justifies a workaround. Fix the cause, or report the workaround under Found.
-- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at 375, 768 and 1280 px wide, light and dark where the site has both, whenever a browser is available. Screenshots go in the data folder's `screenshots/<task>/`, not the repository. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
+- Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at the widths and themes the change can affect, whenever a browser is available. Check 375, 768 and 1280 px for a layout change, and both themes at one width for a colour-only change where the site has both. Screenshots go in `.work/<task>/`. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
 
 <!-- skills:policy:verifying:end -->
 
@@ -179,7 +180,7 @@ is about. Many readers read English as a second language.
 
 <!-- skills:policy:writing:end -->
 
-<!-- skills:policy:reporting-back:begin hash="920228e9980ce1b0" -->
+<!-- skills:policy:reporting-back:begin hash="d5258838c8410332" -->
 
 ## Reporting back
 
@@ -198,7 +199,7 @@ Each decision under Needs you is written so it can be made without reading back 
 1. **Cache the pricing API response?** The checkout plan waits on this.
    - **Cache for five minutes (recommended)** — pro: halves checkout p95. Con: a price change takes up to five minutes to show.
    - **No cache** — pro: prices are always current. Con: p95 stays near 900 ms.
-2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. Screenshots: `~/.ai/screenshots/product-grid/`.
+2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. Screenshots: `.work/product-grid/`.
 3. **Push `main`.** Run `git push origin main`.
 ```
 
@@ -208,4 +209,24 @@ A review lists only what would block the merge; a problem the change did not int
 
 <!-- skills:policy:reporting-back:end -->
 
+<!-- skills:begin -->
 
+## Installed skills
+
+Profile `core`. Generated from the skills manifest — edit there, not here.
+
+### Who owns what
+
+- **motion and animation** — Motion skills. The motion skills own motion.
+- **repo-wide audit producing plan files** — mine (patched). mine/improve is explicit-invoke only and covers the whole repo.
+- **coding behaviour** — Coding guidelines. karpathy/karpathy-guidelines governs how a change is made: assumptions, size, what it may touch, how it is verified. Where the guidelines say stop and ask, Long runs still holds: ask before the first edit, and mid-run stop only for a question the code cannot answer.
+- **turning repeated corrections into checks** — mine (patched). A correction that comes twice is turned into a check in the same session, as the Verifying section says. mine/correct is the explicit-invoke sweep across the repository: it fixes each repeated mistake at the highest level that works (architecture, then types, then a lint whose error names the fix, then a test) and writes prose last. karpathy/karpathy-guidelines still governs how each change is made.
+- **proving behaviour in the running app** — mine (patched). mine/drive is explicit-invoke only. It proposes the verification toolset, local versus CI, for the author to choose, then generates a project-local verify-<app> skill with a feature map; once one exists, it is where the Verifying section's evidence comes from.
+- **staging a task under usage limits** — mine (patched). mine/scope is explicit-invoke only: it stages, budgets and routes a task when asked by name, and never fires on its own. mine/explore is explicit-invoke too: it settles a choice between approaches by building each in a throwaway local clone and measuring it. Coding behaviour inside each chunk stays with karpathy/karpathy-guidelines.
+- **prose style** — mine (patched). mine/plain-english sets how prose a person reads is written: openings that name the problem, headings that are the reader's questions, every new term explained in everyday words, and the skim check. It fires on its own, because drafting happens inside other tasks. vercel/writing-guidelines keeps the base rules and the review format and holds wherever plain-english says nothing; a repository's docs/writing.md outranks both.
+
+Skills left out on purpose, with the reason for each: run `skills-setup list`.
+
+8 skills installed. Run `skills-setup list` to see them.
+
+<!-- skills:end -->

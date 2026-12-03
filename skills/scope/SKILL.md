@@ -32,8 +32,8 @@ TERMS
 
 REFERENCES
 Read each when it applies, and follow it. Sections below name them in caps.
-- PLAN and CALIBRATION ROWS, references/estimates.md: before estimating,
-  and at every stage boundary. Every percentage is a share of one plan.
+- PLAN and CALIBRATION ROWS, references/estimates.md: read once per session, before the first estimate.
+  Use the output of `node bin/cli.mjs calibration` after that. Every percentage is a share of one plan.
 - UNATTENDED RUNS, references/unattended-runs.md: before starting anything
   that keeps going after the turn that started it.
 - HANDOFF, references/handoff.md: whenever the session ends with a stage
@@ -114,7 +114,8 @@ consistent, and a session that stops there leaves nothing half-done.
   A task whose stages are all "now" and none parked needs no handoff.
 - Write the plan file straight after discovery, before the first change:
   in plans/ at the repo root when working inside a git repository,
-  otherwise in <data>/plans/. Name it for the task. Open it with the usage
+  otherwise in .work/plans/ in the current folder, with * in .work/.gitignore.
+  Name it for the task. Open it with the usage
   reading taken before discovery: window %, cap %, reset time, reserve and
   usable budget. Then one table with a row per stage, now and later alike:
   stage | status | done when | tier and effort | estimate, % of window

@@ -4,7 +4,7 @@ The rest of pstack is not installed; skills.json records why.
 Local changes:
 
 - The generated skill goes in `.agents/skills/verify-<app>/`, not `.cursor/skills/`, and is named in `AGENTS.md` outside the generated blocks, since the manifest does not know it.
-- Evidence covers the widths and themes of the Verifying policy, and screenshots go in the data folder's `screenshots/<task>/`.
+- Evidence covers the widths and themes of the Verifying policy, and screenshots go in the project's `.work/<task>/screenshots/`.
 - Step 5 keeps the map current in the same diff as the feature change, instead of pointing at `maintain-verification-skill`, which ships its corrections as a pull request.
 - Step 1 ends by proposing the toolset to the author: gate, driver, and what stays in CI, as options. Nothing is built before the choice.
 - The driver owns its instance: its own port, a refusal when the port is taken or a build is running, run state in a temp folder, a doctor that checks the build it serves, and cleanup by process group.

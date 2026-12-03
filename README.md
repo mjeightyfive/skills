@@ -20,8 +20,8 @@ call, because each call re-reads all of it, and whole runs that kept one across 
 took most of a window. A fresh agent reviewing a finished change cost a fraction of the build it
 checked. So the rules move the work into checks that print a short pass or fail. The gate (one
 command that runs lint, type checks, tests and the build) and an app driver are set up once and
-run locally at no model cost. A fresh agent reviews the change, and a plan file hands the work
-to a new session before a context grows long.
+run locally at no model cost. A fresh agent reviews changes to behaviour or checks and changes
+that match a review rule. A plan file carries the work to a new session before the conversation grows long.
 The chart is drawn from [docs/diagrams/tokens.json](docs/diagrams/tokens.json), which gives
 each bar's rule and the usage-log line behind every figure.
 
@@ -48,8 +48,8 @@ Plan mode asks the questions, `AGENTS.md` holds the rules, skills hold the proce
 Every run ends the same way: **Needs you** first, each decision as one question with its
 options, recommended first, a pro and a con for each; then **Changed**, **Found** and **Not
 verified**, and the git commands for you to run. Agents never commit, push or switch branches.
-Every proposed step names its model and effort in each tool, the share of the usage window it
-will take, how many windows the set needs, and a rough run time.
+Proposals normally name the work tier. The Proposing work policy says when to give estimates
+and name the model and effort for each tool.
 
 ## Set up once
 
@@ -81,13 +81,13 @@ will take, how many windows the set needs, and a rough run time.
 | `AGENTS.md`, with `CLAUDE.md` linked to it | the rules, read on every turn. Marked sections sync on `update`; the rest is yours |
 | `plans/` | numbered plans and their index: the record of what was decided and why |
 | `.agents/skills/`, linked into `.claude/skills/` | the installed skills. Never edit one in place |
-| the data folder: `$SKILLS_DATA_DIR`, or `~/.ai` | the usage log estimates learn from, screenshots and explore clones, shared by every repository |
+| the data folder: `$SKILLS_DATA_DIR`, or `~/.ai` | the usage log, the plan each tool runs on and the list of consumer repositories |
 
 ## Commands
 
 | | |
 |---|---|
-| `init --profile <name>` | Install a profile here, seed policy files, write routing and policy blocks |
+| `init [--profile <name>]` | Install a profile here, seed policy files, write routing and policy blocks. Bare `init` installs `core` and lists the available profiles |
 | `update [--profile <name>]` | Pull newer upstream content, install what the profile gained, remove own skills it dropped, regenerate routing and policy blocks. Without `--profile`, keep the one `AGENTS.md` records |
 | `list --profile <name>` | Show what a profile resolves to, and what is excluded and why |
 | `audit` | Report upstream skills the manifest has never ruled on |
@@ -106,11 +106,12 @@ universal directory.
 |---|---|
 | `core` | Any repository, any stack |
 | `web` | React, Next.js, Tailwind |
+| `motion` | Web projects with animation and motion work |
 | `cli` | Command-line tools and services with no UI surface |
 | `mobile` | React Native and Expo |
 | `swift` | Native Swift |
 
-Profiles extend `core`, so a stack-specific profile is only the delta.
+Stack-specific profiles build on `core`. The `motion` profile adds animation skills to `web`.
 
 ## More
 

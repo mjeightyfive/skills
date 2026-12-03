@@ -3,6 +3,8 @@ Upstream inactive since 2026-06-15; maintained here.
 
 Local changes:
 
+- The plan template saves screenshots in the project's ignored `.work/` folder until the author sees them.
+- Audits read the finding format, the prioritization rubric and the sections for the categories in scope.
 - trigger narrowed to explicit `/improve`, and `disable-model-invocation: true`
   added so the model cannot fire it on its own. Without the flag the prose
   narrowing is advisory only, and it collided with `improve-animations`, which
