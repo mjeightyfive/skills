@@ -37,6 +37,14 @@ test('a first sentence over 25 words is flagged with its line', () => {
   assert.match(long[0], /^vague\.mdx:16 - first sentence has 34 words/);
 });
 
+test('a summary sentence over 25 words is flagged with its line, and a short one is not', () => {
+  const long = 'One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty twenty-one twenty-two twenty-three twenty-four twenty-five twenty-six.';
+  const page = (summary) => `---\ntitle: 'T'\nsummary: '${summary}'\n---\n\nA short opening.\n`;
+  const flags = skim(page(`A short first sentence. ${long}`), 'long.mdx').flags;
+  assert.deepEqual(flags, ['long.mdx:3 - summary sentence has 26 words (over 25) -> split it so each sentence makes one point']);
+  assert.deepEqual(skim(page('A short first sentence. A short second one.'), 'short.mdx').flags, []);
+});
+
 test('a regional word is flagged with a plain replacement, in the summary and in headings', () => {
   const flags = load('vague.mdx').flags.filter((f) => f.includes('->') && f.includes('"'));
   assert.deepEqual(flags, ['vague.mdx:3 - "dearer" -> "more expensive"', 'vague.mdx:23 - "Whilst" -> "while"']);

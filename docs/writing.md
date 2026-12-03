@@ -90,5 +90,5 @@ The text is the body of the Writing section in `template/AGENTS.md`.
 
 `node .agents/skills/plain-english/scripts/skim.mjs <file>` prints the glance view: the title,
 the summary, the opening sentence, and each heading with the sentence under it. It flags first
-sentences over 25 words and regional words, and exits 1 while anything is flagged. Reading its
+sentences and summary sentences over 25 words, and regional words, and exits 1 while anything is flagged. Reading its
 output is the glance test.

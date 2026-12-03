@@ -72,6 +72,18 @@ export function firstSentence(text) {
 
 export const wordCount = (text) => text.split(/\s+/).filter(Boolean).length;
 
+/** Every sentence of a run of text, in order. */
+export function sentences(text) {
+  const out = [];
+  let rest = text.trim();
+  while (rest) {
+    const sentence = firstSentence(rest);
+    out.push(sentence);
+    rest = rest.slice(sentence.length).trim();
+  }
+  return out;
+}
+
 function frontMatterValue(lines, key) {
   const line = lines.find((l) => l.startsWith(`${key}:`));
   if (!line) return '';
@@ -98,7 +110,17 @@ export function skim(text, file = '<text>') {
       result.title = frontMatterValue(fm, 'title');
       result.summary = frontMatterValue(fm, 'summary');
       const summaryLine = fm.findIndex((l) => l.startsWith('summary:'));
-      if (summaryLine >= 0) scanWords(result, result.summary, summaryLine + 2);
+      if (summaryLine >= 0) {
+        scanWords(result, result.summary, summaryLine + 2);
+        // The summary is read on its own, in search results and feeds, so each of its
+        // sentences is held to the same length as a first sentence.
+        for (const sentence of sentences(result.summary)) {
+          const words = wordCount(sentence);
+          if (words > MAX_WORDS) {
+            result.flags.push(`${file}:${summaryLine + 2} - summary sentence has ${words} words (over ${MAX_WORDS}) -> split it so each sentence makes one point`);
+          }
+        }
+      }
       i = end + 1;
     }
   }
