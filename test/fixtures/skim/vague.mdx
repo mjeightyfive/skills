@@ -1,0 +1,27 @@
+---
+title: 'Agent costs'
+summary: 'Tokens go dearer when spent on reading.'
+---
+
+import { Figure } from '@/components/figure'
+
+An agent's tokens are best spent on checks that run as commands. This note explains why.
+
+<Figure caption="A chart.">
+  <Image src="/chart.svg" alt="A chart" />
+</Figure>
+
+## Measure where tokens go
+
+Log each stage's cost against its estimate: building on the strongest model and checking screenshots by eye cost the most, and a long context makes every call more expensive than the one before it.
+
+```bash
+## not a heading
+node run.mjs
+```
+
+### Whilst waiting
+
+| Stage | Cost |
+|---|---|
+| Build | 19 |

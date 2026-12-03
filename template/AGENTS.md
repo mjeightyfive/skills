@@ -123,8 +123,9 @@ A request to pair reverses this for the session: pause at each step and wait.
 
 ## Verifying
 
-A check counts only if it could have failed. Most of a task's tokens belong here, spent as
-commands that check and report in a line, not as reading and re-reading by eye.
+A check counts only if it could have failed. Most of a task's tokens should go on checking the
+work. Spend them on running checks that print a short pass or fail, such as tests, type checks,
+linters and visual tests, rather than on reading code and screenshots by eye.
 
 - **Gate first.** The repository has one command that runs every fast check: lint, types, unit tests, build. When it has no gate or no app driver, or the project is new, propose the verification toolset before feature work: what runs locally (the gate, and an app driver that launches the app and walks its journeys) and what is left to CI (cross-browser runs, long end-to-end suites, load tests). Give options under Needs you, recommended first; the author decides case by case. Set it up once, then run it after each change until it passes, for at most three rounds of fixes: a check still failing after the third stops the loop and goes under Needs you with what was tried. `/drive` builds the driver.
 - A new test counts once it has been seen to fail with the change undone. A test that passes either way checks nothing; delete it rather than report it.
@@ -141,6 +142,25 @@ commands that check and report in a line, not as reading and re-reading by eye.
 - Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at 375, 768 and 1280 px wide, light and dark where the site has both, whenever a browser is available. Screenshots go in the data folder's `screenshots/<task>/`, not the repository. Without a browser, it goes under Not verified. Either way, how it looks is the author's call: Needs you asks them to look, naming the page, the widths and themes, what changed and where the screenshots are. A design choice with real alternatives is a decision there, with its options.
 
 <!-- skills:policy:verifying:end -->
+
+<!-- skills:policy:writing:begin -->
+
+## Writing
+
+Write so a reader can glance at a heading and the sentence under it and know what the section
+is about. Many readers read English as a second language.
+
+- Open with what the reader came for: the problem and its fix, or the answer to their
+  question. In essays and explanations a heading is the reader's question, and the first
+  sentence under it answers it.
+- Explain a term in everyday words the first time it appears. Never use a phrase from these
+  rules, such as "the gate", without saying what it means.
+- Use common words and full sentences of about 20 words. No idioms, no regional words, and
+  imperatives only for steps.
+- This covers replies, reports, plans, commit messages and docs. Pages and notes follow
+  `plain-english`, which layers on `writing-guidelines`.
+
+<!-- skills:policy:writing:end -->
 
 <!-- skills:policy:reporting-back:begin -->
 

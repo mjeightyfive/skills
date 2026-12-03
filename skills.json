@@ -49,7 +49,7 @@
   "profiles": {
     "core": {
       "description": "Any repository, any stack.",
-      "skills": ["mine/improve", "mine/scope", "mine/explore", "mine/correct", "mine/drive", "vercel/writing-guidelines", "karpathy/karpathy-guidelines"]
+      "skills": ["mine/improve", "mine/scope", "mine/explore", "mine/correct", "mine/drive", "mine/plain-english", "vercel/writing-guidelines", "karpathy/karpathy-guidelines"]
     },
     "web": {
       "description": "React, Next.js, Tailwind.",
@@ -103,7 +103,7 @@
   },
   "global": {
     "description": "Installed once at user level, not per project.",
-    "skills": ["find/find-skills"]
+    "skills": ["find/find-skills", "mine/plain-english"]
   },
   "exclude": {
     "pstack/*": {
@@ -197,6 +197,11 @@
       "domain": "staging a task under usage limits",
       "owner": "mine",
       "rule": "mine/scope is explicit-invoke only: it stages, budgets and routes a task when asked by name, and never fires on its own. mine/explore is explicit-invoke too: it settles a choice between approaches by building each in a throwaway local clone and measuring it. Coding behaviour inside each chunk stays with karpathy/karpathy-guidelines."
+    },
+    {
+      "domain": "prose style",
+      "owner": "mine",
+      "rule": "mine/plain-english sets how prose a person reads is written: openings that name the problem, headings that are the reader's questions, every new term explained in everyday words, and the skim check. It fires on its own, because drafting happens inside other tasks. vercel/writing-guidelines keeps the base rules and the review format and holds wherever plain-english says nothing; a repository's docs/writing.md outranks both."
     }
   ]
 }

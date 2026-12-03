@@ -135,12 +135,13 @@ A request to pair reverses this for the session: pause at each step and wait.
 <!-- skills:policy:long-runs:end -->
 
 
-<!-- skills:policy:verifying:begin hash="3b07405ee419e34a" -->
+<!-- skills:policy:verifying:begin hash="62077144cc706214" -->
 
 ## Verifying
 
-A check counts only if it could have failed. Most of a task's tokens belong here, spent as
-commands that check and report in a line, not as reading and re-reading by eye.
+A check counts only if it could have failed. Most of a task's tokens should go on checking the
+work. Spend them on running checks that print a short pass or fail, such as tests, type checks,
+linters and visual tests, rather than on reading code and screenshots by eye.
 
 - **Gate first.** The repository has one command that runs every fast check: lint, types, unit tests, build. When it has no gate or no app driver, or the project is new, propose the verification toolset before feature work: what runs locally (the gate, and an app driver that launches the app and walks its journeys) and what is left to CI (cross-browser runs, long end-to-end suites, load tests). Give options under Needs you, recommended first; the author decides case by case. Set it up once, then run it after each change until it passes, for at most three rounds of fixes: a check still failing after the third stops the loop and goes under Needs you with what was tried. `/drive` builds the driver.
 - A new test counts once it has been seen to fail with the change undone. A test that passes either way checks nothing; delete it rather than report it.
@@ -158,6 +159,25 @@ commands that check and report in a line, not as reading and re-reading by eye.
 
 <!-- skills:policy:verifying:end -->
 
+
+<!-- skills:policy:writing:begin hash="55fed4ce972a1234" -->
+
+## Writing
+
+Write so a reader can glance at a heading and the sentence under it and know what the section
+is about. Many readers read English as a second language.
+
+- Open with what the reader came for: the problem and its fix, or the answer to their
+  question. In essays and explanations a heading is the reader's question, and the first
+  sentence under it answers it.
+- Explain a term in everyday words the first time it appears. Never use a phrase from these
+  rules, such as "the gate", without saying what it means.
+- Use common words and full sentences of about 20 words. No idioms, no regional words, and
+  imperatives only for steps.
+- This covers replies, reports, plans, commit messages and docs. Pages and notes follow
+  `plain-english`, which layers on `writing-guidelines`.
+
+<!-- skills:policy:writing:end -->
 
 <!-- skills:policy:reporting-back:begin hash="920228e9980ce1b0" -->
 

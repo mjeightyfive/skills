@@ -10,16 +10,18 @@ to you.
 npx github:mjeightyfive/skills init --profile web
 ```
 
-## Where tokens go
+## Where do the tokens go?
 
 ![Where tokens go: builds on the strongest tier and checking by eye cost most per stage, a fresh review costs least](docs/diagrams/tokens.svg)
 
-Across 21 measured stages and runs, building on the strongest tier and checking screenshots by eye cost
-the most per stage, and a long context makes every call dearer, because each call re-reads it:
-whole runs that kept one across many subagents took most of a window. A fresh agent reviewing
-a finished change cost a fraction of the build it checked. So the rules put the spend into verification, but as commands that
-check and report in a line: a gate and an app driver set up once and run locally at no model
-cost, a fresh agent to review, and a handoff through a plan file before a context grows long.
+Across 21 measured stages and runs, two kinds of work cost the most per stage: building on the
+strongest model tier, and checking screenshots by eye. A long context also costs more with every
+call, because each call re-reads all of it, and whole runs that kept one across many subagents
+took most of a window. A fresh agent reviewing a finished change cost a fraction of the build it
+checked. So the rules move the work into checks that print a short pass or fail. The gate (one
+command that runs lint, type checks, tests and the build) and an app driver are set up once and
+run locally at no model cost. A fresh agent reviews the change, and a plan file hands the work
+to a new session before a context grows long.
 The chart is drawn from [docs/diagrams/tokens.json](docs/diagrams/tokens.json), which gives
 each bar's rule and the usage-log line behind every figure.
 
@@ -66,6 +68,9 @@ will take, how many windows the set needs, and a rough run time.
    loosens the check that judges it, and the test fits the change: a journey for a user flow, a
    property test for an invariant, a differential test against the old code for a rewrite.
    Judgment calls a reviewer can apply live in `REVIEW.md`, each triggered by the diff.
+5. **Write plainly.** Every agent writes so a reader can glance at a heading and the sentence
+   under it and know what the section is about: the problem first, headings as the reader's
+   questions, and every new term explained. `plain-english` holds the rules and a skim check.
 
 ![Where a rule should live: architecture first, prose last](docs/diagrams/layers.svg)
 
@@ -113,5 +118,6 @@ Profiles extend `core`, so a stack-specific profile is only the delta.
 - [Policy and model tiers](docs/agents.md): what `AGENTS.md` carries and what enforces it in each tool.
 - [Using improve](docs/improve.md): the audit and plan loop, step by step.
 - [Using scope and explore](docs/scope.md): budgets, estimates, the usage log, and measuring a choice.
+- [Writing](docs/writing.md): the writing style, the styles it rejected, and where its rules live.
 - [Updating](docs/updating.md): keeping the set and every consuming repository current.
 - [Models](docs/models.md): where the model names come from.
