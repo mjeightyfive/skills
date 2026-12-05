@@ -110,11 +110,11 @@ A handed-off prompt is the same in every tool but for the model, the effort and 
 <!-- skills:policy:proposing-work:end -->
 
 
-<!-- skills:policy:long-runs:begin hash="c025a8a1e2c720a6" -->
+<!-- skills:policy:long-runs:begin hash="42bedee5a13f9f20" -->
 
 ## Long runs
 
-Keep going until the named finish line. Stop only when blocked, at a stop the author, a plan, or a skill has named, or when more exploring or debugging would not change what happens next. Then say what was tried and what would change it. Print destructive steps. Keep the task list in a file in the repo so a later session can resume it.
+Keep going until the named finish line. Stop only when blocked, at a stop the author, a plan, or a skill has named, or when more exploring or debugging would not change what happens next. Then say what was tried and what would change it. Run read-only commands, git and gh included, without asking. Print destructive steps. Print a command that writes to a remote or a service with one line on what it does, and run it only on the author's yes. Keep the task list in a file in the repo so a later session can resume it.
 
 Watch the window. Before a job of more than a few steps, compare its high estimate with what
 is left of the current usage window minus a reserve for a handoff: 8 % of the window, or 15 %
@@ -133,21 +133,21 @@ A request to pair reverses this for the session: pause at each step and wait.
 <!-- skills:policy:long-runs:end -->
 
 
-<!-- skills:policy:verifying:begin hash="d83b74a5e217d90f" -->
+<!-- skills:policy:verifying:begin hash="a87d8b5998b6ca0c" -->
 
 ## Verifying
 
-A check counts only if it could have failed. Spend tokens on checks that print a short pass or fail, and stop once the checks that cover the change pass.
+A check counts only if it could have failed. Spend tokens on checks that print a short pass or fail, and stop once the checks that cover the change pass. Run the gate, tests, type checks, builds and installs as `node .agents/skills/drive/scripts/run-log.mjs -- <command>`. It prints one line with a log path, and on a failure the last 20 lines; `--lines <n>` changes the number.
 
 - **Gate first.** The repository has one command that runs every fast check: lint, types, unit tests, build. When it has no gate or no app driver, or the project is new, propose the verification toolset before feature work: what runs locally (the gate, and an app driver that launches the app and walks its journeys) and what is left to CI (cross-browser runs, long end-to-end suites, load tests). Give the options under Needs you; the author decides case by case. Set it up once, then run it after each change until it passes, for at most three rounds of fixes: a check still failing after the third stops the loop and goes under Needs you with what was tried. `/drive` builds the driver.
 - A new test counts once it has been seen to fail with the change undone. A test that passes either way checks nothing; delete it rather than report it.
 - A test asserts what a user or caller observes. One that breaks when only internals change is rewritten against the outcome or deleted.
 - Journeys cover the empty, error and interrupted states as well as the happy path.
-- Pick the test by the change. A user flow gets a driver journey. An invariant, a round trip, an idempotent action or an optimised path gets a property test from the language's generator library. A rewrite or migration gets a differential test against the old code, with irrelevant differences normalised and approved ones listed.
+- Pick the test by the change. A user flow gets a driver journey. An invariant, a round trip, an idempotent action or an optimised path gets a property test from the language's generator library. A rewrite or migration gets a differential test against the old code, with irrelevant differences normalised and approved ones listed. While fixing, run the narrowest check that covers the change first, such as one test file or one package, and the full gate last.
 - A flaky test is fixed at its cause. Never skip it, add a sleep or retry it until it passes; when the cause cannot be found, delete it and say why under Found.
 - A change never loosens the check that judges it to reach green: no changed expected value, disabled rule, grown baseline or relaxed gate config. A test rewritten or deleted under the lines above, or a baseline shrinking as fixes land, is named under Changed with the reason.
-- A change that alters behaviour, alters a check, or matches a `REVIEW.md` trigger is checked by a fresh agent given the diff and the criteria, never the worker's conclusion, whatever its size: one changed line of logic counts. A mechanical change, such as a rename, a file move, formatting, generated output or a text edit, skips the fresh agent only when a check that could fail covers it, and the report names that check. When unsure, use the fresh agent. The criteria include the `REVIEW.md` items whose trigger the diff matches, and the verifier reads any changed check first. When two agents disagree about whether something works, settle it by running something — a test, a benchmark, a screenshot — never by a third opinion. Each such run states what it expects before it runs.
-- Use the repository's own checks, its `verify-<app>` skill included, before improvising one, and turn anything done by hand twice into a script.
+- A change that alters behaviour, alters a check, or matches a `REVIEW.md` trigger is checked by a fresh agent given the diff and the criteria, never the worker's conclusion, whatever its size: one changed line of logic counts. The verifier tries to break the change by running it on real inputs, on another model family where the tool offers one. A mechanical change, such as a rename, a file move, formatting, generated output or a text edit, skips the fresh agent only when a check that could fail covers it, and the report names that check. When unsure, use the fresh agent. The criteria include the `REVIEW.md` items whose trigger the diff matches, and the verifier reads any changed check first. When two agents disagree about whether something works, settle it by running something — a test, a benchmark, a screenshot — never by a third opinion. Each such run states what it expects before it runs.
+- Use the repository's own checks, its `verify-<app>` skill included, before improvising one, and turn anything done by hand twice into a script. Before asking the author for output, rerun the command through the runner, or reproduce it with the driver, and read the log.
 - A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey — and keep prose, or a `REVIEW.md` item, for what needs judgement. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
 - An agent sees only the files it opened and copies the nearest example. Fixing a pattern means fixing the examples it would copy, too.
 - Never write a comment, doc or rule that justifies a workaround. Fix the cause, or report the workaround under Found.

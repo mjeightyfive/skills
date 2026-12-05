@@ -27,13 +27,15 @@ npx github:mjeightyfive/skills init --profile web
 
 ![Where tokens go: builds on the strongest tier and checking by eye cost most per stage, a fresh review costs least](docs/diagrams/tokens.svg)
 
-Across 21 measured stages and runs, two kinds of work cost the most per stage: building on the
-strongest model tier, and checking screenshots by eye. A long context also costs more with every
+Across 21 measured stages and runs, two kinds of work cost the most per stage. They are
+building on the strongest model tier, and checking screenshots by eye. A long context also costs more with every
 call, because each call re-reads all of it, and whole runs that kept one across many subagents
 took most of a window. A fresh agent reviewing a finished change cost a fraction of the build it
 checked. So the rules move the work into checks that print a short pass or fail. The gate (one
 command that runs lint, type checks, tests and the build) and an app driver are set up once and
-run locally at no model cost. A fresh agent reviews changes to behaviour or checks and changes
+run locally at no model cost. A passing gate run in a consuming repository printed 17 to 63 KB,
+about 4,000 to 16,000 tokens. So the gate runs through a runner that prints one line and keeps
+the rest in a log. A fresh agent reviews changes to behaviour or checks and changes
 that match a review rule. A plan file carries the work to a new session before the conversation grows long.
 The chart is drawn from [docs/diagrams/tokens.json](docs/diagrams/tokens.json), which gives
 each bar's rule and the usage-log line behind every figure.
@@ -44,14 +46,16 @@ ones ran high or low. [Using scope and explore](docs/scope.md) has the details.
 
 ## What does the skill set cost, and what does it save?
 
-With the core profile it costs about 4,550 tokens at the start of every session, plus the
+With the core profile it costs about 4,744 tokens at the start of every session, plus the
 descriptions of skills from other sources. Nobody has measured yet whether it saves more than that. A token is about four characters of text that a model reads.
 
 That fixed cost is the policy in `AGENTS.md`, the list of which skill owns what, and the
 one-line description of each skill this repository owns. Descriptions of skills from other
 sources are not counted. `node scripts/session-cost.mjs` measures it for
 each profile, and a test fails when a profile goes over its budget. Plan 001 cut the core
-profile from 5,058 to about 4,550 tokens, about 10 % less. The web profile costs about 4,660.
+profile from 5,058 to about 4,550 tokens, about 10 % less. The web profile costs about 4,856.
+The budget rose for the runner rule and the rule on read and write commands, because one gate
+run costs more tokens than both rules.
 
 The first estimate of the savings is a guess, written down in
 [plan 003](plans/003-measure-skill-set-savings.md). Fresh sessions, short pass-or-fail checks,

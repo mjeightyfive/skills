@@ -34,6 +34,16 @@ differently:
 Treat all three as guardrails, not sandboxes. The reason the rule is also written into
 `AGENTS.md` is that the guardrail catches the obvious spelling and the prose catches the intent.
 
+## Where does command output go?
+
+The full output goes to a log, and a passing check prints one line.
+
+- Cursor saves every terminal as a file under `~/.cursor/projects/<project>/terminals/<id>.txt`, with the command, its status and its exit code.
+- Claude Code puts the output of a command it waits for into the conversation, and shortens it past a size limit. It saves a background task's output to a file.
+- Codex keeps its session logs under `~/.codex`.
+- No tool shortens a passing run to one pass or fail line, and no tool can read a terminal outside it.
+- The runner `.agents/skills/drive/scripts/run-log.mjs` prints one line and stores the rest in `$RUN_LOG_DIR`, or in `$TMPDIR/<repo>-runs` when that variable is unset. A failed run prints the last 20 lines, and `--lines <n>` prints more or fewer. It refuses git and gh, apart from `gh run view <number> --log-failed`, because a tool's deny rules cannot see a command it wraps. Agents run read-only git and gh directly. The refusal does not replace the deny rules, because `env git` and `sh -c` still get past it.
+
 ## How AGENTS.md is kept in sync
 
 Bare `init` installs the `core` profile and lists the available profiles. Use

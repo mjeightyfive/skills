@@ -1,0 +1,726 @@
+import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { basename, delimiter, dirname, join } from 'node:path';
+import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '../skills/drive/scripts/run-log.mjs');
+const REFUSAL = 'Refused: the runner does not run git or gh, apart from gh run view <number> --log-failed. Run a read-only git or gh command directly. Print a command that writes to a remote or a service, with one line on what it does, and run it only on the author\'s yes.';
+
+function freshDir() {
+  return mkdtempSync(join(tmpdir(), 'run-log-test-'));
+}
+
+function stubBin(dir) {
+  const bin = join(dir, 'stub-bin');
+  if (!existsSync(join(bin, 'git'))) {
+    mkdirSync(bin, { recursive: true });
+    const script = '#!/bin/sh\nexit 1\n';
+    for (const name of ['git', 'gh']) {
+      const file = join(bin, name);
+      writeFileSync(file, script);
+      chmodSync(file, 0o755);
+    }
+  }
+  return bin;
+}
+
+function run(dir, args, extraEnv = {}, cwd) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], {
+    cwd: cwd ?? dir,
+    env: cleanEnv(dir, extraEnv),
+    encoding: 'utf8',
+  });
+}
+
+function cleanEnv(dir, extra = {}) {
+  const env = {
+    ...process.env,
+    RUN_LOG_DIR: dir,
+    GIT_CEILING_DIRECTORIES: dirname(dir),
+    PATH: `${stubBin(dir)}${delimiter}${process.env.PATH ?? ''}`,
+    ...extra,
+  };
+  delete env.NODE_TEST_CONTEXT;
+  delete env.NODE_TEST_WORKER_ID;
+  return env;
+}
+
+function runLive(dir, args) {
+  return spawn(process.execPath, [SCRIPT, ...args], {
+    cwd: dir,
+    env: cleanEnv(dir),
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+// Records each call as "<name> <args>" and exits 0. Never the real git or gh.
+function writeRecorder(dir, name, calls) {
+  const bin = join(dir, 'bin');
+  mkdirSync(bin, { recursive: true });
+  const file = join(bin, name);
+  const callsLiteral = JSON.stringify(calls);
+  const nameLiteral = JSON.stringify(name);
+  writeFileSync(file, `#!/bin/sh
+printf '%s' ${nameLiteral} >> ${callsLiteral}
+for arg in "$@"; do
+  printf ' %s' "$arg" >> ${callsLiteral}
+done
+printf '\\n' >> ${callsLiteral}
+exit 0
+`);
+  chmodSync(file, 0o755);
+  return file;
+}
+
+function outputLines(stdout) {
+  const parts = stdout.split('\n');
+  if (parts.at(-1) === '') parts.pop();
+  return parts;
+}
+
+// Numbers from 0 up to, but not including, 1. Same seed, same sequence.
+function seededUnit(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6D2B79F5) | 0;
+    let mixed = Math.imul(state ^ (state >>> 15), 1 | state);
+    mixed = (mixed + Math.imul(mixed ^ (mixed >>> 7), 61 | mixed)) ^ mixed;
+    return ((mixed ^ (mixed >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test('a passing command prints exactly one line and the log holds the full output', () => {
+  const dir = freshDir();
+  try {
+    const result = run(dir, ['--name', 'ok', '--', process.execPath, '-e', "console.log('alpha'); console.log('beta')"]);
+    assert.equal(result.status, 0, result.stderr);
+    const lines = outputLines(result.stdout);
+    assert.equal(lines.length, 1);
+    const match = lines[0].match(/^PASS ok \S+ (.+)$/);
+    assert.ok(match, lines[0]);
+    const log = readFileSync(match[1], 'utf8');
+    assert.match(log, /alpha\nbeta\n/);
+    const last = log.trimEnd().split('\n').at(-1);
+    assert.match(last, /^exit: 0 duration: \d+ms end: \d{4}-\d{2}-\d{2}T/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('output with no trailing newline still ends on its own exit marker', () => {
+  const dir = freshDir();
+  try {
+    const result = run(dir, ['--name', 'nl', '--', process.execPath, '-e', "process.stdout.write('hello')"]);
+    assert.equal(result.status, 0, result.stderr);
+    const match = outputLines(result.stdout)[0].match(/^PASS nl \S+ (.+)$/);
+    assert.ok(match, result.stdout);
+    const log = readFileSync(match[1], 'utf8');
+    assert.match(log, /hello\n/);
+    const last = log.trimEnd().split('\n').at(-1);
+    assert.match(last, /^exit: 0 duration: \d+ms end: /);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a failing command passes its exit code through and prints the failure line', () => {
+  const dir = freshDir();
+  try {
+    const result = run(dir, [
+      '--name', 'bad', '--', process.execPath, '-e',
+      "console.log('before'); console.error('Error: boom'); process.exit(3)",
+    ]);
+    assert.equal(result.status, 3, result.stderr);
+    const lines = outputLines(result.stdout);
+    assert.match(lines[0], /^FAIL bad exit 3 /);
+    assert.deepEqual(lines.slice(1), ['before', 'Error: boom']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a failure never prints more lines than the cap', () => {
+  const rand = seededUnit(0x0c12);
+  const dir = freshDir();
+  try {
+    for (let n = 0; n < 20; n++) {
+      const count = Math.floor(rand() * 80);
+      const cap = Math.floor(rand() * 25);
+      const script = join(dir, `rand-${n}.mjs`);
+      const body = [];
+      for (let i = 0; i < count; i++) body.push(`console.log(${JSON.stringify(`row ${i}`)});`);
+      if (rand() < 0.5) body.push("console.log('');");
+      writeFileSync(script, `${body.join('\n')}\nprocess.exit(1);\n`);
+      const result = run(dir, ['--lines', String(cap), '--name', `rand${n}`, '--', process.execPath, script]);
+      assert.equal(result.status, 1, `case ${n}: ${result.stderr}`);
+      const lines = outputLines(result.stdout);
+      assert.ok(lines.length <= cap + 1, `case ${n} cap ${cap} printed ${lines.length}`);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('seven runs keep five logs and latest holds the newest output', () => {
+  const dir = freshDir();
+  try {
+    for (let i = 0; i < 7; i++) {
+      const result = run(dir, ['--name', 'keep', '--', process.execPath, '-e', `console.log('run-${i}')`]);
+      assert.equal(result.status, 0, result.stderr);
+    }
+    const logs = readdirSync(dir).filter((file) => /^keep-\d{8}-\d{6}-\d{3}\.log$/.test(file));
+    assert.equal(logs.length, 5);
+    const latest = readFileSync(join(dir, 'keep-latest.log'), 'utf8');
+    assert.match(latest, /run-6/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--tee writes the command output to stdout as well', () => {
+  const dir = freshDir();
+  try {
+    const result = run(dir, ['--tee', '--name', 'tee', '--', process.execPath, '-e', "console.log('tee-marker')"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.match(result.stdout, /^tee-marker\nPASS tee /);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+function numberedScript(dir, count, exitCode) {
+  const file = join(dir, `n${count}.mjs`);
+  const body = [];
+  for (let i = 1; i <= count; i++) body.push(`console.log(${JSON.stringify(String(i))});`);
+  writeFileSync(file, `${body.join('\n')}\nprocess.exit(${exitCode});\n`);
+  return file;
+}
+
+test('a failure prints the last 20 lines', () => {
+  const dir = freshDir();
+  try {
+    const file = numberedScript(dir, 50, 1);
+    const result = run(dir, ['--name', 'fifty', '--', process.execPath, file]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.equal(result.stderr, '');
+    const lines = outputLines(result.stdout);
+    assert.match(lines[0], /^FAIL fifty exit 1 /);
+    assert.deepEqual(lines.slice(1), Array.from({ length: 20 }, (_, i) => String(i + 31)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--lines sets how many lines a failure prints', () => {
+  const dir = freshDir();
+  try {
+    const file = numberedScript(dir, 10, 1);
+    const five = run(dir, ['--lines', '5', '--name', 'five', '--', process.execPath, file]);
+    assert.equal(five.status, 1, five.stderr);
+    assert.deepEqual(outputLines(five.stdout).slice(1), ['6', '7', '8', '9', '10']);
+
+    const zero = run(dir, ['--lines', '0', '--name', 'zero', '--', process.execPath, file]);
+    assert.equal(zero.status, 1, zero.stderr);
+    const zeroLines = outputLines(zero.stdout);
+    assert.equal(zeroLines.length, 1);
+    assert.match(zeroLines[0], /^FAIL zero exit 1 /);
+
+    const bad = run(dir, ['--lines', 'x', '--', process.execPath, file]);
+    assert.equal(bad.status, 1);
+    assert.match(bad.stderr, /^--lines needs a whole number\n$/);
+
+    const pass = run(dir, ['--lines', '5', '--name', 'still', '--', process.execPath, '-e', "console.log('ok')"]);
+    assert.equal(pass.status, 0, pass.stderr);
+    assert.equal(outputLines(pass.stdout).length, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--lines and --keep accept only digits', () => {
+  const dir = freshDir();
+  try {
+    const failures = [];
+    for (const flag of ['--lines', '--keep']) {
+      for (const value of ['', '0x3', '1e2', ' 2 ', '-1']) {
+        const result = run(dir, [flag, value, '--', process.execPath, '-e', 'process.exit(0)']);
+        const message = `${flag} needs a whole number\n`;
+        if (result.status !== 1 || result.stderr !== message) {
+          failures.push(`${flag} ${JSON.stringify(value)} status ${result.status} stderr ${JSON.stringify(result.stderr)}`);
+        }
+      }
+    }
+    assert.deepEqual(failures, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the tail drops blank lines, splits on carriage returns, and cuts long lines', () => {
+  const dir = freshDir();
+  const file = join(dir, 'shape.mjs');
+  const long = 'x'.repeat(1000);
+  writeFileSync(file, [
+    "process.stdout.write('one\\r\\r\\ntwo\\r\\nthree\\n');",
+    "process.stdout.write('busy 1\\rbusy 2\\rbusy 3\\n');",
+    "process.stdout.write('\\u001b[2K\\u001b[1G\\u001b[31mred\\u001b[0m\\n');",
+    `process.stdout.write(${JSON.stringify(`${long}\n`)});`,
+    "process.stdout.write('\\n\\n');",
+    'process.exit(1);',
+    '',
+  ].join('\n'));
+  try {
+    const result = run(dir, ['--name', 'shape', '--', process.execPath, file]);
+    assert.equal(result.status, 1, result.stderr);
+    const lines = outputLines(result.stdout);
+    assert.deepEqual(lines.slice(1), ['one', 'two', 'three', 'busy 3', 'red', long.slice(0, 300)]);
+    const logPath = lines[0].match(/(\S+)$/)[1];
+    const log = readFileSync(logPath, 'utf8');
+    assert.ok(log.includes('busy 1\rbusy 2\rbusy 3'));
+    assert.ok(log.includes('\u001b[31mred'));
+    assert.ok(log.includes(long));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a progress line that ends in a carriage return shows its final state', () => {
+  const dir = freshDir();
+  const file = join(dir, 'cr.mjs');
+  writeFileSync(file, "process.stdout.write('before\\nbusy 1\\rbusy 2\\r');\nprocess.exit(1);\n");
+  try {
+    const result = run(dir, ['--name', 'cr', '--', process.execPath, file]);
+    assert.equal(result.status, 1, result.stderr);
+    assert.deepEqual(outputLines(result.stdout).slice(1), ['before', 'busy 2']);
+    const logPath = outputLines(result.stdout)[0].match(/(\S+)$/)[1];
+    assert.ok(readFileSync(logPath, 'utf8').includes('busy 1\rbusy 2\r'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the default name is the program plus its first real argument', () => {
+  const dir = freshDir();
+  try {
+    const bin = join(dir, 'pnpm');
+    writeFileSync(bin, '#!/bin/sh\necho pnpm-ok\n');
+    chmodSync(bin, 0o755);
+    const named = run(dir, ['--', bin, 'test']);
+    assert.equal(named.status, 0, named.stderr);
+    assert.match(outputLines(named.stdout)[0], /^PASS pnpm-test \S+ \S*pnpm-test-\d{8}-\d{6}-\d{3}\.log$/);
+
+    const script = join(dir, 'case.mjs');
+    writeFileSync(script, "console.log('named')\n");
+    const nested = run(dir, ['--', process.execPath, script]);
+    assert.equal(nested.status, 0, nested.stderr);
+    const line = outputLines(nested.stdout)[0];
+    const name = line.split(' ')[1];
+    assert.ok(name.length <= 60, name);
+    assert.match(name, /^node/);
+    assert.ok(!name.includes('/'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('prune keeps the current log and leaves a longer name alone', () => {
+  const dir = freshDir();
+  try {
+    writeFileSync(join(dir, 'keep-20991231-235959-999.log'), 'future\n');
+    writeFileSync(
+      join(dir, 'keep-fast-20991231-235959-999.log'),
+      'fast\nexit: 0 duration: 1ms end: 2099-12-31T23:59:59.999Z\n',
+    );
+    writeFileSync(
+      join(dir, 'xkeep-20991231-235959-999.log'),
+      'other\nexit: 0 duration: 1ms end: 2099-12-31T23:59:59.999Z\n',
+    );
+    const result = run(dir, ['--keep', '0', '--name', 'keep', '--', process.execPath, '-e', "console.log('current')"]);
+    assert.equal(result.status, 0, result.stderr);
+    const logPath = outputLines(result.stdout)[0].match(/^PASS keep \S+ (.+)$/)[1];
+    assert.equal(existsSync(logPath), true);
+    assert.match(readFileSync(logPath, 'utf8'), /current/);
+    assert.equal(
+      existsSync(join(dir, 'keep-fast-20991231-235959-999.log')),
+      true,
+      'a finished log with a longer name was deleted',
+    );
+    assert.equal(existsSync(join(dir, 'keep-20991231-235959-999.log')), true);
+    assert.equal(existsSync(join(dir, 'xkeep-20991231-235959-999.log')), true, 'a finished log of another name was deleted');
+    const logs = readdirSync(dir).filter((file) => /^keep-\d{8}-\d{6}-\d{3}\.log$/.test(file));
+    assert.equal(logs.length, 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+async function waitForPid(file) {
+  for (let i = 0; i < 50; i++) {
+    if (existsSync(file)) {
+      const pid = Number(readFileSync(file, 'utf8'));
+      if (pid > 0) return pid;
+    }
+    await delay(50);
+  }
+  throw new Error('grandchild pid was not written');
+}
+
+function exitCode(child, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('runner did not exit')), ms);
+    child.on('exit', (code, signal) => {
+      clearTimeout(timer);
+      resolve(signal ? `signal ${signal}` : code);
+    });
+  });
+}
+
+test('a command does not need a double dash', () => {
+  const dir = freshDir();
+  try {
+    const result = run(dir, ['--name', 'plain', process.execPath, '-e', "console.log('no-dash')"]);
+    assert.equal(result.status, 0, result.stderr);
+    const logPath = outputLines(result.stdout)[0].match(/^PASS plain \S+ (.+)$/)[1];
+    assert.match(readFileSync(logPath, 'utf8'), /no-dash/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('logs are private, and a blocked folder falls back then warns', () => {
+  const dir = freshDir();
+  const blocker = join(dir, 'not-a-directory');
+  writeFileSync(blocker, 'x');
+  const bad = join(blocker, 'logs');
+  const name = `fall${process.pid}`;
+  try {
+    chmodSync(dir, 0o755);
+    const mode = run(dir, ['--name', 'mode', '--', process.execPath, '-e', "console.log('mode-ok')"]);
+    assert.equal(mode.status, 0, mode.stderr);
+    assert.equal(statSync(dir).mode & 0o777, 0o755);
+    const modeLog = outputLines(mode.stdout)[0].match(/^PASS mode \S+ (.+)$/)[1];
+    assert.equal(statSync(modeLog).mode & 0o777, 0o600);
+
+    const fell = run(dir, ['--name', name, '--', process.execPath, '-e', "console.log('fell')"], { RUN_LOG_DIR: bad });
+    assert.equal(fell.status, 0, fell.stderr);
+    const fellLog = outputLines(fell.stdout)[0].match(/^PASS \S+ \S+ (.+)$/)[1];
+    assert.ok(fellLog.includes('-runs'), fell.stdout);
+    assert.match(readFileSync(fellLog, 'utf8'), /fell/);
+    const fellDir = dirname(fellLog);
+    assert.match(basename(fellDir), /^run-log-test-.+-runs$/, 'the fallback folder belongs to this test');
+    rmSync(fellDir, { recursive: true, force: true });
+
+    const bare = run(dir, ['--name', 'nolog', '--', process.execPath, '-e', "console.log('still'); process.exit(0)"], {
+      RUN_LOG_DIR: bad,
+      TMPDIR: blocker,
+    });
+    assert.equal(bare.status, 0, bare.stderr);
+    assert.match(`${bare.stdout}\n${bare.stderr}`, /could not write a log/);
+    assert.match(bare.stdout, /^PASS nolog /m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('SIGTERM stops the runner and the grandchild', async () => {
+  const dir = freshDir();
+  const pidfile = join(dir, 'grand.pid');
+  const child = runLive(dir, [
+    '--name', 'stop', '--', 'sh', '-c',
+    'sleep 30 & echo $! > "$1"; wait', 'sh', pidfile,
+  ]);
+  let stdout = '';
+  child.stdout.on('data', (buf) => { stdout += buf; });
+  let pid;
+  try {
+    pid = await waitForPid(pidfile);
+    child.kill('SIGTERM');
+    const code = await exitCode(child, 8000);
+    assert.equal(code, 143, stdout);
+    assert.throws(() => process.kill(pid, 0));
+  } finally {
+    if (pid) {
+      try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+    }
+    try { child.kill('SIGKILL'); } catch { /* already gone */ }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a command that cannot start exits 1 and prints FAIL', () => {
+  const dir = freshDir();
+  try {
+    const result = run(dir, ['--name', 'missing', '--', 'no-such-run-log-program']);
+    assert.equal(result.status, 1, result.stderr);
+    assert.match(outputLines(result.stdout)[0], /^FAIL missing exit 1 /);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('git and gh are refused apart from one read', () => {
+  const dir = freshDir();
+  const calls = join(dir, 'calls');
+  const gitPath = writeRecorder(dir, 'git', calls);
+  writeRecorder(dir, 'gh', calls);
+  const env = {
+    PATH: `${join(dir, 'bin')}${delimiter}${process.env.PATH ?? ''}`,
+    GIT_CEILING_DIRECTORIES: dirname(dir),
+  };
+  const refused = [
+    ['git', 'status'],
+    ['git', 'log'],
+    [gitPath, 'push'],
+    ['GIT', 'status'],
+    ['gh', 'pr', 'create'],
+    ['gh', 'run', 'view', '12', '--log-failed', '--web'],
+    ['gh', 'run', 'view', 'abc', '--log-failed'],
+  ];
+  try {
+    for (const args of refused) {
+      writeFileSync(calls, '');
+      const result = run(dir, ['--', ...args], env, dir);
+      const recorded = readFileSync(calls, 'utf8');
+      assert.equal(result.status, 2, `${args.join(' ')}\nstdout:${result.stdout}\nstderr:${result.stderr}\ncalls:${recorded}`);
+      assert.deepEqual(outputLines(result.stdout), [REFUSAL]);
+      assert.equal(readdirSync(dir).some((file) => file.endsWith('.log')), false, args.join(' '));
+      assert.equal(recorded, '', args.join(' '));
+    }
+    writeFileSync(calls, '');
+    const allowed = run(dir, ['--', 'gh', 'run', 'view', '123', '--log-failed'], env, dir);
+    assert.equal(allowed.status, 0, allowed.stdout + allowed.stderr);
+    const ghCalls = readFileSync(calls, 'utf8').split('\n').filter((line) => line.startsWith('gh '));
+    assert.deepEqual(ghCalls, ['gh run view 123 --log-failed']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('gh run view <number> --log-failed runs', () => {
+  const dir = freshDir();
+  const bin = join(dir, 'bin');
+  const marker = join(dir, 'ran');
+  mkdirSync(bin);
+  writeFileSync(join(bin, 'gh'), `#!/bin/sh\necho ran > ${JSON.stringify(marker)}\necho log-failed-ok\n`);
+  chmodSync(join(bin, 'gh'), 0o755);
+  writeFileSync(join(bin, 'git'), '#!/bin/sh\nexit 1\n');
+  chmodSync(join(bin, 'git'), 0o755);
+  try {
+    const result = run(dir, ['--', 'gh', 'run', 'view', '123', '--log-failed'], {
+      PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`,
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.match(outputLines(result.stdout)[0], /^PASS gh-run-view /);
+    assert.equal(readFileSync(marker, 'utf8').trim(), 'ran');
+    const logPath = outputLines(result.stdout)[0].match(/^PASS \S+ \S+ (.+)$/)[1];
+    assert.match(readFileSync(logPath, 'utf8'), /log-failed-ok/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an unfinished log with a marker-like line in the middle survives pruning', () => {
+  const dir = freshDir();
+  const middle = join(dir, 'keep-20000101-000000-000.log');
+  const finished = join(dir, 'keep-20000101-000000-001.log');
+  const middleBody = `${'x'.repeat(40)}\nexit: 0 duration: 1ms end: 2000-01-01T00:00:00.000Z\nstill running\n`;
+  try {
+    writeFileSync(middle, middleBody);
+    writeFileSync(finished, 'exit: 0 duration: 2ms end: 2000-01-01T00:00:02.000Z\n');
+    const result = run(dir, ['--keep', '1', '--name', 'keep', '--', process.execPath, '-e', "console.log('current')"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(existsSync(middle), true);
+    assert.equal(readFileSync(middle, 'utf8'), middleBody);
+    assert.equal(existsSync(finished), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('latest falls back to a copy when a link cannot be made', () => {
+  const dir = freshDir();
+  const hook = join(dir, 'hook.mjs');
+  writeFileSync(hook, [
+    "import { registerHooks } from 'node:module';",
+    'registerHooks({',
+    '  load(url, context, nextLoad) {',
+    '    const result = nextLoad(url, context);',
+    "    if (String(url).includes('run-log.mjs')) {",
+    '      const source = String(result.source);',
+    "      if (!source.includes('symlinkSync(file, latest)')) throw new Error('link call site missing');",
+    '      result.source = source.replace(',
+    "        'symlinkSync(file, latest)',",
+    "        '(function () { throw new Error(\"link failed\"); })()',",
+    '      );',
+    '    }',
+    '    return result;',
+    '  },',
+    '});',
+    '',
+  ].join('\n'));
+  const runCopy = (text) => spawnSync(
+    process.execPath,
+    ['--import', hook, SCRIPT, '--name', 'copy', '--', process.execPath, '-e', `console.log(${JSON.stringify(text)})`],
+    { cwd: dir, env: cleanEnv(dir), encoding: 'utf8' },
+  );
+  try {
+    const first = runCopy('first-copy');
+    assert.equal(first.status, 0, first.stdout + first.stderr);
+    const second = runCopy('second-copy');
+    assert.equal(second.status, 0, second.stdout + second.stderr);
+    const latest = join(dir, 'copy-latest.log');
+    assert.equal(lstatSync(latest).isSymbolicLink(), false);
+    const body = readFileSync(latest, 'utf8');
+    assert.match(body, /second-copy/);
+    assert.equal(body.includes('first-copy'), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the default name uses two arguments and long names are hashed', () => {
+  const dir = freshDir();
+  try {
+    const bin = join(dir, 'npm');
+    writeFileSync(bin, '#!/bin/sh\necho ok\n');
+    chmodSync(bin, 0o755);
+    const two = run(dir, ['--', bin, '--silent', 'run', 'lint', 'extra']);
+    assert.equal(two.status, 0, two.stderr);
+    assert.match(outputLines(two.stdout)[0], /^PASS npm-run-lint /);
+
+    const longA = run(dir, ['--', bin, 'a'.repeat(80)]);
+    const longB = run(dir, ['--', bin, `${'a'.repeat(70)}${'b'.repeat(10)}`]);
+    assert.equal(longA.status, 0, longA.stderr);
+    assert.equal(longB.status, 0, longB.stderr);
+    const nameA = outputLines(longA.stdout)[0].split(' ')[1];
+    const nameB = outputLines(longB.stdout)[0].split(' ')[1];
+    assert.ok(nameA.length <= 60, nameA);
+    assert.ok(nameB.length <= 60, nameB);
+    assert.notEqual(nameA, nameB);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('prune leaves an unfinished log and still passes when a log cannot be removed', () => {
+  const dir = freshDir();
+  const locked = join(dir, 'keep-20000101-000000-003.log');
+  try {
+    writeFileSync(join(dir, 'keep-20000101-000000-000.log'), 'exit: 0 duration: 1ms end: 2000-01-01T00:00:00.000Z\n');
+    writeFileSync(join(dir, 'keep-20000101-000000-001.log'), 'command: sleep\nstart: 2000-01-01T00:00:00.000Z\n');
+    symlinkSync(join(dir, 'missing-target'), join(dir, 'keep-20000101-000000-002.log'));
+    writeFileSync(locked, 'exit: 1 duration: 1ms end: 2000-01-01T00:00:01.000Z\n');
+    const flag = spawnSync('chflags', ['uchg', locked], { encoding: 'utf8' });
+    assert.equal(flag.status, 0, flag.stderr);
+    const result = run(dir, ['--keep', '1', '--name', 'keep', '--', process.execPath, '-e', "console.log('current')"]);
+    assert.equal(result.status, 0, result.stderr);
+    const lines = outputLines(result.stdout);
+    assert.match(lines[0], /^PASS keep /);
+    const logPath = lines[0].match(/^PASS keep \S+ (.+)$/)[1];
+    assert.equal(existsSync(logPath), true);
+    assert.equal(existsSync(join(dir, 'keep-20000101-000000-000.log')), false);
+    assert.equal(existsSync(join(dir, 'keep-20000101-000000-001.log')), true);
+    assert.equal(lstatSync(join(dir, 'keep-20000101-000000-002.log')).isSymbolicLink(), true);
+    assert.equal(existsSync(locked), true);
+  } finally {
+    spawnSync('chflags', ['nouchg', locked]);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a log folder the runner did not create keeps its mode', () => {
+  const dir = freshDir();
+  try {
+    chmodSync(dir, 0o755);
+    const result = run(dir, ['--name', 'mode', '--', process.execPath, '-e', "console.log('mode-ok')"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(statSync(dir).mode & 0o777, 0o755);
+    const created = join(dir, 'created-logs');
+    const made = run(dir, ['--name', 'made', '--', process.execPath, '-e', "console.log('made')"], { RUN_LOG_DIR: created });
+    assert.equal(made.status, 0, made.stderr);
+    assert.equal(statSync(created).mode & 0o777, 0o700);
+    const madeLog = outputLines(made.stdout)[0].match(/^PASS made \S+ (.+)$/)[1];
+    assert.equal(statSync(madeLog).mode & 0o777, 0o600);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('SIGKILL follows a child that ignores SIGTERM', async () => {
+  const dir = freshDir();
+  const pidfile = join(dir, 'child.pid');
+  const ignore = join(dir, 'ignore-term.mjs');
+  writeFileSync(ignore, [
+    "import { writeFileSync } from 'node:fs';",
+    "process.on('SIGTERM', () => {});",
+    'writeFileSync(process.argv[2], String(process.pid));',
+    'setInterval(() => {}, 1000);',
+    '',
+  ].join('\n'));
+  const child = runLive(dir, ['--name', 'kill', '--', process.execPath, ignore, pidfile]);
+  let stdout = '';
+  child.stdout.on('data', (buf) => { stdout += buf; });
+  let pid;
+  try {
+    pid = await waitForPid(pidfile);
+    const started = Date.now();
+    child.kill('SIGTERM');
+    const code = await exitCode(child, 12000);
+    const elapsed = Date.now() - started;
+    assert.equal(code, 143, stdout);
+    assert.ok(elapsed >= 4500, `stopped too soon (${elapsed}ms)`);
+    assert.ok(elapsed < 10000, `stopped too late (${elapsed}ms)`);
+    assert.throws(() => process.kill(pid, 0));
+  } finally {
+    if (pid) {
+      try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+    }
+    try { child.kill('SIGKILL'); } catch { /* already gone */ }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('SIGINT exits 130', async () => {
+  const dir = freshDir();
+  const pidfile = join(dir, 'child.pid');
+  const hang = join(dir, 'hang.mjs');
+  writeFileSync(hang, [
+    "import { writeFileSync } from 'node:fs';",
+    'writeFileSync(process.argv[2], String(process.pid));',
+    'setInterval(() => {}, 1000);',
+    '',
+  ].join('\n'));
+  const child = runLive(dir, ['--name', 'intr', '--', process.execPath, hang, pidfile]);
+  let stdout = '';
+  child.stdout.on('data', (buf) => { stdout += buf; });
+  let pid;
+  try {
+    pid = await waitForPid(pidfile);
+    child.kill('SIGINT');
+    const code = await exitCode(child, 4000);
+    assert.equal(code, 130, stdout);
+    assert.throws(() => process.kill(pid, 0));
+  } finally {
+    if (pid) {
+      try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
+    }
+    try { child.kill('SIGKILL'); } catch { /* already gone */ }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

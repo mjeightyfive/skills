@@ -35,7 +35,7 @@ File naming: `plans/NNN-short-slug.md`, numbered in recommended execution order.
 - **Effort**: S | M | L
 - **Estimate**: % of the executor tool's usage window, low / likely / high, with the plan it assumes (`4 / 7 / 12 on Max 5x`) and a rough agent run time (`40 min to 1 h 20 min`), from the usage log (`usage-calibration.jsonl` in the data folder: `$SKILLS_DATA_DIR`, or `~/.ai`) rows for the executor's tier and plan, or "guess"
 - **Risk**: LOW | MED | HIGH
-- **Depends on**: plans/NNN-*.md (or "none")
+- **Depends on**: plans/NNN-*.md (reads <what>), or "none"
 - **Category**: bug | security | perf | tests | tech-debt | migration | dx | docs | direction
 - **Planned at**: commit `<short SHA>`, <YYYY-MM-DD>
 - **Issue**: <GitHub issue URL — only when published via `--issues`; omit otherwise>
@@ -150,7 +150,7 @@ Stop and report back (do not improvise) if:
 
 - The code at the locations in "Current state" doesn't match the excerpts
   (the codebase has drifted since this plan was written).
-- A step's verification still fails after three rounds of fixes.
+- A step's verification still fails after three rounds of fixes. The report says what in the plan may be wrong.
 - The fix appears to require touching an out-of-scope file.
 - You discover the assumption "<key assumption>" is false.
 
@@ -189,10 +189,10 @@ honor its STOP conditions, and update your row when done.
 
 ## Execution order & status
 
-| Plan | Title | Priority | Effort | Estimate, % of window | Depends on | Status |
-|------|-------|----------|--------|-----------------------|------------|--------|
-| 001  | ...   | P1       | S      | 2 / 4 / 7 (guess)     | —          | TODO   |
-| 002  | ...   | P1       | M      | 5 / 9 / 15 (guess)    | 001        | TODO   |
+| Plan | Title | Priority | Effort | Estimate, % of window | Depends on         | Status |
+|------|-------|----------|--------|-----------------------|--------------------|--------|
+| 001  | ...   | P1       | S      | 2 / 4 / 7 (guess)     | —                  | TODO   |
+| 002  | ...   | P1       | M      | 5 / 9 / 15 (guess)    | 001 (reads <what>) | TODO   |
 
 Status values: `TODO` | `IN PROGRESS — steps 1–N verified` | `BLOCKED — <reason>` | `DONE` | `REJECTED — <reason>`. The executor updates its own row as it goes. On resume, read that row and start at the first step it does not list as verified. `DONE` means every done criterion was run.
 

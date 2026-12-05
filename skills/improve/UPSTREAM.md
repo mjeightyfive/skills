@@ -23,3 +23,4 @@ Local changes:
 - Plans that remove a pattern add a check that stops it returning, and the DX audit flags prose rules a check could enforce.
 - The author field moves out of the frontmatter; the source line above carries it.
 - A failing step stops after three rounds of fixes, as the Verifying policy says, and `plans/` is the committed record rather than a locally excluded folder.
+- Dependencies name the output they read, and a step that fails three rounds reports what in the plan may be wrong.

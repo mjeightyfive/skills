@@ -124,6 +124,8 @@ consistent, and a session that stops there leaves nothing half-done.
   conversation: objective, files or area, what is known or ruled out, done
   condition, check, dependencies, estimate, the tier and effort to run it
   at, and when to stop and report.
+- When a stage is accepted or a cause is confirmed, add the rule it implies
+  to the briefs of every stage not yet started.
 - The plan file and the handoff name no tool, vendor or model. Record the
   tier and the effort, so any tool can pick the work up.
 - The plan file is the record of progress. Give each stage a status: not
@@ -135,7 +137,9 @@ DECIDE THE SHAPE
 Do this yourself, state the result in one line, and do not ask. List the
 chunks, then test each one:
 1. Independent: it needs no other chunk's result and shares no files with
-   one.
+   one. A chunk depends on another only when it reads that chunk's output.
+   Name the output, or treat the chunks as independent. Steps written one
+   after another are not dependent for that reason alone.
 2. Cheap to hand over: the brief fits in a short paragraph plus file paths.
 3. Big enough: likely more than 10 tool calls, or reading where you only
    need the conclusion.
@@ -153,6 +157,8 @@ conclusion.
   another, reading usage between them. Run them in parallel, at most 3 at
   once, only when their combined high estimate is under half the usable
   budget.
+- Parallel writers that share a gate run in separate clones, or the smaller
+  one runs first.
 
 ROUTE EACH CHUNK
 - Search and reading: smallest tier, low effort.
@@ -167,7 +173,18 @@ ROUTE EACH CHUNK
 - One writer per set of files. Workers do not delegate further.
 - Raise a chunk's tier or effort only after a failure shows it was too hard.
   Do not retry without new evidence or a changed approach.
-- Use scripts for mechanical work instead of model calls.
+- A chunk that fails its check or its fresh review goes back alone, never
+  with the chunks that passed.
+- It carries four things: the verdict, the reason, the evidence, and the
+  scope, meaning the files the fix may touch.
+- The evidence is the failure lines the check printed, not a summary.
+- Chunks that passed are not redone.
+- A chunk still failing after the third round goes back to the plan or
+  brief that produced it, not to a fourth attempt.
+- A step whose answer is fixed, such as merging, ranking, deduplicating,
+  counting or comparing before and after, is a script from the first time,
+  never a model call. If two correct runs must give the same output, it is
+  a script.
 
 BUDGET
 One table in chat, one row per chunk, including coordination, validation
