@@ -22,13 +22,20 @@ written to these rules.
   checks off. Prefer settings that make a prompt fail over settings that
   answer it. Answer one automatically only when DECISIONS makes that
   answer yours.
-- Nothing depends on this session. Start the run so it survives the
-  session, the terminal or window, and the app closing. Keep the device
-  awake and powered for the run's length, or run it on one that is. Call
-  every program by its full path and set the environment explicitly:
-  shortcuts and settings from an interactive shell or user profile may not
-  exist for a background process. When I ask for work by a given time,
-  launch as soon as the rehearsal passes.
+- Nothing depends on this session. Start the run as a detached process:
+  one that keeps running when the session, the terminal or window, or the
+  app closes. Keep the device awake with a command that wraps the run and
+  ends with it, such as caffeinate -i on macOS or systemd-inhibit on
+  Linux. Start that command inside the launcher. Otherwise, run the work
+  on a device that stays awake and plugged in. Never add a service, login
+  item or scheduled job to the operating system yourself, such as a
+  launchd, cron, systemd or Task Scheduler entry. Never change a power or
+  system setting either. Such a change acts outside this workspace and
+  stays after the run, so it is my choice: park it as DECISIONS says, with
+  the command for me to run. Call every program by its full path and set
+  the environment explicitly: shortcuts and settings from an interactive
+  shell or user profile may not exist for a background process. When I ask
+  for work by a given time, launch as soon as the rehearsal passes.
 - Everything has a deadline: a time limit on the whole run, a timeout on
   each network call, capped retries, polling loops that end. A run that
   hits the window or the cap exits and records where it stopped. It never
