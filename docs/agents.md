@@ -22,7 +22,10 @@ decide to run `git commit`. Only some tools can actually block the call, and the
 differently:
 
 - **Claude Code** — `permissions.deny` in `.claude/settings.json` is checked before the tool
-  runs. This is the real boundary, and the template ships it.
+  runs. This is the real boundary, and the template ships it. `git push` and `gh pr create`
+  sit under `permissions.ask` instead, so in the default permission mode Claude Code asks the
+  author before each one. A force push or a remote branch deletion written as `git push --force`,
+  `-f`, `--delete` or `origin --force` stays denied, and other spellings only ask.
 - **Cursor** — the denylist was deprecated in 1.3 and was never a boundary anyway (a pattern
   blocks one spelling and misses the alias, the subshell, the script). Use allowlist Run Mode
   instead: permit `git status`, `git diff`, `git log`, `git show`, `git blame` and the project's

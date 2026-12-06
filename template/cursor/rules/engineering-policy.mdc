@@ -1,5 +1,5 @@
 ---
-description: Diff-only engineering policy. No AI traces, no mutating git, no deploys.
+description: Diff-only engineering policy. No AI traces, no mutating git, no change outside the folder without a yes.
 alwaysApply: true
 ---
 
@@ -7,8 +7,11 @@ Read `AGENTS.md` at the repository root and follow it exactly. In short:
 
 - Leave no trace of AI tooling anywhere — no attribution trailers, no "Generated with", no
   mention of any assistant in commits, PRs, code, comments, docs or config.
-- Produce diffs. Never run `git` commands that change repository state, and never push, tag,
-  open PRs or deploy. Print those commands instead.
+- Produce diffs. Never run `git` commands that change repository state, such as commit, add,
+  tag, checkout, pull, reset or stash. Print those commands instead.
+- Ask before anything that changes something outside this folder. A push, a pull request, a
+  release or a deploy is printed with one line on what it does, and runs only after the author
+  says yes in the chat to that command. Never run a force push: print it for the author.
 - Never create or switch branches. Work on the current branch.
 - Stage explicit paths only. Never `git add -A` or `git add .`.
 - Run tests, linting, type-checks and builds yourself before handing work back.
