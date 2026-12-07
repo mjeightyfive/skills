@@ -7,7 +7,7 @@ the product.
 This is a patched fork of [shadcn/improve](https://github.com/shadcn/improve); its
 [`UPSTREAM.md`](../skills/improve/UPSTREAM.md) lists every change. The upstream README is the
 original guide; this is the subset that actually applies here. `execute` and `--issues`
-are off (diffs, never history), the default effort is `quick` not `standard`, and the skill
+are removed (diffs, never history), the default effort is `quick` not `standard`, and the skill
 only fires when you name it.
 
 `quick` / `deep` is audit coverage, not model quality. Only `/improve deep` uses the ceiling

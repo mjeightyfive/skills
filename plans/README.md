@@ -21,7 +21,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 012 | [Deny the other forms of never-run git commands](012-deny-other-forms-of-git-commands.md) | P1 | M | 2 / 4 / 7 (guess) | none | DONE |
 | 013 | [Scan staged files for secrets before a commit](013-scan-staged-files-for-secrets.md) | P3 | S | 1 / 2 / 4 (guess) | none | TODO |
 | 014 | [Trim `/drive` to what the built-in run skill lacks](014-trim-drive-to-what-run-lacks.md) | P3 | M | 3 / 5 / 9 (guess) | none | DONE |
-| 015 | [Cut dead and repeated text from `/scope` and `/improve`](015-cut-dead-and-repeated-text-in-scope-and-improve.md) | P3 | L | 4 / 8 / 14 (guess) | 007 | TODO |
+| 015 | [Cut dead and repeated text from `/scope` and `/improve`](015-cut-dead-and-repeated-text-in-scope-and-improve.md) | P3 | L | 4 / 8 / 14 (guess) | 007 | DONE |
 | 016 | [Load rarely needed upstream skills only when someone invokes them](016-load-rare-upstream-skills-on-demand.md) | P2 | M | 3 / 5 / 9 (guess) | none | DONE |
 | 017 | [Add new template permission rules to a project's existing settings file](017-add-new-template-rules-to-existing-settings.md) | P1 | M | 3 / 5 / 9 (guess) | 012, 016 | DONE |
 

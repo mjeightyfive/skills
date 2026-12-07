@@ -24,7 +24,8 @@ boundary (the window readings and the minutes it took). Agents append both throu
 `calibration add`, which refuses a bad row, so the keys cannot drift. The command computes the
 actual from the readings; agents never write it. `calibration advise` compares past estimates
 with actuals for the same tool, model and plan, and prints the ratio to scale the next
-estimate by, once three samples exist. The file lives in the data folder, not in a
+estimate by, once three samples exist. `calibration --help` documents every command and every
+key of a row, with a runnable example. The file lives in the data folder, not in a
 repository, so every project and every tool reads the same history, and prompts printed for
 other sessions carry the estimate row's id.
 

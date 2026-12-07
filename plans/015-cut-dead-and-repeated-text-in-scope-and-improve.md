@@ -109,11 +109,11 @@ In a scratch project, run `/scope` on a small task and `/improve` on a tiny dire
 
 ## Done criteria
 
-- [ ] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
-- [ ] `grep -rn "closing-the-loop" skills docs bin test` returns no matches
-- [ ] `node bin/calibration.mjs --help` lists every option the old `estimates.md` documented
-- [ ] `skills/improve/UPSTREAM.md` lists each `/improve` change
-- [ ] `plans/README.md` status row updated
+- [x] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
+- [x] `grep -rn "closing-the-loop" skills docs bin test` returns no matches
+- [x] `node bin/calibration.mjs --help` lists every option the old `estimates.md` documented. `bin/calibration.mjs` only re-exports the scope script and prints nothing, so this was checked with `node bin/cli.mjs calibration --help`, which runs the same help.
+- [x] `skills/improve/UPSTREAM.md` lists each `/improve` change
+- [x] `plans/README.md` status row updated
 
 ## STOP conditions
 

@@ -6,7 +6,9 @@ import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashBlock, renderPolicySection } from '../bin/agents-md.mjs';
-import { adviseTime, adviseUsage, checkLog, dataDir, report } from '../bin/calibration.mjs';
+import {
+  ESTIMATE_KEYS, RESULT_KEYS, SAVINGS_KEYS, adviseTime, adviseUsage, checkLog, dataDir, report,
+} from '../bin/calibration.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CLI = resolve(HERE, '../bin/cli.mjs');
@@ -501,11 +503,52 @@ test('savings report handles empty, historical and invalid logs without writing'
   assert.match(missing.stderr, /does not exist/);
 });
 
+// The help prints each example as the paragraph after the one that introduces it.
+const helpExample = (intro) => cli(['--help']).stdout.split(intro)[1]?.split('\n\n')[1];
+
+// A section runs from its capitalised heading to the next one. Its prose is its text with the
+// quoted strings removed, so a key counts as documented only where a sentence explains it,
+// not where an example row happens to carry it.
+function helpSection(help, title) {
+  const lines = help.split('\n');
+  const start = lines.findIndex((line) => line.startsWith(title));
+  const end = lines.findIndex((line, i) => i > start && /^[A-Z]{2,}[A-Z ]*(,|$)/.test(line));
+  return start === -1 ? '' : lines.slice(start, end === -1 ? undefined : end).join('\n');
+}
+const explains = (section, key) => new RegExp(`\\b${key}\\b`).test(section.replace(/"[^"\n]*"/g, ''));
+// A savings key heads its own row of the WHOLE TASKS table, alone or in a list such as
+// "study, pair, arm", because common words like outcome also appear in its sentences.
+const headsRow = (section, key) => new RegExp(`^ +(?:\\w+, )*${key}\\b`, 'm').test(section);
+const FILLED_KEYS = ['kind', 'id', 'date'];
+
+test('--help explains every key of a row in that row\'s section, and shows it in the example', () => {
+  const help = cli(['--help']).stdout;
+  const sections = {
+    estimate: helpSection(help, 'ESTIMATE ROW'),
+    result: helpSection(help, 'RESULT ROW'),
+    savings: helpSection(help, 'WHOLE TASKS'),
+    filled: helpSection(help, 'COMMANDS'),
+  };
+  const given = (keys) => keys.filter((key) => !FILLED_KEYS.includes(key));
+  const gaps = [
+    ...given(ESTIMATE_KEYS).flatMap((key) => [
+      ...(explains(sections.estimate, key) ? [] : [`estimate: ${key} not explained`]),
+      ...(sections.estimate.includes(`"${key}":`) ? [] : [`estimate: ${key} not in the example`]),
+    ]),
+    ...given(RESULT_KEYS).flatMap((key) => [
+      ...(explains(sections.result, key) ? [] : [`result: ${key} not explained`]),
+      ...(sections.result.includes(`"${key}":`) ? [] : [`result: ${key} not in the example`]),
+    ]),
+    ...(explains(sections.result, 'savings') ? [] : ['result: savings not explained']),
+    ...SAVINGS_KEYS.filter((key) => !headsRow(sections.savings, key)).map((key) => `savings: ${key} has no row`),
+    ...FILLED_KEYS.filter((key) => !explains(sections.filled, key)).map((key) => `add: ${key} not explained`),
+  ];
+  assert.deepEqual(gaps, []);
+});
+
 test('savings example runs the documented commands against a temporary log', (t) => {
-  const doc = readFileSync(resolve(HERE, '../skills/scope/references/estimates.md'), 'utf8');
-  const exampleHeading = '### How do I try a whole-task entry?';
-  const example = doc.split(exampleHeading)[1]?.split('```sh\n')[1]?.split('\n```')[0];
-  assert.ok(example, 'missing savings example in estimates.md');
+  const example = helpExample('Try a whole-task entry');
+  assert.ok(example, 'missing savings example in calibration --help');
   const dir = dirname(tempLog(t));
   const run = spawnSync('sh', { input: example, cwd: resolve(HERE, '..'), encoding: 'utf8',
     env: { ...process.env, TMPDIR: dir, SKILLS_DATA_DIR: dir } });
@@ -516,10 +559,8 @@ test('savings example runs the documented commands against a temporary log', (t)
 });
 
 test('policy fingerprint example sorts by section ID before rendering hash lines', (t) => {
-  const doc = readFileSync(resolve(HERE, '../skills/scope/references/estimates.md'), 'utf8');
-  const heading = '### How do I identify the policy that ran?';
-  const example = doc.split(heading)[1]?.split('```sh\n')[1]?.split('\n```')[0];
-  assert.ok(example, 'missing policy fingerprint example in estimates.md');
+  const example = helpExample('Fingerprint the policy that ran');
+  assert.ok(example, 'missing policy fingerprint example in calibration --help');
   const file = tempLog(t);
   const writing = '## Writing\n\nUse plain words.';
   const style = '## Writing style\n\nUse active voice.';
