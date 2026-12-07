@@ -30,6 +30,14 @@ node bin/cli.mjs audit
 It exits non-zero while anything is undecided. Add each to a profile or to `exclude` with a
 reason, commit, and push before going further.
 
+After a skill from another source joins a profile, refresh the description sizes the session
+cost measure reads. The session cost test fails with this command's name until you do:
+
+```bash
+cd ~/Dev/skills &&
+node bin/cli.mjs descriptions
+```
+
 Update every consumer repository. List them once in `skills-consumers` in the data folder
 (`$SKILLS_DATA_DIR`, or `~/.ai`), one `path:profile` per line, such as `/srv/code/shop:web`:
 

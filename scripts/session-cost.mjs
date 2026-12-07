@@ -1,35 +1,67 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parsePolicySections } from '../bin/agents-md.mjs';
-import { resolveProfile, routingBlock } from '../bin/cli.mjs';
+import { parsePolicySections, syncAgentsMd } from '../bin/agents-md.mjs';
+import { DESCRIPTIONS_FILE, resolveProfile, routingBlock, skillEntry } from '../bin/cli.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('../skills.json'));
-const policyText = parsePolicySections(read('../template/AGENTS.md'))
-  .map(({ inner }) => inner).join('\n');
-const tokens = (text) => Math.round(text.length / 4);
 
-function skillMetadata(skill) {
-  const frontMatter = read(`../skills/${skill}/SKILL.md`).split(/^---\s*$/m)[1];
-  return [...frontMatter.matchAll(/^(?:name|description):[ \t]*(.*(?:\n[ \t]+.*)*)/gm)]
-    .map(([, value]) => value.trim().replace(/^(["'])(.*)\1$/s, '$2'))
-    .join('\n');
+// Measured on 2026-12-07: Claude Code's context report put 26,345 characters of instruction files at 8,719 tokens.
+const CHARS_PER_TOKEN = 3;
+// Claude Code cuts each entry of its skill list at this many characters.
+const ENTRY_CAP = 1536;
+const tokens = (chars) => Math.round(chars / CHARS_PER_TOKEN);
+
+const defaults = {
+  template: () => read('../template/AGENTS.md'),
+  snapshot: () => JSON.parse(read(`../${DESCRIPTIONS_FILE}`)).skills,
+  readSkill: (name) => read(`../skills/${name}/SKILL.md`),
+};
+
+/** The skill-list entry of one skill: its own SKILL.md for this repo's skills, the snapshot for the rest. */
+function entry(ref, { snapshot, readSkill }) {
+  const [source, name] = ref.split('/');
+  if (source === 'mine') return skillEntry(readSkill(name));
+  const found = snapshot[ref];
+  if (!found) {
+    throw new Error(`${ref} is not in ${DESCRIPTIONS_FILE}. Refresh the snapshot with \`skills-setup descriptions\`.`);
+  }
+  return found;
 }
 
-export function sessionCost(profile) {
+/**
+ * Tokens a profile adds to every request in Claude Code: the AGENTS.md a new project
+ * receives, its routing block, and the skill-list entry of each skill the model may invoke.
+ */
+export function sessionCost(profile, options = {}) {
+  const template = options.template ?? defaults.template();
+  const snapshot = options.snapshot ?? defaults.snapshot();
+  const readSkill = options.readSkill ?? defaults.readSkill;
+
   const refs = resolveProfile(profile);
-  const metadata = refs.filter((ref) => ref.startsWith('mine/'))
-    .map((ref) => skillMetadata(ref.split('/')[1])).join('\n');
-  const policy = tokens(policyText);
-  const routing = tokens(routingBlock(profile));
-  const descriptions = tokens(metadata);
-  return { policy, routing, descriptions, skills: refs.length, total: policy + routing + descriptions };
+  const routing = routingBlock(profile);
+  const { body } = syncAgentsMd(template, { sections: parsePolicySections(template), routing });
+  const listed = [...new Set([...refs, ...(manifest.global?.skills ?? [])])]
+    .map((ref) => entry(ref, { snapshot, readSkill }))
+    .filter(({ invocable }) => invocable);
+
+  const agentsMd = tokens(body.length - routing.length);
+  const routingTokens = tokens(routing.length);
+  const descriptions = tokens(listed.reduce((sum, { chars }) => sum + Math.min(chars, ENTRY_CAP), 0));
+  return {
+    agentsMd,
+    routing: routingTokens,
+    descriptions,
+    skills: refs.length,
+    listed: listed.length,
+    total: agentsMd + routingTokens + descriptions,
+  };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   for (const profile of Object.keys(manifest.profiles)) {
-    const { policy, routing, descriptions, skills, total } = sessionCost(profile);
-    console.log(`${profile}: ${total} tokens (${policy} policy, ${routing} routing, ${descriptions} descriptions; ${skills} skills)`);
+    const { agentsMd, routing, descriptions, skills, listed, total } = sessionCost(profile);
+    console.log(`${profile}: ${total} tokens (${agentsMd} AGENTS.md, ${routing} routing, ${descriptions} descriptions; ${skills} skills, ${listed} listed)`);
   }
 }

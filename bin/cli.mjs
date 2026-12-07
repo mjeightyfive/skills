@@ -272,6 +272,69 @@ async function description(repo, skill) {
   return (match?.[1] ?? '').replace(/\s+/g, ' ').trim().slice(0, 180);
 }
 
+// ---------------------------------------------------------------- descriptions
+
+/** One front-matter value: quotes removed, a folded or literal block joined into one line. */
+function frontMatterValue(front, key) {
+  const m = front.match(new RegExp(`^${key}:[ \\t]*(.*(?:\\n[ \\t]+.*)*)`, 'm'));
+  if (!m) return null;
+  const value = m[1].replace(/^[|>][+-]?[ \t]*\n/, '').replace(/\s*\n\s*/g, ' ').trim();
+  return value.replace(/^(["'])(.*)\1$/s, '$2');
+}
+
+/**
+ * What a skill adds to the skill list Claude Code loads on every request: its name,
+ * description and when_to_use, in characters. A skill with `disable-model-invocation: true`
+ * is left out of that list, so it adds nothing.
+ */
+export function skillEntry(skillMd) {
+  const front = skillMd.split(/^---\s*$/m)[1] ?? '';
+  const invocable = !/^disable-model-invocation:[ \t]*true[ \t]*$/m.test(front);
+  const chars = ['name', 'description', 'when_to_use']
+    .map((key) => frontMatterValue(front, key))
+    .filter((value) => value !== null)
+    .join('\n').length;
+  return { chars, invocable };
+}
+
+export const DESCRIPTIONS_FILE = 'data/skill-descriptions.json';
+
+/** Every skill from another source that a profile or the global list installs. */
+function upstreamRefs() {
+  const refs = new Set(MANIFEST.global?.skills ?? []);
+  for (const name of Object.keys(MANIFEST.profiles)) resolveProfile(name).forEach((r) => refs.add(r));
+  return [...refs].filter((ref) => !ref.startsWith('mine/')).sort();
+}
+
+/**
+ * Snapshot the description size of each upstream skill, read from the same public
+ * repositories `audit` reads, so the session cost measure can count skills not in this checkout.
+ */
+async function descriptions() {
+  const skills = {};
+  for (const ref of upstreamRefs()) {
+    const [source, skill] = ref.split('/');
+    const repo = MANIFEST.sources[source]?.repo;
+    if (!repo) die(`${ref}: no repo for source "${source}" in skills.json. Nothing was written.`);
+    const url = `https://raw.githubusercontent.com/${repo}/HEAD/skills/${skill}/SKILL.md`;
+    let res;
+    try {
+      res = await fetch(url);
+    } catch (err) {
+      die(`${ref}: could not reach ${url} (${err.cause?.code ?? err.message}). Nothing was written.`);
+    }
+    if (!res.ok) die(`${ref}: GitHub ${res.status} on ${url}. Nothing was written.`);
+    skills[ref] = skillEntry(await res.text());
+    console.log(`${c.green('✓')} ${ref} ${c.dim(`${skills[ref].chars} characters${skills[ref].invocable ? '' : ', user-invoked only'}`)}`);
+  }
+  const snapshot = {
+    comment: 'Description size of each upstream skill, for scripts/session-cost.mjs. Refresh with `skills-setup descriptions`.',
+    skills,
+  };
+  writeFileSync(join(ROOT, DESCRIPTIONS_FILE), `${JSON.stringify(snapshot, null, 2)}\n`);
+  console.log(`${c.green('✓')} ${DESCRIPTIONS_FILE}`);
+}
+
 /**
  * Drift, not versions. `skills update` already pulls new content; what it
  * cannot tell you is that an upstream grew a skill you have never ruled on.
@@ -363,6 +426,8 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           Fetch CursorBench and rewrite model names in this repo (source checkout only).
   ${c.cyan('audit')}
           Report upstream skills the manifest has never ruled on.
+  ${c.cyan('descriptions')}
+          Snapshot the description size of each upstream skill for the session cost measure.
   ${c.cyan('list')}    [--profile core]
           Show what a profile resolves to, and what is excluded and why.
   ${c.cyan('global')}
@@ -470,6 +535,9 @@ if (invokedDirectly) {
     }
     case 'audit':
       await audit();
+      break;
+    case 'descriptions':
+      await descriptions();
       break;
     case 'list':
       list(profile);

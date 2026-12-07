@@ -46,16 +46,28 @@ ones ran high or low. [Using scope and explore](docs/scope.md) has the details.
 
 ## What does the skill set cost, and what does it save?
 
-With the core profile it costs about 4,744 tokens at the start of every session, plus the
-descriptions of skills from other sources. Nobody has measured yet whether it saves more than that. A token is about four characters of text that a model reads.
+With the core profile it costs about 7,360 tokens on every request in Claude Code. Nobody has
+measured yet whether it saves more than that. A token is about three characters of text that a
+model reads. Claude Code reports how many tokens each part of a session's context takes, and on
+2026-12-07 it showed this ratio for the instruction files: `CLAUDE.md`, `AGENTS.md` and the
+memory index that load into every request.
 
-That fixed cost is the policy in `AGENTS.md`, the list of which skill owns what, and the
-one-line description of each skill this repository owns. Descriptions of skills from other
-sources are not counted. `node scripts/session-cost.mjs` measures it for
-each profile, and a test fails when a profile goes over its budget. Plan 001 cut the core
-profile from 5,058 to about 4,550 tokens, about 10 % less. The web profile costs about 4,856.
-The budget rose for the runner rule and the rule on read and write commands, because one gate
-run costs more tokens than both rules.
+That fixed cost has three parts. The first is the whole `AGENTS.md` a new project receives,
+about 6,110 tokens. The second is the list of which skill owns what, about 820 tokens. The
+third is the skill list: the name and description of each installed skill, including the
+user-level ones, about 430 tokens. A skill that sets `disable-model-invocation: true` adds
+nothing, because Claude Code leaves it out of that list. Five of the six skills this
+repository owns set it.
+
+`node scripts/session-cost.mjs` measures each profile, and a test fails when a profile goes
+over its budget. Skills from other sources are not in this repository, so their description
+sizes come from `data/skill-descriptions.json`. Run `skills-setup descriptions` to refresh it
+after adding a skill. The web profile costs about 8,470 tokens and the motion profile about
+10,360, mostly for descriptions of skills from other sources.
+
+Earlier figures in this section and in plan 001 used four characters per token and counted
+only the marked policy sections and this repository's own descriptions. They are about a
+third lower than the current measure, so compare figures only within one measure.
 
 The first estimate of the savings is a guess, written down in
 [plan 003](plans/003-measure-skill-set-savings.md). Fresh sessions, short pass-or-fail checks,
@@ -139,6 +151,7 @@ and name the model and effort for each tool.
 | `update [--profile <name>]` | Pull newer upstream content, match the profile's skills from manifest sources, and regenerate routing and policy blocks. Without `--profile`, keep the one `AGENTS.md` records |
 | `list --profile <name>` | Show what a profile resolves to, and what is excluded and why |
 | `audit` | Report upstream skills the manifest has never ruled on |
+| `descriptions` | Save the description size of each skill from another source to `data/skill-descriptions.json`, for the session cost measure (source checkout only) |
 | `global` | Install the user-level skills once |
 | `models` | Fetch CursorBench and rewrite model names in this repo (source checkout only) |
 | `calibration` | Check the usage log, and report estimates no result covers |

@@ -1,0 +1,141 @@
+{
+  "comment": "Description size of each upstream skill, for scripts/session-cost.mjs. Refresh with `skills-setup descriptions`.",
+  "skills": {
+    "emil/animate": {
+      "chars": 480,
+      "invocable": true
+    },
+    "emil/animate-expo": {
+      "chars": 536,
+      "invocable": true
+    },
+    "emil/animation-performance": {
+      "chars": 561,
+      "invocable": true
+    },
+    "emil/animation-vocabulary": {
+      "chars": 445,
+      "invocable": true
+    },
+    "emil/apple-design": {
+      "chars": 438,
+      "invocable": true
+    },
+    "emil/choreograph": {
+      "chars": 746,
+      "invocable": true
+    },
+    "emil/find-animation-opportunities": {
+      "chars": 387,
+      "invocable": true
+    },
+    "emil/gestures": {
+      "chars": 669,
+      "invocable": true
+    },
+    "emil/improve-animations": {
+      "chars": 466,
+      "invocable": true
+    },
+    "emil/mobile-native": {
+      "chars": 752,
+      "invocable": true
+    },
+    "emil/pick-ui-library": {
+      "chars": 187,
+      "invocable": false
+    },
+    "emil/prototype": {
+      "chars": 185,
+      "invocable": false
+    },
+    "emil/remove-animations": {
+      "chars": 610,
+      "invocable": true
+    },
+    "emil/review-animations": {
+      "chars": 177,
+      "invocable": false
+    },
+    "emil/write-swift": {
+      "chars": 494,
+      "invocable": true
+    },
+    "find/find-skills": {
+      "chars": 315,
+      "invocable": true
+    },
+    "jakub/better-colors": {
+      "chars": 144,
+      "invocable": true
+    },
+    "jakub/better-layout": {
+      "chars": 170,
+      "invocable": true
+    },
+    "jakub/better-typography": {
+      "chars": 140,
+      "invocable": true
+    },
+    "jakub/better-ui": {
+      "chars": 118,
+      "invocable": true
+    },
+    "jakub/break": {
+      "chars": 116,
+      "invocable": false
+    },
+    "jakub/build-design": {
+      "chars": 136,
+      "invocable": true
+    },
+    "jakub/explain-interface": {
+      "chars": 117,
+      "invocable": false
+    },
+    "jakub/interface-review": {
+      "chars": 197,
+      "invocable": false
+    },
+    "jakub/state-machine": {
+      "chars": 142,
+      "invocable": false
+    },
+    "jakub/variant": {
+      "chars": 101,
+      "invocable": false
+    },
+    "karpathy/karpathy-guidelines": {
+      "chars": 239,
+      "invocable": true
+    },
+    "vercel/composition-patterns": {
+      "chars": 338,
+      "invocable": true
+    },
+    "vercel/react-best-practices": {
+      "chars": 357,
+      "invocable": true
+    },
+    "vercel/react-native-skills": {
+      "chars": 322,
+      "invocable": true
+    },
+    "vercel/react-view-transitions": {
+      "chars": 694,
+      "invocable": true
+    },
+    "vercel/vercel-optimize": {
+      "chars": 582,
+      "invocable": true
+    },
+    "vercel/web-design-guidelines": {
+      "chars": 206,
+      "invocable": true
+    },
+    "vercel/writing-guidelines": {
+      "chars": 226,
+      "invocable": true
+    }
+  }
+}
