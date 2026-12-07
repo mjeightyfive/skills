@@ -86,10 +86,10 @@ There is no automated test. The check in step 4 can fail, because the skill may 
 
 ## Done criteria
 
-- [ ] The global file is smaller by about 550 tokens
+- [x] The global file is smaller by about 550 tokens
 - [ ] The new skill loads on its trigger phrase in a fresh session
-- [ ] The memory index has no entry that repeats a global rule
-- [ ] `plans/README.md` status row updated
+- [x] The memory index has no entry that repeats a global rule
+- [x] `plans/README.md` status row updated
 
 ## STOP conditions
 
