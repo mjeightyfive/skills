@@ -8,7 +8,7 @@ Where each tool reads from, how the policy is enforced there, and which model to
 
 | Agent | Skills | Instructions | Enforcement |
 |---|---|---|---|
-| Claude Code | `.claude/skills/` → symlink | `CLAUDE.md` | `.claude/settings.json` `permissions.deny` |
+| Claude Code | `.claude/skills/` → symlink | `CLAUDE.md` | `.claude/settings.json` `permissions.deny`, and the sandbox when it is on |
 | Cursor | `.agents/skills/` directly | `AGENTS.md`, `.cursor/rules/*.mdc` | allowlist Run Mode (global setting, not a repo file) |
 | Codex | `.agents/skills/` directly | `AGENTS.md` | sandbox mode |
 
@@ -22,10 +22,36 @@ decide to run `git commit`. Only some tools can actually block the call, and the
 differently:
 
 - **Claude Code** — `permissions.deny` in `.claude/settings.json` is checked before the tool
-  runs. This is the real boundary, and the template ships it. `git push` and `gh pr create`
-  sit under `permissions.ask` instead, so in the default permission mode Claude Code asks the
-  author before each one. A force push or a remote branch deletion written as `git push --force`,
-  `-f`, `--delete` or `origin --force` stays denied, and other spellings only ask.
+  runs, and the template ships it. `git push` and `gh pr create` sit under `permissions.ask`
+  instead, so in the default permission mode Claude Code asks the author before each one. A force push or a remote branch deletion written as `git push --force`,
+  `-f`, `--delete` or `origin --force` stays denied, also after a global option such as `-C`.
+  Other spellings, such as `git push origin main --force`, only ask.
+- **A deny rule is not a security boundary.** It matches the text of the command, so the same
+  program written another way gets past it. A test on 2026-12-07 found two such gaps: with
+  `Bash(git status:*)` denied, `git -C <repo> status` and `git -c color.ui=never status` both ran.
+  So did `--git-dir=`, `--work-tree=`, `--no-pager`, `-P` and `--namespace=` before the command.
+- **The template closes those gaps with two rules per command.** For each git command and
+  force-push form it denies, it adds a pair such as `Bash(git -* commit)` and
+  `Bash(git -* commit *)`, and `push` gets the same pair under `ask`. Every git global option
+  starts with a dash, so the pair catches the command after any of them, also when the
+  command runs over several lines. A pair is needed because a trailing ` *` matches the bare
+  command only when it is the rule's only `*`. The pair also denies a read-only command that
+  starts with an option and has the command name as a separate word, such as
+  `git -C <repo> log --grep commit`. Run that one without the option. Claude Code already
+  denies `env git status` and `command git status` when `git status` is denied, so the
+  template has no rule for `env` or `command`.
+- **The sandbox is the boundary, once it is on.** The sandbox runs each shell command with
+  limits on the files it may write. The template lists `./.git` under
+  `sandbox.filesystem.denyWrite`. A test on 2026-12-07 confirmed the entry: with the sandbox
+  on, a write to a file in `.git` failed with the entry and succeeded without it. Only a plain
+  file write was tested. Git has to write to `.git` to record a commit, move a branch or
+  fetch, so the entry should stop those inside the sandbox whatever form the command takes.
+  While the sandbox is off, the entry does nothing. The template does not turn the sandbox
+  on, because the sandbox also limits network access and changes how commands are approved. To turn it on, set `sandbox.enabled` to `true` and
+  `sandbox.allowUnsandboxedCommands` to `false` in `.claude/settings.local.json`. Without the
+  second setting, Claude can ask to run a blocked command again outside the sandbox. Keep
+  the entry when you do: in the sandbox's auto-allow mode, a write to `.git` ran without a
+  prompt when the entry was missing.
 - **Cursor** — the denylist was deprecated in 1.3 and was never a boundary anyway (a pattern
   blocks one spelling and misses the alias, the subshell, the script). Use allowlist Run Mode
   instead: permit `git status`, `git diff`, `git log`, `git show`, `git blame` and the project's
@@ -118,5 +144,5 @@ opening the other tool in the same directory. The two things that do not carry o
 - **Session context.** Hand off through a file, not a paste. `improve` writes plan files for
   exactly this reason.
 - **Enforcement.** Moving from Claude Code to Cursor or Codex drops the `permissions.deny`
-  boundary and leaves the prose plus that tool's own guard: the allowlist Run Mode in Cursor,
+  rules and leaves the prose plus that tool's own guard: the allowlist Run Mode in Cursor,
   the sandbox mode in Codex. Set the Cursor allowlist once and it stops mattering there.
