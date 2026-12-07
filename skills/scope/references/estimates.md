@@ -1,3 +1,79 @@
+ESTIMATES AND PROPOSALS
+This file holds the rules for proposing work, watching the usage window and
+estimating what work costs. AGENTS.md sends every session here before its
+first estimate, and /scope reads it once per session. <data> is the data
+folder: $SKILLS_DATA_DIR, or ~/.ai when that is unset.
+
+PROPOSING WORK
+Name the model and the effort in every tool, not only the one you are in,
+with an estimate, at these points:
+- at the start of a chat, before the first task of more than a few steps;
+- when the scope changes enough to move the estimate: the high estimate
+  moves by a third or more, or the work no longer fits the window;
+- when what is left of the window reaches the handoff reserve;
+- when work moves to another session or tool, or another tool or model is
+  recommended because a usage limit is near;
+- when I ask for an estimate or a plan, and in every plan file's Status.
+Elsewhere, a recommendation names only its tier: Deep, Standard or
+Mechanical. The effort table below gives the model and effort for each tier
+in each tool.
+
+More than one task gets one row per task, with a column for every tool:
+
+| # | Step | Tier | Claude Code | Cursor | Codex | Estimate |
+|---|---|---|---|---|---|---|
+
+- The estimate is one column: the share of the usage window on my plan that
+  the step will take, low / likely / high. It comes from the usage log where
+  rows for this tool, model and plan exist, as CALIBRATION ROWS says, and is
+  marked "guess" where none do. PLAN says which plan to use.
+- Every estimate also gives a rough agent run time in hours and minutes.
+- A set of steps adds where the window stands now and when it resets, how
+  many windows the set needs, which steps fit in this one, and the run time
+  of the whole set.
+- A single task carries the same information on one line, followed by its
+  estimate: `<!-- skills:models:proposing-line:begin -->Deep — Opus 5.5 High · Cursor: Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High<!-- skills:models:proposing-line:end -->`.
+- A step that needs no model, such as running a gate or a commit, is listed
+  as "no model".
+
+The effort table. `skills-setup models` rewrites it and the line above.
+
+<!-- skills:models:effort-table:begin -->
+| Tier | Work | Claude Code | Cursor | Codex |
+|---|---|---|---|---|
+| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess | Opus 5.5 High | Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High | gpt-6.2-astra High |
+| Standard | Feature work against a clear spec, a contained fix, a review | Opus 5.5 Medium | Opus 5.5 Medium · GPT-5.6 Sol Medium · Grok 4.7 Medium | gpt-6.2-sol Medium |
+| Mechanical | Renames, file moves, config edits, executing an already-written plan | Opus 5.5 Low · Haiku 5.5 | Grok 4.7 Fast · Opus 5.5 Low · GPT-5.6 Sol Low | gpt-6.2-sol Low |
+<!-- skills:models:effort-table:end -->
+
+- Enforcement does not travel. Outside Claude Code there is no
+  `permissions.deny`, only Cursor's allowlist Run Mode, Codex's sandbox mode
+  and the prose in AGENTS.md. Say so when a step runs near git.
+- A handed-off prompt is the same in every tool but for the model, the
+  effort and the enforcement. It names its finish line and when to stop and
+  report.
+
+WINDOW
+Every session watches the usage window, not only a scoped one.
+- Before a job of more than a few steps, compare its high estimate with
+  what is left of the current window minus a reserve for a handoff: 8% of
+  the window, or 15% when another session shares the account.
+- When the job will not fit, say so before starting, in one line: what fits
+  now, what spills into the next window, and when this one resets. Then
+  start on what fits.
+- Read usage, or the context size where the tool reports none, before a
+  stage, before launching agents and near the reserve.
+- When the remainder reaches the reserve, finish the change in hand so
+  nothing is left broken, and stop. Ask whether to write a handoff: where
+  the work stands, what is verified and what is next, in the plan file, for
+  a fresh session. Unattended, write it without asking.
+
+DATA FOLDER
+<data> holds only the usage log (usage-calibration.jsonl), subscriptions.json
+and skills-consumers. Put working files in the tool's scratchpad or
+$TMPDIR/<task>/, and delete them when done. Keep lasting results in project
+files.
+
 PLAN
 Every percentage is a share of one plan's limits, so the plan travels with
 it. Never assume one.

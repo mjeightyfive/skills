@@ -13,17 +13,17 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 004 | [Print checks as one line and keep their full output in a log every agent can read](004-short-check-output-and-run-logs.md) | P1 | M | Cursor 6 / 10 / 16 (guess) | none | DONE |
 | 005 | [Name what each dependency reads, return only the failed unit, and turn fixed-answer steps into scripts](005-loops-and-graphs-lessons.md) | P2 | S | Cursor 2 / 4 / 7 (guess) | none | DONE |
 | 006 | [Count what actually loads in the session cost measure](006-count-what-loads-in-session-cost.md) | P1 | M | 3 / 6 / 10 (guess) | none | DONE |
-| 007 | [Load the estimate rules only when `/scope` runs](007-load-estimate-rules-only-in-scope.md) | P2 | L | 5 / 9 / 15 (guess) | 006 | TODO |
+| 007 | [Load the estimate rules only when `/scope` runs](007-load-estimate-rules-only-in-scope.md) | P2 | L | 5 / 9 / 15 (guess) | 006 | DONE |
 | 008 | [Match review cost to risk](008-match-review-cost-to-risk.md) | P2 | S | 1 / 2 / 4 (guess) | none | DONE |
 | 009 | [Route only skills the model can invoke](009-route-only-invocable-skills.md) | P2 | S | 1 / 2 / 4 (guess) | 006 | TODO |
-| 010 | [Move rarely used personal rules out of the global instruction file](010-move-rare-global-rules-to-a-skill.md) | P3 | S | 1 / 1 / 2 (guess) | none | TODO |
+| 010 | [Move rarely used personal rules out of the global instruction file](010-move-rare-global-rules-to-a-skill.md) | P3 | S | 1 / 1 / 2 (guess) | none | DONE |
 | 011 | [One prose skill instead of two](011-one-prose-skill.md) | P3 | M | 2 / 3 / 6 (guess) | 006, 009 | TODO |
 | 012 | [Deny the other forms of never-run git commands](012-deny-other-forms-of-git-commands.md) | P1 | M | 2 / 4 / 7 (guess) | none | DONE |
 | 013 | [Scan staged files for secrets before a commit](013-scan-staged-files-for-secrets.md) | P3 | S | 1 / 2 / 4 (guess) | none | TODO |
 | 014 | [Trim `/drive` to what the built-in run skill lacks](014-trim-drive-to-what-run-lacks.md) | P3 | M | 3 / 5 / 9 (guess) | none | DONE |
 | 015 | [Cut dead and repeated text from `/scope` and `/improve`](015-cut-dead-and-repeated-text-in-scope-and-improve.md) | P3 | L | 4 / 8 / 14 (guess) | 007 | TODO |
 | 016 | [Load rarely needed upstream skills only when someone invokes them](016-load-rare-upstream-skills-on-demand.md) | P2 | M | 3 / 5 / 9 (guess) | none | DONE |
-| 017 | [Add new template permission rules to a project's existing settings file](017-add-new-template-rules-to-existing-settings.md) | P1 | M | 3 / 5 / 9 (guess) | 012, 016 | IN PROGRESS |
+| 017 | [Add new template permission rules to a project's existing settings file](017-add-new-template-rules-to-existing-settings.md) | P1 | M | 3 / 5 / 9 (guess) | 012, 016 | DONE |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 

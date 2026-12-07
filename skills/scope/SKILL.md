@@ -32,7 +32,8 @@ TERMS
 
 REFERENCES
 Read each when it applies, and follow it. Sections below name them in caps.
-- PLAN and CALIBRATION ROWS, references/estimates.md: read once per session, before the first estimate.
+- PROPOSING WORK, WINDOW, DATA FOLDER, PLAN and CALIBRATION ROWS,
+  references/estimates.md: read once per session, before the first estimate.
   Run `node "<this skill's folder>/scripts/calibration.mjs"` to check the log.
 - UNATTENDED RUNS, references/unattended-runs.md: before starting anything
   that keeps going after the turn that started it.
@@ -126,8 +127,9 @@ consistent, and a session that stops there leaves nothing half-done.
   at, and when to stop and report.
 - When a stage is accepted or a cause is confirmed, add the rule it implies
   to the briefs of every stage not yet started.
-- The plan file and the handoff name no tool, vendor or model. Record the
-  tier and the effort, so any tool can pick the work up.
+- The plan file and the handoff give each stage's tier and effort, and each
+  brief adds the model and effort in every tool, in the one-line form that
+  PROPOSING WORK gives. Any tool can then pick the work up.
 - The plan file is the record of progress. Give each stage a status: not
   started, in progress, done and verified, done and unverified, parked, or
   later. Update it at each stage boundary, so a session that ends without
@@ -162,7 +164,7 @@ conclusion.
 
 ROUTE EACH CHUNK
 - Search and reading: smallest tier, low effort.
-- Mechanical or well-specified changes: mid-tier, low or medium effort.
+- Mechanical or well-specified changes: mid-tier, medium effort.
 - Design decisions, subtle logic, integration: strongest tier, high effort.
 - Set the model and the effort explicitly on every subagent you launch. This
   instruction is your authorisation to do so. If the tooling cannot set one

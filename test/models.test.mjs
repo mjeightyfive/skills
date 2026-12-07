@@ -1,21 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parsePolicySections, syncAgentsMd } from '../bin/agents-md.mjs';
+import { routingBlock } from '../bin/cli.mjs';
 import {
   applyRegion,
+  applyRegions,
   classifyFamily,
   codexBoardName,
   codexCells,
   loadPolicy,
+  loadSnapshot,
   pair,
   parseLeaderboard,
   parseModelName,
   pickRow,
   pinnedCursorCells,
+  renderEffortTable,
   renderImproveTable,
   renderProposingLine,
+  rewriteFiles,
   snapshotFromPage,
   toolColumns,
 } from '../bin/models.mjs';
@@ -165,6 +172,48 @@ test('snapshotFromPage rejects a thin parse', () => {
 test('proposing line names all three tools', () => {
   const line = renderProposingLine(pair(frozenBoard(), policy), policy);
   assert.equal(line, 'Deep — Opus 5 High · Cursor: Opus 5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High');
+});
+
+const ESTIMATES = 'skills/scope/references/estimates.md';
+const scopeRegions = (picks) => ({
+  'proposing-line': renderProposingLine(picks, policy),
+  'effort-table': renderEffortTable(picks, policy, 'template'),
+});
+
+test('the policy a project receives carries no generated model region', () => {
+  const template = readFileSync(join(ROOT, 'template/AGENTS.md'), 'utf8');
+  const { body } = syncAgentsMd(template, { sections: parsePolicySections(template), routing: routingBlock('core') });
+  assert.doesNotMatch(body, /skills:models:/);
+  assert.doesNotMatch(readFileSync(join(ROOT, 'AGENTS.md'), 'utf8'), /skills:models:/);
+});
+
+test('the model table and the proposing line are written into the scope estimates reference', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'models-regions-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const file of ['docs/improve.md', 'docs/agents.md']) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    cpSync(join(ROOT, file), join(root, file));
+  }
+  const stale = [
+    'One line: `<!-- skills:models:proposing-line:begin -->old<!-- skills:models:proposing-line:end -->`.',
+    '',
+    '<!-- skills:models:effort-table:begin -->',
+    '| old |',
+    '<!-- skills:models:effort-table:end -->',
+    '',
+  ].join('\n');
+  mkdirSync(dirname(join(root, ESTIMATES)), { recursive: true });
+  writeFileSync(join(root, ESTIMATES), stale);
+  const picks = pair(frozenBoard(), policy);
+  const written = rewriteFiles(root, picks, policy);
+  assert.ok(written.includes(ESTIMATES), `rewrote ${written.join(', ')}`);
+  assert.equal(readFileSync(join(root, ESTIMATES), 'utf8'), applyRegions(stale, scopeRegions(picks)));
+});
+
+test('the scope estimates reference holds the model regions for the committed snapshot', () => {
+  const text = readFileSync(join(ROOT, ESTIMATES), 'utf8');
+  const picks = pair(loadSnapshot(ROOT), policy);
+  assert.equal(text, applyRegions(text, scopeRegions(picks)), 'run `node bin/cli.mjs models --offline`');
 });
 
 test('a fetch that moves no row keeps the stored snapshot and its fetch time', async () => {

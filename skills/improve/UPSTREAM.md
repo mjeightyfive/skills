@@ -24,3 +24,4 @@ Local changes:
 - The author field moves out of the frontmatter; the source line above carries it.
 - A failing step stops after three rounds of fixes, as the Verifying policy says, and `plans/` is the committed record rather than a locally excluded folder.
 - Dependencies name the output they read, and a step that fails three rounds reports what in the plan may be wrong.
+- The plan template's Status has a Tier and model field: the tier, then the model and effort in every tool, in the one-line form from the scope skill's estimates reference.

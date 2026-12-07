@@ -441,7 +441,9 @@ const FILE_REGIONS = [
     }),
   },
   {
-    file: 'template/AGENTS.md',
+    // Read only when an estimate is made, so the tables cost nothing on other requests.
+    // The work column comes from `effortWork.template` in data/models.json.
+    file: 'skills/scope/references/estimates.md',
     regions: (picks, policy) => ({
       'proposing-line': renderProposingLine(picks, policy),
       'effort-table': renderEffortTable(picks, policy, 'template'),

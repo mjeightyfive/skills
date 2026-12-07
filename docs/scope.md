@@ -43,6 +43,12 @@ checks its high estimate against what is left of the window minus a reserve for 
 says up front when it will not fit. When the reserve is reached it finishes the change in hand,
 stops, and asks whether to write a handoff for a fresh session.
 
+The rules for this, for proposing work, and the effort table that maps each tier to a model and
+effort in every tool are in `skills/scope/references/estimates.md`. `AGENTS.md` keeps three short
+lines that send the agent there before its first estimate, so a request that needs no estimate
+does not pay for the rules. `skills-setup models` rewrites the effort table and the one-line
+form in that file.
+
 It is a skill rather than policy because it is a procedure for one kind of request, not a rule
 that must hold on every turn. Loaded on every turn it would cost context in every session that
 never runs a staged task; loaded on request it costs nothing until it is used.
