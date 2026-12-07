@@ -237,6 +237,76 @@ export function seedTemplate(cwd = CWD) {
   console.log(`${c.green('✓')} .gitignore ${c.dim('agent config block appended')}`);
 }
 
+// ---------------------------------------------------------------- skill overrides
+
+const HIDDEN = 'user-invocable-only';
+
+/** Every `source/skill` the manifest installs but keeps out of the model's skill list. */
+export function userInvokedRefs() {
+  return Object.keys(MANIFEST.userInvoked ?? {});
+}
+
+/**
+ * The `skillOverrides` a consumer's `.claude/settings.json` should hold for a profile. Claude
+ * Code leaves a skill set to `user-invocable-only` out of the skill list it loads on every
+ * request, and still runs it when someone types its name. The setting lives outside the skill
+ * folder, so `npx skills update` cannot undo it. The manifest owns that one value for every
+ * skill it declares: it is set on each marked skill the profile installs and removed from every
+ * other declared skill. On a marked skill only `off`, which hides more, stays. Other entries for
+ * unmarked or undeclared skills stay.
+ */
+export function skillOverrides(current, profileName) {
+  const name = (ref) => installName(...ref.split('/'));
+  const marked = new Set(userInvokedRefs());
+  const wanted = new Set(resolveProfile(profileName).filter((ref) => marked.has(ref)).map(name));
+  const known = new Set([...declared()].map(name));
+  const next = {};
+  for (const [skill, value] of Object.entries(current ?? {})) {
+    if (value === HIDDEN && known.has(skill) && !wanted.has(skill)) continue;
+    next[skill] = value;
+  }
+  for (const skill of wanted) {
+    if (next[skill] !== 'off') next[skill] = HIDDEN;
+  }
+  return next;
+}
+
+/** Write the profile's `skillOverrides` into `.claude/settings.json`. Returns whether the file changed. */
+export function writeSkillOverrides(profileName, cwd = CWD) {
+  const path = join(cwd, '.claude', 'settings.json');
+  let settings = {};
+  if (existsSync(path)) {
+    try {
+      settings = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
+    } catch {
+      throw new Error('.claude/settings.json is not valid JSON, so skillOverrides was not written. Fix the file, then run update again.');
+    }
+  }
+  const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+  if (!isObject(settings) || !(settings.skillOverrides == null || isObject(settings.skillOverrides))) {
+    throw new Error('.claude/settings.json holds no object, or a skillOverrides that is not an object, so skillOverrides was not written. Fix the file, then run update again.');
+  }
+  const current = settings.skillOverrides ?? {};
+  const next = skillOverrides(current, profileName);
+  if (JSON.stringify(next) === JSON.stringify(current)) return false;
+  if (Object.keys(next).length) settings.skillOverrides = next;
+  else delete settings.skillOverrides;
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, `${JSON.stringify(settings, null, 2)}\n`);
+  return true;
+}
+
+function applySkillOverrides(profileName) {
+  try {
+    if (writeSkillOverrides(profileName)) {
+      console.log(`${c.green('✓')} .claude/settings.json skillOverrides ${c.dim('(skills the manifest marks user-invoked)')}`);
+    }
+  } catch (err) {
+    console.error(`${c.red('error')} ${err.message}`);
+    process.exitCode = 1;
+  }
+}
+
 // ---------------------------------------------------------------- audit
 
 async function ghJson(path) {
@@ -393,10 +463,12 @@ function list(profileName) {
     const tb = MANIFEST.sources[b.split('/')[0]].tier;
     return ta - tb || a.localeCompare(b);
   });
+  const marked = new Set(userInvokedRefs());
   console.log(`\n${c.bold(profileName)} ${c.dim(MANIFEST.profiles[profileName].description)}\n`);
   for (const ref of byTier) {
     const meta = MANIFEST.sources[ref.split('/')[0]];
-    console.log(`  ${c.cyan(ref.padEnd(38))} ${c.dim(`tier ${meta.tier}  ${meta.label}`)}`);
+    const invoked = marked.has(ref) ? '  user-invoked' : '';
+    console.log(`  ${c.cyan(ref.padEnd(38))} ${c.dim(`tier ${meta.tier}  ${meta.label}${invoked}`)}`);
   }
   console.log(`\n${c.bold('excluded')}\n`);
   for (const [ref, meta] of Object.entries(MANIFEST.exclude)) {
@@ -465,6 +537,7 @@ if (invokedDirectly) {
       install(groupBySource(resolveProfile(profile)), { agents, local });
       console.log();
       seedTemplate();
+      applySkillOverrides(profile);
       writeAgents(profile);
       if (!hadAgents && !hadClaude) {
         symlinkSync('AGENTS.md', join(CWD, 'CLAUDE.md'));
@@ -515,6 +588,7 @@ if (invokedDirectly) {
           }
         }
       }
+      applySkillOverrides(target);
       writeAgents(target);
       warnClaudeLink();
       console.log(`\n${c.dim('Now run')} skills-setup audit ${c.dim('to catch skills upstream added since you last looked.')}`);

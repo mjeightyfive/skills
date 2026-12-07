@@ -46,14 +46,14 @@ ones ran high or low. [Using scope and explore](docs/scope.md) has the details.
 
 ## What does the skill set cost, and what does it save?
 
-With the core profile it costs about 7,360 tokens on every request in Claude Code. Nobody has
+With the core profile it costs about 7,480 tokens on every request in Claude Code. Nobody has
 measured yet whether it saves more than that. A token is about three characters of text that a
 model reads. Claude Code reports how many tokens each part of a session's context takes, and on
 2026-12-07 it showed this ratio for the instruction files: `CLAUDE.md`, `AGENTS.md` and the
 memory index that load into every request.
 
 That fixed cost has three parts. The first is the whole `AGENTS.md` a new project receives,
-about 6,110 tokens. The second is the list of which skill owns what, about 820 tokens. The
+about 6,230 tokens. The second is the list of which skill owns what, about 820 tokens. The
 third is the skill list: the name and description of each installed skill, including the
 user-level ones, about 430 tokens. A skill that sets `disable-model-invocation: true` adds
 nothing, because Claude Code leaves it out of that list. Five of the six skills this
@@ -62,8 +62,11 @@ repository owns set it.
 `node scripts/session-cost.mjs` measures each profile, and a test fails when a profile goes
 over its budget. Skills from other sources are not in this repository, so their description
 sizes come from `data/skill-descriptions.json`. Run `skills-setup descriptions` to refresh it
-after adding a skill. The web profile costs about 8,470 tokens and the motion profile about
-10,360, mostly for descriptions of skills from other sources.
+after adding a skill. The web profile costs about 8,160 tokens and the motion profile about
+8,350. Both would cost more, but `userInvoked` in `skills.json` marks the rarely needed skills
+from other sources. They still install and run when someone types their name, and Claude Code
+leaves their descriptions out, which saves about 425 tokens per request in web and 2,120 in
+motion. [How the set is put together](docs/manifest.md) explains how.
 
 Earlier figures in this section and in plan 001 used four characters per token and counted
 only the marked policy sections and this repository's own descriptions. They are about a

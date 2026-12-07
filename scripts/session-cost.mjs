@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePolicySections, syncAgentsMd } from '../bin/agents-md.mjs';
-import { DESCRIPTIONS_FILE, resolveProfile, routingBlock, skillEntry } from '../bin/cli.mjs';
+import { DESCRIPTIONS_FILE, resolveProfile, routingBlock, skillEntry, userInvokedRefs } from '../bin/cli.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('../skills.json'));
@@ -33,16 +33,19 @@ function entry(ref, { snapshot, readSkill }) {
 /**
  * Tokens a profile adds to every request in Claude Code: the AGENTS.md a new project
  * receives, its routing block, and the skill-list entry of each skill the model may invoke.
+ * A skill the manifest marks user-invoked is hidden through `skillOverrides`, so it adds nothing.
  */
 export function sessionCost(profile, options = {}) {
   const template = options.template ?? defaults.template();
   const snapshot = options.snapshot ?? defaults.snapshot();
   const readSkill = options.readSkill ?? defaults.readSkill;
+  const userInvoked = new Set(options.userInvoked ?? userInvokedRefs());
 
   const refs = resolveProfile(profile);
   const routing = routingBlock(profile);
   const { body } = syncAgentsMd(template, { sections: parsePolicySections(template), routing });
   const listed = [...new Set([...refs, ...(manifest.global?.skills ?? [])])]
+    .filter((ref) => !userInvoked.has(ref))
     .map((ref) => entry(ref, { snapshot, readSkill }))
     .filter(({ invocable }) => invocable);
 

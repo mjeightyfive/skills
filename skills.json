@@ -173,6 +173,41 @@
       "recheck": "If layout shift keeps coming up in reviews, add it to the web profile."
     }
   },
+  "userInvoked": {
+    "vercel/react-view-transitions": {
+      "reason": "View-transition work is rare in the web projects, and at about 230 tokens its description is the longest the web profile lists on every request."
+    },
+    "vercel/vercel-optimize": {
+      "reason": "A cost and speed review of a deployed Vercel project is run on request, now and then. Its description costs about 190 tokens per request."
+    },
+    "emil/animation-performance": {
+      "reason": "A specialist pass for an animation that drops frames, run when that happens. emil/animate already picks the properties and the tool for new motion."
+    },
+    "emil/animation-vocabulary": {
+      "reason": "A glossary lookup for the name of a motion effect. It is asked for, not something to fire in the middle of a task."
+    },
+    "emil/apple-design": {
+      "reason": "Its trigger overlaps emil/animate and emil/gestures on springs and gestures. Run it by name for an Apple-style design pass."
+    },
+    "emil/choreograph": {
+      "reason": "Coordinating a group of animations is a deliberate pass on a finished screen. emil/animate covers single elements as they come up."
+    },
+    "emil/find-animation-opportunities": {
+      "reason": "A read-only survey of where motion could go, run on request."
+    },
+    "emil/gestures": {
+      "reason": "Drag, swipe and sheet work is rare. Run it by name when building one."
+    },
+    "emil/improve-animations": {
+      "reason": "A motion audit that writes plan files, run on request like mine/improve."
+    },
+    "emil/mobile-native": {
+      "reason": "A checklist pass that makes a web app feel native on a phone, run on request."
+    },
+    "emil/remove-animations": {
+      "reason": "Taking motion out is a deliberate pass someone asks for, never a side effect of other work."
+    }
+  },
   "routing": [
     {
       "domain": "motion and animation",
@@ -182,7 +217,7 @@
     {
       "domain": "repo-wide audit producing plan files",
       "owner": "mine",
-      "rule": "mine/improve is explicit-invoke only and covers the whole repo. emil/improve-animations auto-triggers and covers motion alone. They share an output shape, not a scope."
+      "rule": "mine/improve is explicit-invoke only and covers the whole repo. emil/improve-animations covers motion alone. They share an output shape, not a scope."
     },
     {
       "domain": "coding behaviour",

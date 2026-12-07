@@ -54,7 +54,7 @@ npx -y skills@latest update -g -y
 Commit each consumer once its own gate passes, from the consumer's root:
 
 ```bash
-git add skills-lock.json .agents/skills .claude/skills AGENTS.md &&
+git add skills-lock.json .agents/skills .claude/skills .claude/settings.json AGENTS.md &&
 git commit -m "Update agent skills"
 ```
 
@@ -133,6 +133,15 @@ web set. Pass `--profile` to move a repository to another profile.
 **`update` matches the profile.** It installs missing skills and removes skills from sources
 listed in `skills.json` when the profile omits them. It prints each removal and the reason.
 Skills from unlisted sources stay.
+
+**`update` keeps rarely needed skills out of Claude Code's skill list.** It writes each skill
+that `userInvoked` in `skills.json` marks into `.claude/settings.json`, under the Claude Code
+setting `skillOverrides`. It also removes that value from a skill the manifest names that is no
+longer marked, or that the profile does not install. Other entries the project wrote stay, but
+a marked skill always ends up hidden.
+Cursor and Codex do not read that setting, so they still list these skills.
+[How the set is put together](manifest.md) gives the full rule, and explains why it is a setting
+and not an edit to the skill.
 
 **Named policy sections regenerate the same way, except they will not overwrite a local edit.**
 A section whose text is still what the CLI last wrote is replaced from `template/AGENTS.md`. A
