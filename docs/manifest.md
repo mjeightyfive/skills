@@ -12,7 +12,9 @@ Three kinds of skill, three mechanisms:
    rule that must hold on every turn cannot be one. Policy lives in
    [`template/`](../template/) — `AGENTS.md` for the prose, and the per-agent config that
    actually enforces it. Marked sections in that file sync on `update`; unmarked prose is
-   seed-only. See [agents.md](agents.md).
+   seed-only. The deny, ask and sandbox write rules in `claude/settings.json` are added to a
+   project's existing file on `init` and `update`. See [agents.md](agents.md) and
+   [updating.md](updating.md).
 
 ## The manifest is the decision
 

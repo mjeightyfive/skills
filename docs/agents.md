@@ -22,7 +22,9 @@ decide to run `git commit`. Only some tools can actually block the call, and the
 differently:
 
 - **Claude Code** — `permissions.deny` in `.claude/settings.json` is checked before the tool
-  runs, and the template ships it. `git push` and `gh pr create` sit under `permissions.ask`
+  runs, and the template ships it. `init` and `update` add any deny, ask or sandbox write rule
+  the template gained since to a project's existing file, except a rule the project already
+  lists the other way, as [updating.md](updating.md) explains. `git push` and `gh pr create` sit under `permissions.ask`
   instead, so in the default permission mode Claude Code asks the author before each one. A force push or a remote branch deletion written as `git push --force`,
   `-f`, `--delete` or `origin --force` stays denied, also after a global option such as `-C`.
   Other spellings, such as `git push origin main --force`, only ask.
@@ -92,7 +94,7 @@ theirs — a consumer may rewrite Non-negotiable. One wrap around
 the whole template would either stamp over that or sit in permanent conflict, and a new
 section like Proposing work could not land without taking the rest. Each portable section is
 its own region, opted in by markers in the template. Unmarked headings in the template are
-still seed-only: copied on first `init`, never merged, same as `settings.json`. Today the
+still seed-only: copied on first `init`, never merged, same as the Cursor rules file. Today the
 opted-in sections are Working by task size, Proposing work, Long runs, Asking to run a command, Verifying, Writing and Reporting back;
 Non-negotiable and Skills stay unmarked because every consumer has rewritten them.
 

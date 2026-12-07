@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { seedTemplate } from '../bin/cli.mjs';
@@ -101,17 +101,4 @@ test('seeded Claude Code settings also catch a git command they deny or ask abou
   const wrapperRules = [...deny, ...allow, ...ask].filter((rule) => /^Bash\((\S*\/)?(env|command)\b/.test(rule));
   assert.deepEqual(wrapperRules, [], 'Claude Code already denies git run through env or command, so a rule for them only adds noise');
   assert.ok(settings.sandbox?.filesystem?.denyWrite?.includes('./.git'), 'when the sandbox is on, no command form may write to .git');
-});
-
-test('seeding leaves an existing .claude/settings.json alone', (t) => {
-  const dir = mkdtempSync(join(tmpdir(), 'skills-seed-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  t.mock.method(console, 'log', () => {});
-
-  seedTemplate(dir);
-  const settings = join(dir, '.claude/settings.json');
-  writeFileSync(settings, '{}\n');
-  seedTemplate(dir);
-
-  assert.equal(readFileSync(settings, 'utf8'), '{}\n');
 });

@@ -213,6 +213,10 @@ export function seedTemplate(cwd = CWD) {
     const src = join(ROOT, from);
     const dest = join(cwd, to);
     if (!existsSync(src)) continue;
+    if (existsSync(dest) && to === '.claude/settings.json') {
+      applyTemplateSettings(cwd);
+      continue;
+    }
     if (existsSync(dest)) {
       console.log(`${c.dim('·')} ${to} ${c.dim('exists, left alone')}`);
       continue;
@@ -235,6 +239,119 @@ export function seedTemplate(cwd = CWD) {
   }
   writeFileSync(ignoreFile, `${current.trimEnd()}\n\n${readFileSync(snippet, 'utf8')}`);
   console.log(`${c.green('✓')} .gitignore ${c.dim('agent config block appended')}`);
+}
+
+// ---------------------------------------------------------------- settings file
+
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/**
+ * The parsed `.claude/settings.json` at `path`, or undefined when there is none. A file that holds
+ * `null` comes back as null, so callers can report it. `outcome` ends the error.
+ */
+function readSettings(path, outcome) {
+  if (!existsSync(path)) return undefined;
+  try {
+    return JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
+  } catch {
+    throw new Error(`.claude/settings.json is not valid JSON, so ${outcome}. Fix the file, then run update again.`);
+  }
+}
+
+/**
+ * The template lists that reach a project which already has `.claude/settings.json`. Each one
+ * only makes the project stricter. `permissions.allow` stays seed-only: adding to it would
+ * loosen a project that removed an entry on purpose. `others` are the sibling lists where the
+ * project may already have ruled on the same entry the other way.
+ */
+const MERGED_LISTS = [
+  { path: ['permissions', 'deny'], others: ['allow', 'ask'] },
+  { path: ['permissions', 'ask'], others: ['allow', 'deny'] },
+  { path: ['sandbox', 'filesystem', 'denyWrite'], others: ['allowWrite'] },
+];
+
+/**
+ * Add each entry of the template's merged lists that the project's settings lack, at the end of
+ * its list. Nothing the project wrote is removed or moved. An entry the project already lists in
+ * one of the sibling `others` lists stays there, because the project has ruled on it; it comes
+ * back in `kept`. Throws, and changes nothing, when a list or its parent has the wrong type.
+ */
+export function mergeTemplateSettings(current, template, outcome = 'the template rules were not added') {
+  const wrong = (path, kind) => new Error(`.claude/settings.json has a ${path.join('.')} that is not ${kind}, so ${outcome}. Fix the file, then run update again.`);
+  if (!isObject(current)) throw new Error(`.claude/settings.json holds no object, so ${outcome}. Fix the file, then run update again.`);
+  const lookup = (root, path) => path.reduce((node, key, i) => {
+    if (node === undefined) return undefined;
+    const value = node[key];
+    if (value === undefined) return undefined;
+    const last = i === path.length - 1;
+    if (last ? !Array.isArray(value) : !isObject(value)) throw wrong(path.slice(0, i + 1), last ? 'a list' : 'an object');
+    return value;
+  }, root);
+
+  const settings = structuredClone(current);
+  const added = [];
+  const kept = [];
+  for (const { path, others } of MERGED_LISTS) {
+    const wanted = lookup(template, path) ?? [];
+    const list = path.at(-1);
+    const have = lookup(settings, path) ?? [];
+    const entries = [];
+    for (const entry of wanted) {
+      if (have.includes(entry) || entries.includes(entry)) continue;
+      const project = others.find((other) => lookup(settings, [...path.slice(0, -1), other])?.includes(entry));
+      if (project) {
+        kept.push({ entry, template: list, project });
+        continue;
+      }
+      entries.push(entry);
+    }
+    if (!entries.length) continue;
+    let node = settings;
+    for (const key of path.slice(0, -1)) node = node[key] ??= {};
+    node[list] = [...have, ...entries];
+    added.push({ list, entries });
+  }
+  return { settings, added, kept };
+}
+
+/**
+ * Add the template's missing deny, ask and sandbox write rules to the project's
+ * `.claude/settings.json`. A missing file stays missing: `init` seeds it whole. The file is
+ * rewritten only when an entry was added.
+ */
+export function syncTemplateSettings(cwd = CWD) {
+  const path = join(cwd, '.claude', 'settings.json');
+  const outcome = 'the template rules were not added';
+  const current = readSettings(path, outcome);
+  if (current === undefined) return { missing: true };
+  const template = JSON.parse(readFileSync(join(ROOT, 'template/claude/settings.json'), 'utf8'));
+  const { settings, added, kept } = mergeTemplateSettings(current, template, outcome);
+  if (added.length) writeFileSync(path, `${JSON.stringify(settings, null, 2)}\n`);
+  return { added, kept };
+}
+
+function applyTemplateSettings(cwd = CWD) {
+  const label = { deny: 'deny', ask: 'ask', denyWrite: 'sandbox denyWrite' };
+  try {
+    const { missing, added, kept } = syncTemplateSettings(cwd);
+    if (missing) {
+      console.log(`${c.dim('·')} .claude/settings.json ${c.dim('is missing, so no template rules were added. init seeds it')}`);
+      return;
+    }
+    if (added.length) {
+      const counts = added.map(({ list, entries }) => `${entries.length} ${label[list]}`);
+      const joined = counts.length > 1 ? `${counts.slice(0, -1).join(', ')} and ${counts.at(-1)}` : counts[0];
+      console.log(`${c.green('✓')} .claude/settings.json ${c.dim(`${joined} rules added from the template`)}`);
+    } else {
+      console.log(`${c.dim('·')} .claude/settings.json ${c.dim('has every template rule')}`);
+    }
+    for (const { entry, template, project } of kept) {
+      console.log(`${c.dim('·')} .claude/settings.json ${c.dim(`keeps ${entry} under ${project}; the template has it under ${template}`)}`);
+    }
+  } catch (err) {
+    console.error(`${c.red('error')} ${err.message}`);
+    process.exitCode = 1;
+  }
 }
 
 // ---------------------------------------------------------------- skill overrides
@@ -274,15 +391,8 @@ export function skillOverrides(current, profileName) {
 /** Write the profile's `skillOverrides` into `.claude/settings.json`. Returns whether the file changed. */
 export function writeSkillOverrides(profileName, cwd = CWD) {
   const path = join(cwd, '.claude', 'settings.json');
-  let settings = {};
-  if (existsSync(path)) {
-    try {
-      settings = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
-    } catch {
-      throw new Error('.claude/settings.json is not valid JSON, so skillOverrides was not written. Fix the file, then run update again.');
-    }
-  }
-  const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const read = readSettings(path, 'skillOverrides was not written');
+  const settings = read === undefined ? {} : read;
   if (!isObject(settings) || !(settings.skillOverrides == null || isObject(settings.skillOverrides))) {
     throw new Error('.claude/settings.json holds no object, or a skillOverrides that is not an object, so skillOverrides was not written. Fix the file, then run update again.');
   }
@@ -588,7 +698,9 @@ if (invokedDirectly) {
           }
         }
       }
+      // After skillOverrides, so a file that write creates gets the rules in the same run.
       applySkillOverrides(target);
+      applyTemplateSettings();
       writeAgents(target);
       warnClaudeLink();
       console.log(`\n${c.dim('Now run')} skills-setup audit ${c.dim('to catch skills upstream added since you last looked.')}`);

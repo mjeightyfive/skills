@@ -143,6 +143,23 @@ Cursor and Codex do not read that setting, so they still list these skills.
 [How the set is put together](manifest.md) gives the full rule, and explains why it is a setting
 and not an edit to the skill.
 
+**`update` adds the template's new permission rules to `.claude/settings.json`.** A rule added to
+`template/claude/settings.json` under `permissions.deny`, `permissions.ask` or
+`sandbox.filesystem.denyWrite` is appended to the project's list when that list lacks it, and
+`update` prints one line with the counts. It never removes or moves an entry the project wrote,
+and it keeps every other key. A permission rule the project already lists, as the same text,
+under another of `allow`, `ask` or `deny` stays where the project put it, and `update` prints a
+line for it. So does a `denyWrite` path the project lists under `sandbox.filesystem.allowWrite`.
+A rule that only overlaps, such as an allowed `Bash(git commit -m:*)` next to the template's
+denied `Bash(git commit:*)`, is not detected, and the deny wins. The template's `allow` list is
+not merged, because adding to it would loosen the project. A rule renamed in the template
+arrives as a new entry; the old one stays until you remove it. The file is rewritten as
+two-space JSON only when an entry is added. When the file is not valid JSON or holds no object,
+`update` prints an error, writes nothing and exits non-zero. `update` creates no file for these
+rules: `init` seeds a missing one whole. When `update` creates the file to write
+`skillOverrides`, it adds the rules to that new file in the same run, but not the template's
+`allow` list. The Cursor rules file is still copied once and never merged.
+
 **Named policy sections regenerate the same way, except they will not overwrite a local edit.**
 A section whose text is still what the CLI last wrote is replaced from `template/AGENTS.md`. A
 section the author has edited is left alone; if the template also moved, `update` exits
