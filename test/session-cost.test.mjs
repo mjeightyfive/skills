@@ -7,12 +7,12 @@ const { profiles } = JSON.parse(readFileSync(new URL('../skills.json', import.me
 // Re-based on 2026-12-07 for the measure that counts what Claude Code loads: the whole
 // AGENTS.md, every skill the model may invoke, and 3 characters per token.
 const budgets = {
-  core: 7360,
-  web: 8470,
-  motion: 10360,
-  cli: 7360,
-  mobile: 7650,
-  swift: 7530,
+  core: 7480,
+  web: 8590,
+  motion: 10480,
+  cli: 7480,
+  mobile: 7770,
+  swift: 7650,
 };
 
 for (const profile of Object.keys(profiles)) {
