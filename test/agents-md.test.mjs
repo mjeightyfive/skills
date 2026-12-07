@@ -66,7 +66,7 @@ test('template declares named policy sections', () => {
   const sections = parsePolicySections(TEMPLATE);
   assert.deepEqual(
     sections.map((s) => s.id),
-    ['task-size', 'proposing-work', 'long-runs', 'verifying', 'writing', 'reporting-back'],
+    ['task-size', 'proposing-work', 'long-runs', 'command-prompts', 'verifying', 'writing', 'reporting-back'],
   );
   assert.equal(sections[0].title, 'Working by task size');
   assert.equal(sections[1].title, 'Proposing work');

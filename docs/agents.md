@@ -67,7 +67,7 @@ the whole template would either stamp over that or sit in permanent conflict, an
 section like Proposing work could not land without taking the rest. Each portable section is
 its own region, opted in by markers in the template. Unmarked headings in the template are
 still seed-only: copied on first `init`, never merged, same as `settings.json`. Today the
-opted-in sections are Working by task size, Proposing work, Long runs, Verifying, Writing and Reporting back;
+opted-in sections are Working by task size, Proposing work, Long runs, Asking to run a command, Verifying, Writing and Reporting back;
 Non-negotiable and Skills stay unmarked because every consumer has rewritten them.
 
 When a marked section is missing, `update` inserts it before the routing block (or after the

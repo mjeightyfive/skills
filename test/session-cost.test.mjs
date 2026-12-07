@@ -5,12 +5,12 @@ import { sessionCost } from '../scripts/session-cost.mjs';
 
 const { profiles } = JSON.parse(readFileSync(new URL('../skills.json', import.meta.url), 'utf8'));
 const budgets = {
-  core: 4750,
-  web: 4900,
-  motion: 4900,
-  cli: 4750,
-  mobile: 4750,
-  swift: 4750,
+  core: 4940,
+  web: 5090,
+  motion: 5090,
+  cli: 4940,
+  mobile: 4940,
+  swift: 4940,
 };
 
 for (const profile of Object.keys(profiles)) {
