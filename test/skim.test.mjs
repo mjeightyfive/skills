@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { firstSentence, format, skim } from '../skills/plain-english/scripts/skim.mjs';
@@ -86,6 +87,19 @@ test('the CLI exits 1 on flags and 0 on a clean page', () => {
   assert.equal(plain.status, 0);
   assert.match(plain.stdout, /## Where do the tokens go\?/);
   assert.match(plain.stdout, /pass$/m);
+});
+
+test('the CLI still runs when called through a symlinked skill folder, as .claude/skills links it', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'skim-link-'));
+  try {
+    const link = join(dir, 'plain-english');
+    symlinkSync(resolve(HERE, '../skills/plain-english'), link);
+    const vague = spawnSync('node', [join(link, 'scripts/skim.mjs'), '--flags', fixture('vague.mdx')], { encoding: 'utf8' });
+    assert.equal(vague.status, 1);
+    assert.match(vague.stdout, /3 flagged/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('format prints a heading with nothing under it as such', () => {
