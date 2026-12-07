@@ -5,11 +5,12 @@ import { sessionCost } from '../scripts/session-cost.mjs';
 
 const { profiles } = JSON.parse(readFileSync(new URL('../skills.json', import.meta.url), 'utf8'));
 // Re-based on 2026-12-07 for the measure that counts what Claude Code loads: the whole
-// AGENTS.md, every skill the model may invoke, and 3 characters per token.
+// AGENTS.md, every skill the model may invoke, and 3 characters per token. Web and motion
+// lowered by 420 and 2,120 when skills.json marked rarely needed upstream skills user-invoked.
 const budgets = {
   core: 7480,
-  web: 8590,
-  motion: 10480,
+  web: 8170,
+  motion: 8360,
   cli: 7480,
   mobile: 7770,
   swift: 7650,
@@ -34,6 +35,15 @@ test('an own skill that only the user can invoke adds no description tokens', ()
   const hidden = sessionCost('core', { ...options, readSkill: (name) => frontMatter(name, 'disable-model-invocation: true\n') });
   assert.ok(listed.descriptions > 0, 'own skills without the flag are counted');
   assert.equal(hidden.descriptions, 0);
+});
+
+test('a skill the manifest makes user-invoked adds no description tokens', () => {
+  const readSkill = (name) => frontMatter(name, 'disable-model-invocation: true\n');
+  const options = { snapshot: allUpstream(300), readSkill };
+  const counted = sessionCost('motion', { ...options, userInvoked: [] });
+  const hidden = sessionCost('motion', { ...options, userInvoked: ['emil/gestures', 'vercel/vercel-optimize'] });
+  assert.equal(counted.descriptions - hidden.descriptions, 200);
+  assert.equal(counted.listed - hidden.listed, 2);
 });
 
 test('a skill list entry counts at most 1,536 characters, as Claude Code caps it', () => {
