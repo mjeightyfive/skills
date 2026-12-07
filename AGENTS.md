@@ -218,11 +218,7 @@ Profile `core`. Generated from the skills manifest — edit there, not here.
 ### Who owns what
 
 - **motion and animation** — Motion skills. The motion skills own motion.
-- **repo-wide audit producing plan files** — mine (patched). mine/improve is explicit-invoke only and covers the whole repo.
 - **coding behaviour** — Coding guidelines. karpathy/karpathy-guidelines governs how a change is made: assumptions, size, what it may touch, how it is verified. Where the guidelines say stop and ask, Long runs still holds: ask before the first edit, and mid-run stop only for a question the code cannot answer.
-- **turning repeated corrections into checks** — mine (patched). A correction that comes twice is turned into a check in the same session, as the Verifying section says. mine/correct is the explicit-invoke sweep across the repository: it fixes each repeated mistake at the highest level that works (architecture, then types, then a lint whose error names the fix, then a test) and writes prose last. karpathy/karpathy-guidelines still governs how each change is made.
-- **proving behaviour in the running app** — mine (patched). mine/drive is explicit-invoke only. It proposes the verification toolset, local versus CI, for the author to choose, then generates a project-local verify-<app> skill with a feature map; once one exists, it is where the Verifying section's evidence comes from.
-- **staging a task under usage limits** — mine (patched). mine/scope is explicit-invoke only: it stages, budgets and routes a task when asked by name, and never fires on its own. mine/explore is explicit-invoke too: it settles a choice between approaches by building each in a throwaway local clone and measuring it. Coding behaviour inside each chunk stays with karpathy/karpathy-guidelines.
 - **prose style** — mine (patched). mine/plain-english sets how prose a person reads is written: openings that name the problem, headings that are the reader's questions, every new term explained in everyday words, and the skim check. It fires on its own, because drafting happens inside other tasks. vercel/writing-guidelines keeps the base rules and the review format and holds wherever plain-english says nothing; a repository's docs/writing.md outranks both.
 
 Skills left out on purpose, with the reason for each: run `skills-setup list`.

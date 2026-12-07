@@ -15,7 +15,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 006 | [Count what actually loads in the session cost measure](006-count-what-loads-in-session-cost.md) | P1 | M | 3 / 6 / 10 (guess) | none | DONE |
 | 007 | [Load the estimate rules only when `/scope` runs](007-load-estimate-rules-only-in-scope.md) | P2 | L | 5 / 9 / 15 (guess) | 006 | DONE |
 | 008 | [Match review cost to risk](008-match-review-cost-to-risk.md) | P2 | S | 1 / 2 / 4 (guess) | none | DONE |
-| 009 | [Route only skills the model can invoke](009-route-only-invocable-skills.md) | P2 | S | 1 / 2 / 4 (guess) | 006 | TODO |
+| 009 | [Route only skills the model can invoke](009-route-only-invocable-skills.md) | P2 | S | 1 / 2 / 4 (guess) | 006 | DONE |
 | 010 | [Move rarely used personal rules out of the global instruction file](010-move-rare-global-rules-to-a-skill.md) | P3 | S | 1 / 1 / 2 (guess) | none | DONE |
 | 011 | [One prose skill instead of two](011-one-prose-skill.md) | P3 | M | 2 / 3 / 6 (guess) | 006, 009 | TODO |
 | 012 | [Deny the other forms of never-run git commands](012-deny-other-forms-of-git-commands.md) | P1 | M | 2 / 4 / 7 (guess) | none | DONE |

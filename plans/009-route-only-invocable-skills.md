@@ -93,10 +93,10 @@ Run `node scripts/session-cost.mjs`. Lower each budget in `test/session-cost.tes
 
 ## Done criteria
 
-- [ ] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
-- [ ] `node --test test/routing.test.mjs` passes and was seen failing on the old file
-- [ ] `node scripts/session-cost.mjs` shows each profile about 330 tokens lower
-- [ ] `plans/README.md` status row updated
+- [x] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
+- [x] `node --test test/routing.test.mjs` passes and was seen failing on the old file
+- [x] `node scripts/session-cost.mjs` shows each profile about 330 tokens lower
+- [x] `plans/README.md` status row updated
 
 ## STOP conditions
 

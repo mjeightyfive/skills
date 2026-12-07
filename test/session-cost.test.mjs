@@ -7,14 +7,15 @@ const { profiles } = JSON.parse(readFileSync(new URL('../skills.json', import.me
 // Re-based on 2026-12-07 for the measure that counts what Claude Code loads: the whole
 // AGENTS.md, every skill the model may invoke, and 3 characters per token. Web and motion
 // lowered by 420 and 2,120 when skills.json marked rarely needed upstream skills user-invoked.
-// Every profile lowered by about 1,120 when the estimate rules moved into the scope skill's reference.
+// Every profile lowered by about 1,120 when the estimate rules moved into the scope skill's reference,
+// and by 440 to 500 when routing entries about skills the model cannot invoke were cut.
 const budgets = {
-  core: 6360,
-  web: 7050,
-  motion: 7240,
-  cli: 6360,
-  mobile: 6650,
-  swift: 6530,
+  core: 5920,
+  web: 6580,
+  motion: 6740,
+  cli: 5920,
+  mobile: 6210,
+  swift: 6090,
 };
 
 for (const profile of Object.keys(profiles)) {
