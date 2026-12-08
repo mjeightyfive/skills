@@ -85,10 +85,10 @@ Run the policy sync and `node scripts/session-cost.mjs`. If a budget is exceeded
 
 ## Done criteria
 
-- [ ] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
-- [ ] The scratch check stops the chain on a staged fake key and passes on an empty stage
-- [ ] The line is absent from nothing but the commit block: `grep -c "gitleaks" template/AGENTS.md` prints 1
-- [ ] `plans/README.md` status row updated
+- [x] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
+- [x] The scratch check stops the chain on a staged fake key and passes on an empty stage
+- [x] The line is absent from nothing but the commit block: `grep -c "gitleaks" template/AGENTS.md` prints 1
+- [x] `plans/README.md` status row updated
 
 ## STOP conditions
 
@@ -108,3 +108,11 @@ Run the policy sync and `node scripts/session-cost.mjs`. If a budget is exceeded
 
 - The scanner's subcommands may change again. The line is checked only when someone runs it.
 - Template prose outside the policy markers is copied once, so existing projects get the line only if the commit block is in a marked section. Say which in the report.
+
+## Outcome
+
+- The line is `if command -v gitleaks >/dev/null; then gitleaks git --pre-commit --redact --staged --verbose; fi &&`, the command in the scanner's own pre-commit hook definition for v8.19 and later.
+- Step 2's suggested shape, `command -v gitleaks >/dev/null && <scan> || true`, hides a finding: `|| true` turns a failed scan, and a failed gate before it, into success. The `if` form stops the chain on a finding and passes when the scanner is absent.
+- The scanner was not installed here, so the scratch check used a stand-in script with the same arguments. The real scanner's output is untested.
+- An older scanner without the `git` subcommand exits non-zero, so the chain stops rather than commits unscanned.
+- Reporting back is a marked policy section, so `update` brings the line to existing projects.
