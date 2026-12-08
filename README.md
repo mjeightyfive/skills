@@ -46,24 +46,24 @@ ones ran high or low. [Using scope and explore](docs/scope.md) has the details.
 
 ## What does the skill set cost, and what does it save?
 
-With the core profile it costs about 7,480 tokens on every request in Claude Code. Nobody has
+With the core profile it costs about 5,830 tokens on every request in Claude Code. Nobody has
 measured yet whether it saves more than that. A token is about three characters of text that a
 model reads. Claude Code reports how many tokens each part of a session's context takes, and on
 2026-12-07 it showed this ratio for the instruction files: `CLAUDE.md`, `AGENTS.md` and the
 memory index that load into every request.
 
 That fixed cost has three parts. The first is the whole `AGENTS.md` a new project receives,
-about 6,230 tokens. The second is the list of which skill owns what, about 820 tokens. The
+about 5,130 tokens. The second is the list of which skill owns what, about 350 tokens. The
 third is the skill list: the name and description of each installed skill, including the
-user-level ones, about 430 tokens. A skill that sets `disable-model-invocation: true` adds
+user-level ones, about 360 tokens. A skill that sets `disable-model-invocation: true` adds
 nothing, because Claude Code leaves it out of that list. Five of the six skills this
 repository owns set it.
 
 `node scripts/session-cost.mjs` measures each profile, and a test fails when a profile goes
 over its budget. Skills from other sources are not in this repository, so their description
 sizes come from `data/skill-descriptions.json`. Run `skills-setup descriptions` to refresh it
-after adding a skill. The web profile costs about 8,160 tokens and the motion profile about
-8,350. Both would cost more, but `userInvoked` in `skills.json` marks the rarely needed skills
+after adding a skill. The web profile costs about 6,510 tokens and the motion profile about
+6,670. Both would cost more, but `userInvoked` in `skills.json` marks the rarely needed skills
 from other sources. They still install and run when someone types their name, and Claude Code
 leaves their descriptions out, which saves about 425 tokens per request in web and 2,120 in
 motion. [How the set is put together](docs/manifest.md) explains how.
@@ -78,6 +78,54 @@ a fresh review, plain wording and checking the window before a job may save abou
 reviews and estimates, the likely net saving is about 1,600 tokens per task. The range runs from
 a loss of 6,700 to a saving of 13,800 tokens, and a session with only one task likely costs
 more than it saves.
+
+## How much do plans 006 to 020 save per task?
+
+They take about 1,530 tokens off every request in the core profile. A typical task then reads
+about 43,000 fewer tokens. Most of those tokens are cache reads, which cost little, so the
+saving is under 1% of what a typical request reads. Three techniques give these figures, and
+each works for any change to the rules.
+
+**Run the same measure on both versions.** `git archive <commit> | tar -x -C <folder>` copies
+the files of an older commit into a folder, and leaves the working copy alone. That commit's
+own `scripts/session-cost.mjs` then measures the fixed cost per request before the change:
+
+| Profile | Before plan 006 | Now | Saved per request |
+|---|---|---|---|
+| core | 7,360 | 5,830 | 1,530 |
+| web | 8,470 | 6,510 | 1,960 |
+| motion | 10,360 | 6,670 | 3,690 |
+
+A skill's own text is counted the same way, at three characters per token. It loads when the
+skill runs, and every later request in the session reads it again. After it loads, `/scope` now
+costs about 1,900 tokens less per request, `/drive` about 470 and `/improve` about 240.
+`/improve` saves about 2,500 more when it would have read a reference file that described two
+switched-off steps. That file is now deleted.
+
+**Count the requests in a task.** Claude Code keeps each session as a JSONL file, one JSON
+record per line, under `~/.claude/projects/`. Each model request is one assistant message with
+its own id and a `usage` record. A sample of 55 recent sessions made 8 requests at the 25th
+percentile, 28 at the median, 85 at the 75th and 215 at the 90th. The saving per task is the
+saving per request times the number of requests:
+
+| Session | Requests | Tokens read saved, core | At the cache-read price |
+|---|---|---|---|
+| Small | 8 | about 12,000 | about 1,200 |
+| Median | 28 | about 43,000 | about 4,300 |
+| Large | 85 | about 130,000 | about 13,000 |
+| Long | 215 | about 330,000 | about 33,000 |
+
+**Weigh the saving by the cache.** The same `usage` records split each request's input into
+cache reads, cache writes and new input. In the sample, 98% of input tokens were cache reads.
+On the API a cache read costs a tenth of a normal input token. Plan limits probably count cache
+reads for less as well, but the exact weighting is not published. The average request read
+about 211,000 tokens, so the fixed cost of the rules is under 1% of it. Short sessions with a
+small context save a few percent.
+
+The larger savings come from what the rules ask an agent to do, and this measure cannot see
+them. A passing check prints one line instead of thousands of tokens. A text-only change gets a
+cheap review. A long session moves to a fresh one through the plan file. The usage log below is
+how those savings get measured.
 
 ## How do we track the savings?
 
