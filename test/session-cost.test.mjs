@@ -9,13 +9,15 @@ const { profiles } = JSON.parse(readFileSync(new URL('../skills.json', import.me
 // lowered by 420 and 2,120 when skills.json marked rarely needed upstream skills user-invoked.
 // Every profile lowered by about 1,120 when the estimate rules moved into the scope skill's reference,
 // and by 440 to 500 when routing entries about skills the model cannot invoke were cut.
+// Every profile lowered by about 100 when plain-english took over vercel/writing-guidelines.
+// Every profile raised by 40 for the 100-character secret-scan line in the printed commit block.
 const budgets = {
-  core: 5920,
-  web: 6580,
-  motion: 6740,
-  cli: 5920,
-  mobile: 6210,
-  swift: 6090,
+  core: 5870,
+  web: 6520,
+  motion: 6680,
+  cli: 5870,
+  mobile: 6150,
+  swift: 6030,
 };
 
 for (const profile of Object.keys(profiles)) {
@@ -58,7 +60,7 @@ test('a skill list entry counts at most 1,536 characters, as Claude Code caps it
 test('a profile skill missing from the snapshot names the command that refreshes it', () => {
   assert.throws(
     () => sessionCost('core', { snapshot: {} }),
-    /vercel\/writing-guidelines[\s\S]*skills-setup descriptions/,
+    /karpathy\/karpathy-guidelines[\s\S]*skills-setup descriptions/,
   );
 });
 

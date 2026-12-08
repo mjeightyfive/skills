@@ -49,9 +49,8 @@ Four habits support them:
 
 ## How does it fit Vercel's writing rules?
 
-`vercel/writing-guidelines` fetches Vercel's rules on every review. They stay the base, and
-they hold wherever `plain-english` says nothing. Where the two conflict, the style wins in two
-places:
+`plain-english` fetches Vercel's rules on every review. They stay the base, and they hold
+wherever the style says nothing. Where the two conflict, the style wins in two places:
 
 - A question in body text is allowed when the next sentence answers it.
 - Imperatives are for steps only.

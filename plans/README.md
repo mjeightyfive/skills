@@ -17,9 +17,9 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 008 | [Match review cost to risk](008-match-review-cost-to-risk.md) | P2 | S | 1 / 2 / 4 (guess) | none | DONE |
 | 009 | [Route only skills the model can invoke](009-route-only-invocable-skills.md) | P2 | S | 1 / 2 / 4 (guess) | 006 | DONE |
 | 010 | [Move rarely used personal rules out of the global instruction file](010-move-rare-global-rules-to-a-skill.md) | P3 | S | 1 / 1 / 2 (guess) | none | DONE |
-| 011 | [One prose skill instead of two](011-one-prose-skill.md) | P3 | M | 2 / 3 / 6 (guess) | 006, 009 | TODO |
+| 011 | [One prose skill instead of two](011-one-prose-skill.md) | P3 | M | 2 / 3 / 6 (guess) | 006, 009 | DONE |
 | 012 | [Deny the other forms of never-run git commands](012-deny-other-forms-of-git-commands.md) | P1 | M | 2 / 4 / 7 (guess) | none | DONE |
-| 013 | [Scan staged files for secrets before a commit](013-scan-staged-files-for-secrets.md) | P3 | S | 1 / 2 / 4 (guess) | none | TODO |
+| 013 | [Scan staged files for secrets before a commit](013-scan-staged-files-for-secrets.md) | P3 | S | 1 / 2 / 4 (guess) | none | DONE |
 | 014 | [Trim `/drive` to what the built-in run skill lacks](014-trim-drive-to-what-run-lacks.md) | P3 | M | 3 / 5 / 9 (guess) | none | DONE |
 | 015 | [Cut dead and repeated text from `/scope` and `/improve`](015-cut-dead-and-repeated-text-in-scope-and-improve.md) | P3 | L | 4 / 8 / 14 (guess) | 007 | DONE |
 | 016 | [Load rarely needed upstream skills only when someone invokes them](016-load-rare-upstream-skills-on-demand.md) | P2 | M | 3 / 5 / 9 (guess) | none | DONE |

@@ -28,3 +28,11 @@ test('every /command the docs name is an own skill', () => {
     .map((m) => m[1]).filter((c) => !own.includes(c) && !NOT_SKILLS.has(c)).map((c) => `${f}: /${c} -> name an own skill`));
   assert.deepEqual(hits, []);
 });
+
+test('no skill a profile installs is also excluded on purpose', () => {
+  const excluded = Object.keys(manifest.exclude);
+  const isExcluded = (ref) => excluded.some((key) => key === ref || (key.endsWith('/*') && ref.startsWith(key.slice(0, -1))));
+  const installed = [...Object.values(manifest.profiles).flatMap((p) => p.skills), ...manifest.global.skills];
+  const both = [...new Set(installed.filter(isExcluded))].map((ref) => `${ref}: in a profile and in exclude, keep one`);
+  assert.deepEqual(both, []);
+});

@@ -102,11 +102,11 @@ Start a fresh session in a scratch project that installs the profile. Ask it to 
 
 ## Done criteria
 
-- [ ] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
-- [ ] `grep -rn "writing-guidelines" skills.json` shows one match, inside `exclude`, with a reason
-- [ ] `skills/plain-english/UPSTREAM.md` names the source and the licence
-- [ ] `node scripts/session-cost.mjs` shows each profile about 100 tokens lower
-- [ ] `plans/README.md` status row updated
+- [x] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
+- [x] `grep -rn "writing-guidelines" skills.json` shows one match, inside `exclude`, with a reason
+- [x] `skills/plain-english/UPSTREAM.md` names the source and the licence
+- [x] `node scripts/session-cost.mjs` shows each profile about 100 tokens lower
+- [x] `plans/README.md` status row updated
 
 ## STOP conditions
 

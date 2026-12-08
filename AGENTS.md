@@ -138,7 +138,7 @@ A check counts only if it could have failed. Spend tokens on checks that print a
 <!-- skills:policy:verifying:end -->
 
 
-<!-- skills:policy:writing:begin hash="55fed4ce972a1234" -->
+<!-- skills:policy:writing:begin hash="c0fcfa0312454ea2" -->
 
 ## Writing
 
@@ -153,11 +153,11 @@ is about. Many readers read English as a second language.
 - Use common words and full sentences of about 20 words. No idioms, no regional words, and
   imperatives only for steps.
 - This covers replies, reports, plans, commit messages and docs. Pages and notes follow
-  `plain-english`, which layers on `writing-guidelines`.
+  `plain-english`.
 
 <!-- skills:policy:writing:end -->
 
-<!-- skills:policy:reporting-back:begin hash="98dc2b7a0b4cbea7" -->
+<!-- skills:policy:reporting-back:begin hash="6735c6fa3463e3f1" -->
 
 ## Reporting back
 
@@ -190,6 +190,7 @@ git switch -c <branch>
 cd <repo> &&
 <gate> &&
 git add <explicit paths> &&
+if command -v gitleaks >/dev/null; then gitleaks git --pre-commit --redact --staged --verbose; fi &&
 git commit -m "$(cat <<'EOF'
 <message>
 EOF
@@ -219,10 +220,10 @@ Profile `core`. Generated from the skills manifest — edit there, not here.
 
 - **motion and animation** — Motion skills. The motion skills own motion.
 - **coding behaviour** — Coding guidelines. karpathy/karpathy-guidelines governs how a change is made: assumptions, size, what it may touch, how it is verified. Where the guidelines say stop and ask, Long runs still holds: ask before the first edit, and mid-run stop only for a question the code cannot answer.
-- **prose style** — mine (patched). mine/plain-english sets how prose a person reads is written: openings that name the problem, headings that are the reader's questions, every new term explained in everyday words, and the skim check. It fires on its own, because drafting happens inside other tasks. vercel/writing-guidelines keeps the base rules and the review format and holds wherever plain-english says nothing; a repository's docs/writing.md outranks both.
+- **prose style** — mine (patched). mine/plain-english sets how prose a person reads is written: openings that name the problem, headings that are the reader's questions, every new term explained in everyday words, and the skim check. It fires on its own, because drafting happens inside other tasks. Its review fetches Vercel's writing rules, which hold wherever plain-english says nothing; a repository's docs/writing.md outranks both.
 
 Skills left out on purpose, with the reason for each: run `skills-setup list`.
 
-8 skills installed. Run `skills-setup list` to see them.
+7 skills installed. Run `skills-setup list` to see them.
 
 <!-- skills:end -->

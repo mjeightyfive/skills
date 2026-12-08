@@ -49,7 +49,7 @@
   "profiles": {
     "core": {
       "description": "Any repository, any stack.",
-      "skills": ["mine/improve", "mine/scope", "mine/explore", "mine/correct", "mine/drive", "mine/plain-english", "vercel/writing-guidelines", "karpathy/karpathy-guidelines"]
+      "skills": ["mine/improve", "mine/scope", "mine/explore", "mine/correct", "mine/drive", "mine/plain-english", "karpathy/karpathy-guidelines"]
     },
     "web": {
       "description": "React, Next.js, Tailwind.",
@@ -130,8 +130,13 @@
       "recheck": "The interface set's version is deeper (6 reference files). Swap if WIG coverage proves too shallow."
     },
     "jakub/better-writing": {
-      "reason": "Competes with vercel/writing-guidelines on \"review my copy\". Tier 2 beats tier 3.",
-      "losesTo": "vercel/writing-guidelines"
+      "reason": "Competes with mine/plain-english on \"review my copy\". Tier 1 beats tier 3.",
+      "losesTo": "mine/plain-english"
+    },
+    "vercel/writing-guidelines": {
+      "reason": "Its rules now live in mine/plain-english, whose review fetches the same Vercel rules. Listing both cost a second description on every request.",
+      "losesTo": "mine/plain-english",
+      "recheck": "If upstream starts to hold rules in the skill instead of fetching them, compare with skills/plain-english/UPSTREAM.md."
     },
     "jakub/better-interface": {
       "reason": "Auto-triggering aggregator over the better-* set. Fires on any \"review my UI\", colliding with web-design-guidelines, then re-enters the individual skills.",
@@ -222,7 +227,7 @@
     {
       "domain": "prose style",
       "owner": "mine",
-      "rule": "mine/plain-english sets how prose a person reads is written: openings that name the problem, headings that are the reader's questions, every new term explained in everyday words, and the skim check. It fires on its own, because drafting happens inside other tasks. vercel/writing-guidelines keeps the base rules and the review format and holds wherever plain-english says nothing; a repository's docs/writing.md outranks both."
+      "rule": "mine/plain-english sets how prose a person reads is written: openings that name the problem, headings that are the reader's questions, every new term explained in everyday words, and the skim check. It fires on its own, because drafting happens inside other tasks. Its review fetches Vercel's writing rules, which hold wherever plain-english says nothing; a repository's docs/writing.md outranks both."
     }
   ]
 }

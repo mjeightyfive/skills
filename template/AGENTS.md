@@ -128,7 +128,7 @@ is about. Many readers read English as a second language.
 - Use common words and full sentences of about 20 words. No idioms, no regional words, and
   imperatives only for steps.
 - This covers replies, reports, plans, commit messages and docs. Pages and notes follow
-  `plain-english`, which layers on `writing-guidelines`.
+  `plain-english`.
 
 <!-- skills:policy:writing:end -->
 
@@ -165,6 +165,7 @@ git switch -c <branch>
 cd <repo> &&
 <gate> &&
 git add <explicit paths> &&
+if command -v gitleaks >/dev/null; then gitleaks git --pre-commit --redact --staged --verbose; fi &&
 git commit -m "$(cat <<'EOF'
 <message>
 EOF
