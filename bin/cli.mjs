@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync, cpSync, lstatSync, readlinkSync, symlinkSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, cpSync, lstatSync, readlinkSync, realpathSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, posix, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePolicySections, syncAgentsMd, ROUTING_BEGIN, ROUTING_END } from './agents-md.mjs';
 import { isSkillsCheckout, refreshModels } from './models.mjs';
@@ -422,6 +423,314 @@ function applySkillOverrides(profileName) {
   }
 }
 
+// ---------------------------------------------------------------- overwrites
+
+const OVERWRITE_FIELDS = { Find: 'find', Replace: 'replace', Add: 'add' };
+
+/**
+ * The overwrites in one skill's `OVERWRITES.md`. Each `## <id>` section has a `Why:` line, a
+ * `File:` line with a path inside the skill, and then a `Find:` block and a `Replace:` block, or
+ * one `Add:` block that holds a whole file. Each block is fenced with `~~~`. Text before the first
+ * section and other lines inside a section are notes. Throws, naming the skill and the id, on a
+ * section that breaks the format.
+ */
+export function parseOverwrites(text, skill) {
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const sections = [];
+  let current = null;
+  let label = null;
+  const fail = (message) => {
+    throw new Error(`${skill} overwrite ${current?.id ?? '(before the first section)'}: ${message}`);
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const fence = line.match(/^(~{3,})[^~]*$/);
+    if (fence) {
+      if (!current || !label) fail(`the block at line ${i + 1} has no Find:, Replace: or Add: line before it`);
+      const close = new RegExp(`^~{${fence[1].length},}[ \\t]*$`);
+      const start = i + 1;
+      const body = [];
+      for (i = start; i < lines.length && !close.test(lines[i]); i++) body.push(lines[i]);
+      if (i === lines.length) fail(`the block at line ${start} is never closed`);
+      if (current[OVERWRITE_FIELDS[label]] !== undefined) fail(`it has two ${label} blocks`);
+      current[OVERWRITE_FIELDS[label]] = body.join('\n');
+      label = null;
+      continue;
+    }
+    if (label && line.trim()) fail(`${label}: is not followed by a ~~~ block`);
+    const heading = line.match(/^## +(.+?)[ \t]*$/);
+    if (heading) {
+      current = { id: heading[1].replace(/`/g, '') };
+      sections.push(current);
+      continue;
+    }
+    const field = line.match(/^(Why|File|Find|Replace|Add):[ \t]*(.*?)[ \t]*$/);
+    if (!field || !current) continue;
+    const [, key, value] = field;
+    if (key === 'Why') current.why = value;
+    else if (key === 'File') current.file = value.replace(/`/g, '');
+    else if (value) fail(`${key}: has text after it; its text goes in the ~~~ block below it`);
+    else label = key;
+  }
+  if (label) fail(`${label}: is not followed by a ~~~ block`);
+
+  const ids = new Set();
+  for (const section of sections) {
+    current = section;
+    if (!/^[a-z0-9][a-z0-9-]*$/.test(section.id)) fail('the id is not lower-case letters, digits and hyphens');
+    if (ids.has(section.id)) fail('the id is used twice');
+    ids.add(section.id);
+    if (!section.why) fail('it has no Why: line');
+    if (!section.file) fail('it has no File: line');
+    const file = section.file;
+    if (file.startsWith('/') || file.includes('\\') || posix.normalize(file) !== file || file.split('/').includes('..')) {
+      fail(`File: ${file} is not a plain path inside the skill folder`);
+    }
+    if (section.add !== undefined) {
+      if (section.find !== undefined || section.replace !== undefined) fail('it has an Add: block and a Find: or Replace: block');
+      continue;
+    }
+    if (section.find === undefined || section.replace === undefined) fail('it needs a Find: block and a Replace: block, or one Add: block');
+    if (!section.find) fail('its Find: block is empty');
+    // When one text holds the other, an applied overwrite cannot be told apart from a published one.
+    if (section.find.includes(section.replace) || section.replace.includes(section.find)) {
+      fail('its Find: and Replace: texts contain one another');
+    }
+  }
+  return sections.map(({ id, why, file, find, replace, add }) => (add === undefined ? { id, why, file, find, replace } : { id, why, file, add }));
+}
+
+const exists = (path) => {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+const emptyReport = () => ({ applied: [], present: [], skipped: [], warnings: [] });
+
+/**
+ * Whether `file` stays inside `folder`, a real path, once every link on the way is followed. A
+ * file that does not exist yet is judged by the nearest folder above it that does. A broken link
+ * counts as outside.
+ */
+function staysInside(folder, file) {
+  let probe = file;
+  while (!exists(probe)) probe = dirname(probe);
+  try {
+    const real = realpathSync(probe);
+    return real === folder || real.startsWith(folder + sep);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Apply parsed overwrites to one skill folder, whose real path is `folder`, adding what happened
+ * to `report`. An overwrite already in place is skipped, so a second run changes nothing. A Find
+ * text that is missing or appears twice, or a file that a link takes outside the folder, is
+ * reported and left alone, and the others still apply.
+ */
+function applySkillOverwrites(folder, overwrites, skill, report) {
+  for (const o of overwrites) {
+    try {
+      applyOne(folder, o, `${skill} overwrite ${o.id}`, report);
+    } catch (err) {
+      report.warnings.push(`${skill} overwrite ${o.id}: ${o.file} could not be read or written (${err.code ?? err.message}), so it was not applied`);
+    }
+  }
+}
+
+/** Apply one overwrite to the skill folder whose real path is `folder`. */
+function applyOne(folder, o, name, report) {
+  const file = join(folder, o.file);
+  if (!staysInside(folder, file)) {
+    report.warnings.push(`${name}: ${o.file} leads outside the skill folder through a link, so it was not applied`);
+    return;
+  }
+  if (o.add !== undefined) {
+    const content = `${o.add}\n`;
+    if (!exists(file)) {
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, content);
+      report.applied.push(name);
+    } else if (readFileSync(file, 'utf8') === content) {
+      report.present.push(name);
+    } else {
+      report.warnings.push(`${name}: ${o.file} already exists with other text, so it was left alone`);
+    }
+    return;
+  }
+  if (!existsSync(file)) {
+    report.warnings.push(`${name}: ${o.file} is missing, so it was not applied`);
+    return;
+  }
+  const text = readFileSync(file, 'utf8');
+  const finds = text.split(o.find).length - 1;
+  if (finds === 0 && text.includes(o.replace)) {
+    report.present.push(name);
+  } else if (finds === 1) {
+    const at = text.indexOf(o.find);
+    writeFileSync(file, text.slice(0, at) + o.replace + text.slice(at + o.find.length));
+    report.applied.push(name);
+  } else {
+    const why = finds ? `appears ${finds} times in ${o.file}` : `is missing from ${o.file}`;
+    report.warnings.push(`${name}: its Find text ${why}, so it was not applied`);
+  }
+}
+
+/**
+ * The real path of `.agents/skills/<skill>/` under `cwd`, or null when it, or `.agents/skills/`
+ * itself, resolves elsewhere, such as through a link into a skills checkout or another project.
+ */
+function installedFolder(cwd, skill) {
+  const parent = join(realpathSync(cwd), '.agents', 'skills');
+  const real = realpathSync(join(cwd, '.agents', 'skills', skill));
+  return dirname(real) === parent ? real : null;
+}
+
+/** The parsed overwrites a project keeps for one skill, or null when it keeps none. Throws on a broken file. */
+function projectOverwrites(cwd, skill) {
+  const source = join(cwd, '.agents', 'overwrites', skill, 'OVERWRITES.md');
+  return existsSync(source) ? parseOverwrites(readFileSync(source, 'utf8'), skill) : null;
+}
+
+/**
+ * Copy `template/overwrites/` to `.agents/overwrites/` under `cwd`, only when the project has no
+ * `.agents/overwrites/` at all, so a project's own folder is never changed. A skills checkout,
+ * the one the CLI runs from or any other, gets nothing: its skills are the published source.
+ * Returns whether it copied.
+ */
+export function seedOverwrites(cwd = CWD, root = ROOT) {
+  const seeds = join(root, 'template', 'overwrites');
+  const dest = join(cwd, '.agents', 'overwrites');
+  if (!existsSync(seeds) || exists(dest)) return false;
+  if (realpathSync(cwd) === realpathSync(root) || isSkillsCheckout(cwd)) return false;
+  mkdirSync(dirname(dest), { recursive: true });
+  cpSync(seeds, dest, { recursive: true });
+  return true;
+}
+
+/**
+ * Apply the overwrites a project keeps in `.agents/overwrites/<skill>/OVERWRITES.md` to its
+ * installed `.agents/skills/<skill>/`. A skill the lockfile does not list may be the project's
+ * own, and a skill folder that links outside `.agents/skills/` may be a skills checkout or
+ * another project, so neither is touched. Returns what happened; prints nothing.
+ */
+export function applyOverwrites(cwd = CWD) {
+  const report = emptyReport();
+  const sources = join(cwd, '.agents', 'overwrites');
+  if (!existsSync(sources)) return report;
+  const lockPath = join(cwd, 'skills-lock.json');
+  const lock = existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, 'utf8')).skills ?? {} : null;
+
+  for (const skill of readdirSync(sources).sort()) {
+    if (!existsSync(join(sources, skill, 'OVERWRITES.md'))) continue;
+    const target = join(cwd, '.agents', 'skills', skill);
+    if (!existsSync(target)) {
+      report.skipped.push(`${skill}: has overwrites but is not installed, so they were not applied`);
+      continue;
+    }
+    const real = installedFolder(cwd, skill);
+    if (!real) {
+      report.skipped.push(`${skill}: links to a folder outside .agents/skills, so it was left alone`);
+      continue;
+    }
+    if (lock && !(skill in lock)) {
+      report.skipped.push(`${skill}: not in skills-lock.json, so it may be the project's own, left alone`);
+      continue;
+    }
+    let overwrites;
+    try {
+      overwrites = projectOverwrites(cwd, skill);
+    } catch (err) {
+      report.warnings.push(`${err.message}, so no overwrite of ${skill} was applied`);
+      continue;
+    }
+    applySkillOverwrites(real, overwrites, skill, report);
+  }
+  return report;
+}
+
+function printOverwrites({ applied, present, skipped, warnings }, where) {
+  for (const name of applied) console.log(`${c.green('✓')} ${where} ${name}`);
+  if (present.length) console.log(`${c.dim('·')} ${where} ${c.dim(`${present.length} overwrites already in place`)}`);
+  for (const line of skipped) console.log(`${c.dim('·')} ${where} ${c.dim(line)}`);
+  for (const line of warnings) console.error(`${c.yellow('warn')} ${line}`);
+}
+
+function applyOverwritesStep() {
+  let report;
+  try {
+    if (seedOverwrites()) {
+      console.log(`${c.green('✓')} .agents/overwrites ${c.dim('seeded from the template; edit it to keep this project\'s changes to its skills')}`);
+    }
+    report = applyOverwrites();
+  } catch (err) {
+    console.error(`${c.yellow('warn')} overwrites were not applied: ${err.message}`);
+    return;
+  }
+  printOverwrites(report, '.agents/skills');
+}
+
+// ---------------------------------------------------------------- bundle
+
+/** Every link under `dir`, by path relative to it. */
+function linksUnder(dir, base = dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    const stat = lstatSync(path);
+    if (stat.isSymbolicLink()) return [path.slice(base.length + 1)];
+    return stat.isDirectory() ? linksUnder(path, base) : [];
+  });
+}
+
+/**
+ * Write `<skill>.zip` to `outDir`, with the skill folder at its top: a copy of the installed
+ * `.agents/skills/<skill>/` with the project's overwrites applied, for upload in the chat app. The
+ * installed skill is left alone. Throws on a name that is not an installed skill.
+ */
+export function bundle(skill, outDir, cwd = CWD) {
+  if (!skill || !/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(skill)) {
+    throw new Error(`"${skill ?? ''}" is not a skill name. Usage: skills-setup bundle <skill> [--out <dir>]`);
+  }
+  const installed = join(cwd, '.agents', 'skills', skill);
+  if (!existsSync(join(installed, 'SKILL.md'))) {
+    throw new Error(`.agents/skills/${skill}/SKILL.md does not exist here. Run bundle in a project where ${skill} is installed.`);
+  }
+  const real = installedFolder(cwd, skill);
+  if (!real) throw new Error(`.agents/skills/${skill} links to a folder outside .agents/skills, so no ZIP was written.`);
+  // A link would carry the files it points to into the ZIP.
+  const links = linksUnder(real);
+  if (links.length) {
+    throw new Error(`.agents/skills/${skill}/ holds links (${links.join(', ')}), so no ZIP was written. Replace each with the files it should hold.`);
+  }
+  const overwrites = projectOverwrites(cwd, skill);
+  const out = resolve(cwd, outDir ?? tmpdir());
+  const zip = join(out, `${skill}.zip`);
+  const report = emptyReport();
+  const stage = mkdtempSync(join(tmpdir(), 'skills-bundle-'));
+  try {
+    const copy = join(stage, skill);
+    cpSync(real, copy, { recursive: true });
+    if (overwrites) applySkillOverwrites(realpathSync(copy), overwrites, skill, report);
+    mkdirSync(out, { recursive: true });
+    // zip adds to an archive that exists, so an entry a removed overwrite added would stay.
+    rmSync(zip, { force: true });
+    try {
+      execFileSync('zip', ['-r', '-q', '-X', zip, skill], { cwd: stage, stdio: ['ignore', 'ignore', 'pipe'] });
+    } catch (err) {
+      if (err.code === 'ENOENT') throw new Error('the zip command is missing. Install it, then run bundle again.');
+      throw new Error(`zip failed: ${String(err.stderr ?? err.message).trim()}`);
+    }
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
+  return { zip, report };
+}
+
 // ---------------------------------------------------------------- audit
 
 async function ghJson(path) {
@@ -619,6 +928,9 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           Show what a profile resolves to, and what is excluded and why.
   ${c.cyan('global')}
           Install the user-level skills once.
+  ${c.cyan('bundle')}  <skill> [--out <dir>]
+          Write <skill>.zip with this project's overwrites applied, for upload in the
+          chat app. The default folder is the system temp folder.
   ${c.cyan('calibration')} [--file <data>/usage-calibration.jsonl]
           Check the usage log against the scope row format. Read-only.
   ${c.cyan('calibration add')} estimate|result --json '<row>' [--file ...]
@@ -651,6 +963,7 @@ if (invokedDirectly) {
       console.log(`${c.bold('Installing')} profile ${c.cyan(profile)} for ${c.dim(agents.join(', '))}`);
       install(groupBySource(resolveProfile(profile)), { agents, local });
       console.log();
+      applyOverwritesStep();
       seedTemplate();
       applySkillOverrides(profile);
       writeAgents(profile);
@@ -659,7 +972,7 @@ if (invokedDirectly) {
         console.log(c.green('✓') + ' CLAUDE.md → AGENTS.md');
       }
       warnClaudeLink();
-      console.log(`\n${c.green('Done.')} ${c.dim('Commit skills-lock.json and .agents/skills so the set is reproducible.')}`);
+      console.log(`\n${c.green('Done.')} ${c.dim('Commit skills-lock.json, .agents/skills and .agents/overwrites so the set is reproducible.')}`);
       break;
     }
     case 'update': {
@@ -703,6 +1016,7 @@ if (invokedDirectly) {
           }
         }
       }
+      applyOverwritesStep();
       // After skillOverrides, so a file that write creates gets the rules in the same run.
       applySkillOverrides(target);
       applyTemplateSettings();
@@ -722,6 +1036,18 @@ if (invokedDirectly) {
     }
     case 'global': {
       install(groupBySource(MANIFEST.global.skills), { agents, global: true });
+      break;
+    }
+    case 'bundle': {
+      let result;
+      try {
+        result = bundle(process.argv[3], arg('--out'));
+      } catch (err) {
+        die(err.message);
+      }
+      printOverwrites(result.report, 'bundle');
+      console.log(`${c.green('✓')} ${result.zip}`);
+      console.log('Upload it in the chat app under Settings > Capabilities, in the Skills section.');
       break;
     }
     case 'audit':

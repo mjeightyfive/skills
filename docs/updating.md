@@ -54,7 +54,7 @@ npx -y skills@latest update -g -y
 Commit each consumer once its own gate passes, from the consumer's root:
 
 ```bash
-git add skills-lock.json .agents/skills .claude/skills .claude/settings.json AGENTS.md &&
+git add skills-lock.json .agents/skills .agents/overwrites .claude/skills .claude/settings.json AGENTS.md &&
 git commit -m "Update agent skills"
 ```
 
@@ -159,6 +159,80 @@ two-space JSON only when an entry is added. When the file is not valid JSON or h
 rules: `init` seeds a missing one whole. When `update` creates the file to write
 `skillOverrides`, it adds the rules to that new file in the same run, but not the template's
 `allow` list. The Cursor rules file is still copied once and never merged.
+
+**A project keeps its own changes to installed skills in `.agents/overwrites/`.** Every
+`update` replaces `.agents/skills/`, so an edit made there by hand is lost. A project keeps one
+file per skill instead, `.agents/overwrites/<skill>/OVERWRITES.md`. `init` and `update` apply it
+to `.agents/skills/<skill>/` after the skills are installed, and print one line for each
+overwrite they apply. A second run changes nothing. Commit the folder with the rest of the
+project.
+
+**Each overwrite is one section of that file.** The section starts with `## <id>`, in lower-case
+letters, digits and hyphens. A `Why:` line says why the project wants the change, and a `File:`
+line gives the path inside the skill folder. Then a `Find:` line is followed by the published
+text, and a `Replace:` line by the new text, each in a block fenced with `~~~`. An overwrite that
+adds a whole file has one `Add:` block instead. Text before the first section is a note.
+
+```markdown
+## no-ai-traces
+
+Why: this project states its rule on AI traces in the skill itself.
+File: `SKILL.md`
+
+Find:
+
+~~~
+the published text, exactly as it appears once in the file
+~~~
+
+Replace:
+
+~~~
+the text this project wants instead
+~~~
+```
+
+A `File:` path that leaves the skill folder, directly or through a link, is refused. When a
+published passage changes so that a `Find` text is missing or appears twice, or an overwrite
+cannot be applied for another reason, `update` prints one warning line that names the skill and
+the overwrite, applies the rest and exits 0. A skill that `skills-lock.json` does not list is
+left alone, because it may be the project's own. So is a skill folder that links outside
+`.agents/skills/`, such as into a skills checkout, and a skills checkout gets no seed. This
+repository's own sessions therefore run the published text. A plain `npx skills update` installs
+the published text again, so the overwrites are gone until the next `update`, and
+`npx skills list` shows the overwritten skills as modified.
+
+**Two overwrites arrive once, as a seed.** When a project has no `.agents/overwrites/` folder,
+`init` and `update` copy `template/overwrites/` there. It holds two overwrites for `improve`:
+Hard Rule 7 as a rule against AI traces and new branches, and the plan template's wording that
+names the usage log. From then on the folder belongs to the project, and `update` never adds to
+it, changes it or removes it. So a seed changed in this repository does not reach a project that
+already has the folder. Keep the file even when it holds no sections, because a project with no
+folder at all gets the seeds again. `node --test test/overwrites.test.mjs` in this repository
+fails when a seed's `Find` text is no longer published.
+
+**Deleting an overwrite does not undo it.** `update` stops applying a section you delete, but
+the installed skill keeps the changed text, and `bundle` copies that installed text. To get the
+published text back, remove the skill and run `update`, which installs it again because the
+profile still lists it:
+
+```bash
+npx -y skills@latest remove improve -y &&
+node ~/Dev/skills/bin/cli.mjs update
+```
+
+**`skills-setup bundle <skill>` writes a ZIP for the chat app.** The chat app installs a skill
+from an uploaded ZIP file, not from `.agents/skills/`. Run in a project, `bundle` copies the
+installed `.agents/skills/<skill>/`, applies that project's overwrites to the copy, and writes
+`<skill>.zip` with the skill folder at its top. The installed skill is left alone. The ZIP goes
+to the system temp folder, or to `--out <dir>`, and the command prints its path. Upload it in
+the chat app under **Settings > Capabilities**. `bundle` needs the system `zip` command. It
+refuses a skill folder that holds a link, because the link would carry the files it points to
+into the ZIP.
+
+```bash
+node ~/Dev/skills/bin/cli.mjs bundle improve
+```
 
 **Named policy sections regenerate the same way, except they will not overwrite a local edit.**
 A section whose text is still what the CLI last wrote is replaced from `template/AGENTS.md`. A

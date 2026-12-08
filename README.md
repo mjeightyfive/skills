@@ -142,7 +142,8 @@ and name the model and effort for each tool.
 |---|---|
 | `AGENTS.md`, with `CLAUDE.md` linked to it | the rules, read on every turn. Marked sections sync on `update`; the rest is yours |
 | `plans/` | numbered plans and their index: the record of what was decided and why |
-| `.agents/skills/`, linked into `.claude/skills/` | the installed skills. Never edit one in place |
+| `.agents/skills/`, linked into `.claude/skills/` | the installed skills. Never edit one in place: `update` replaces them |
+| `.agents/overwrites/` | the project's own changes to installed skills, one `OVERWRITES.md` per skill. `update` applies them, and `bundle` applies them to a ZIP for the chat app. See [Updating](docs/updating.md) |
 | the data folder: `$SKILLS_DATA_DIR`, or `~/.ai` | the usage log, the plan each tool runs on and the list of consumer repositories |
 | the tool's scratchpad or `$TMPDIR/<task>/` | working files such as patches and screenshots, deleted when the task is done |
 
@@ -156,6 +157,7 @@ and name the model and effort for each tool.
 | `audit` | Report upstream skills the manifest has never ruled on |
 | `descriptions` | Save the description size of each skill from another source to `data/skill-descriptions.json`, for the session cost measure (source checkout only) |
 | `global` | Install the user-level skills once |
+| `bundle <skill> [--out <dir>]` | Write `<skill>.zip` with this project's overwrites applied, for upload in the chat app under **Settings > Capabilities**. The default folder is the system temp folder |
 | `models` | Fetch CursorBench and rewrite model names in this repo (source checkout only) |
 | `calibration` | Check the usage log, and report estimates no result covers |
 | `calibration add estimate\|result --json '<row>'` | Validate one row, fill in its kind, date and id, and append it to the log |

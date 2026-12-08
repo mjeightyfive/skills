@@ -25,6 +25,8 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 016 | [Load rarely needed upstream skills only when someone invokes them](016-load-rare-upstream-skills-on-demand.md) | P2 | M | 3 / 5 / 9 (guess) | none | DONE |
 | 017 | [Add new template permission rules to a project's existing settings file](017-add-new-template-rules-to-existing-settings.md) | P1 | M | 3 / 5 / 9 (guess) | 012, 016 | DONE |
 | 018 | [Close the gaps that the reports of plans 006 to 017 left open](018-close-gaps-left-by-plans-006-017.md) | P2 | M | 2 / 4 / 7 (guess) | none | DONE |
+| 019 | [Publish skills that pass Snyk, and restore the flagged rules in each project through overwrites](019-clear-snyk-findings-with-per-project-overwrites.md) | P2 | L | 6 / 11 / 18 (guess) | none | DONE |
+| 020 | [Keep overwrites in each project, and bundle overwritten skills for the chat app](020-overwrites-live-in-each-project.md) | P1 | M | 3 / 6 / 10 (guess) | 019 | DONE |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 

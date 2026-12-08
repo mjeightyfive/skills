@@ -20,7 +20,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '../skills/drive/scripts/run-log.mjs');
-const REFUSAL = 'Refused: the runner does not run git or gh, apart from gh run view <number> --log-failed. Run a read-only git or gh command directly. Print a command that writes to a remote or a service, with one line on what it does, and run it only on the author\'s yes.';
+const REFUSAL = 'Refused: the runner does not run git or gh. Run a read-only git or gh command directly. Print a command that writes to a remote or a service, with one line on what it does, and run it only on the author\'s yes.';
 
 function freshDir() {
   return mkdtempSync(join(tmpdir(), 'run-log-test-'));
@@ -474,7 +474,7 @@ test('a command that cannot start exits 1 and prints FAIL', () => {
   }
 });
 
-test('git and gh are refused apart from one read', () => {
+test('the runner refuses every git and gh command, the CI log read included', () => {
   const dir = freshDir();
   const calls = join(dir, 'calls');
   const gitPath = writeRecorder(dir, 'git', calls);
@@ -491,6 +491,7 @@ test('git and gh are refused apart from one read', () => {
     ['gh', 'pr', 'create'],
     ['gh', 'run', 'view', '12', '--log-failed', '--web'],
     ['gh', 'run', 'view', 'abc', '--log-failed'],
+    ['gh', 'run', 'view', '123', '--log-failed'],
   ];
   try {
     for (const args of refused) {
@@ -502,34 +503,6 @@ test('git and gh are refused apart from one read', () => {
       assert.equal(readdirSync(dir).some((file) => file.endsWith('.log')), false, args.join(' '));
       assert.equal(recorded, '', args.join(' '));
     }
-    writeFileSync(calls, '');
-    const allowed = run(dir, ['--', 'gh', 'run', 'view', '123', '--log-failed'], env, dir);
-    assert.equal(allowed.status, 0, allowed.stdout + allowed.stderr);
-    const ghCalls = readFileSync(calls, 'utf8').split('\n').filter((line) => line.startsWith('gh '));
-    assert.deepEqual(ghCalls, ['gh run view 123 --log-failed']);
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('gh run view <number> --log-failed runs', () => {
-  const dir = freshDir();
-  const bin = join(dir, 'bin');
-  const marker = join(dir, 'ran');
-  mkdirSync(bin);
-  writeFileSync(join(bin, 'gh'), `#!/bin/sh\necho ran > ${JSON.stringify(marker)}\necho log-failed-ok\n`);
-  chmodSync(join(bin, 'gh'), 0o755);
-  writeFileSync(join(bin, 'git'), '#!/bin/sh\nexit 1\n');
-  chmodSync(join(bin, 'git'), 0o755);
-  try {
-    const result = run(dir, ['--', 'gh', 'run', 'view', '123', '--log-failed'], {
-      PATH: `${bin}${delimiter}${process.env.PATH ?? ''}`,
-    });
-    assert.equal(result.status, 0, result.stdout + result.stderr);
-    assert.match(outputLines(result.stdout)[0], /^PASS gh-run-view /);
-    assert.equal(readFileSync(marker, 'utf8').trim(), 'ran');
-    const logPath = outputLines(result.stdout)[0].match(/^PASS \S+ \S+ (.+)$/)[1];
-    assert.match(readFileSync(logPath, 'utf8'), /log-failed-ok/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
