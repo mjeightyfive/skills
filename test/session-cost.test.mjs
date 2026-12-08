@@ -11,11 +11,12 @@ const { profiles } = JSON.parse(readFileSync(new URL('../skills.json', import.me
 // and by 440 to 500 when routing entries about skills the model cannot invoke were cut.
 // Every profile lowered by about 100 when plain-english took over vercel/writing-guidelines.
 // Every profile raised by 40 for the 100-character secret-scan line in the printed commit block.
+// Core and cli lowered by 30 when a routing line that names no installed skill was left out.
 const budgets = {
-  core: 5870,
+  core: 5840,
   web: 6520,
   motion: 6680,
-  cli: 5870,
+  cli: 5840,
   mobile: 6150,
   swift: 6030,
 };

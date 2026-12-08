@@ -25,9 +25,17 @@ differently:
   runs, and the template ships it. `init` and `update` add any deny, ask or sandbox write rule
   the template gained since to a project's existing file, except a rule the project already
   lists the other way, as [updating.md](updating.md) explains. `git push` and `gh pr create` sit under `permissions.ask`
-  instead, so in the default permission mode Claude Code asks the author before each one. A force push or a remote branch deletion written as `git push --force`,
-  `-f`, `--delete` or `origin --force` stays denied, also after a global option such as `-C`.
-  Other spellings, such as `git push origin main --force`, only ask.
+  instead, so in the default permission mode Claude Code asks the author before each one. A force push or a remote branch deletion stays denied, also after a global option such as `-C`.
+  That holds when `--force`, `--force-with-lease`, `-f`, `--delete`, `-d` or `--mirror` comes
+  before or after the remote and branch, and for a `+` refspec such as `git push origin +main`.
+  A few spellings still only ask. `git push origin :main` is one, because a trailing `:*` in a
+  rule means "any arguments", so no rule can match a refspec that starts with a colon. Short
+  flags joined together, such as `-uf`, and a quoted flag or refspec, such as `"+main"`, are
+  the others.
+- **The other ways to stage, commit or move a ref are denied too.** These are `git stage`,
+  `git mv`, `update-index`, `read-tree`, `update-ref`, `symbolic-ref`, `commit-tree`,
+  `filter-branch`, `replace` and `am`. `symbolic-ref` is denied whole, so read the current
+  branch with `git rev-parse --abbrev-ref HEAD` instead.
 - **A deny rule is not a security boundary.** It matches the text of the command, so the same
   program written another way gets past it. A test on 2026-12-07 found two such gaps: with
   `Bash(git status:*)` denied, `git -C <repo> status` and `git -c color.ui=never status` both ran.

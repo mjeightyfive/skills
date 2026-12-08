@@ -168,12 +168,12 @@ only if the drop crosses a multiple of 10, and say so under Changed.
 
 ## Done criteria
 
-- [ ] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
-- [ ] The child session reports both dry-run commands as denied
-- [ ] `grep -c "motion and animation" AGENTS.md` prints 0
-- [ ] `grep -c "PROPOSING WORK" skills/scope/references/prompts.md` prints 0
-- [ ] `grep -c "writing-guidelines" data/skill-descriptions.json` prints 0
-- [ ] `plans/README.md` status row updated
+- [x] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` prints `PASS`
+- [x] The child session reports both dry-run commands as denied
+- [x] `grep -c "motion and animation" AGENTS.md` prints 0
+- [x] `grep -c "PROPOSING WORK" skills/scope/references/prompts.md` prints 0
+- [x] `grep -c "writing-guidelines" data/skill-descriptions.json` prints 0
+- [x] `plans/README.md` status row updated
 
 ## STOP conditions
 
@@ -194,3 +194,19 @@ only if the drop crosses a multiple of 10, and say so under Changed.
 - Deny rules match text, so they are a readable layer, not a boundary. The sandbox's `./.git`
   rule is the boundary where a project turns the sandbox on. `docs/agents.md` says so.
 - Settings rules reach existing projects on `update`, through the merge from plan 017.
+
+## Outcome, 2026-12-08
+
+- **Deny rules.** The template denies 53 more forms:
+  - `git stage`, `git mv`, `update-index`, `read-tree`, `update-ref`, `symbolic-ref`, `commit-tree`, `filter-branch`, `replace` and `am`, each in its plain form and its global-option pair;
+  - a force, delete or mirror flag after the remote or branch;
+  - `-d` before the remote;
+  - a `+` refspec.
+
+  A Haiku child session with only the new rules denied `git push origin main --force --dry-run`, `git stage --dry-run .` and `git -C /tmp push origin +main --dry-run`. It ran `git push origin main --dry-run`, which failed only because the folder was not a repository.
+- **The review found one gap, now closed.** `git push -d origin main`, with `-d` before the remote, only asked. Three rules and two test cases cover it.
+- **Routing.** The first fix dropped an entry whenever its owner had no installed skill. That also removed web's `jakub/better-ui` instruction, which still applies there. The kept rule drops an entry only when its owner has no installed skill and the line names no installed skill. Only core and cli lose the motion line. The routing test fails against both the original code and the first fix.
+- **Cost.** Core and cli fell from about 5,856 to 5,832 and 5,831 tokens per request. Their budgets went from 5,870 to 5,840.
+- **Still only asks:** `git push origin :main`, joined short flags such as `-uf`, and quoted flags or refspecs. `docs/agents.md` names them.
+- **Still not denied:** `git apply --cached` and `--index`, `git fetch . HEAD:main`, `git notes add`, `git reflog expire` and `delete`, `git bisect` and `git fast-import`. Only the sandbox's `./.git` rule covers them, once a project turns the sandbox on.
+- **New false denials.** The global-option pair also denies a read-only command that contains one of the new words after an option, such as `git -C /repo log --grep stage`. This was already true for `commit`, and `docs/agents.md` says to run such a command without the option.

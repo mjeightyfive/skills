@@ -132,10 +132,6 @@
     "vercel/web-design-guidelines": {
       "chars": 206,
       "invocable": true
-    },
-    "vercel/writing-guidelines": {
-      "chars": 226,
-      "invocable": true
     }
   }
 }

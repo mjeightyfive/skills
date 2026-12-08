@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { DESCRIPTIONS_FILE, skillEntry, userInvokedRefs } from '../bin/cli.mjs';
+import { DESCRIPTIONS_FILE, resolveProfile, routingBlock, skillEntry, userInvokedRefs } from '../bin/cli.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('../skills.json'));
@@ -42,4 +42,19 @@ test('no routing sentence names only skills the model cannot invoke', () => {
       assert.fail(`routing entry "${domain}" says "${sentence}", but the model cannot invoke ${refs.join(' or ')}. Remove that sentence from skills.json, or the whole entry when nothing else in it is needed.`);
     }
   }
+});
+
+test('every routing line names an installed skill or comes from an owner with a skill in the profile', () => {
+  for (const profile of Object.keys(manifest.profiles)) {
+    const refs = new Set(resolveProfile(profile));
+    for (const line of routingBlock(profile).split('\n').filter((l) => l.startsWith('- **'))) {
+      const rule = manifest.routing.find((r) => line.startsWith(`- **${r.domain}**`));
+      const ownerInstalled = [...refs].some((ref) => ref.startsWith(`${rule.owner}/`));
+      const namesInstalled = (line.match(/\b[a-z][\w-]*\/[\w-]+/g) ?? []).some((ref) => refs.has(ref));
+      assert.ok(ownerInstalled || namesInstalled, `${profile} routes ${rule.domain}, but installs no ${rule.owner} skill and the line names no installed skill`);
+    }
+  }
+  assert.ok(!routingBlock('core').includes('**motion and animation**'), 'core installs no motion skill, but routes motion');
+  assert.match(routingBlock('web'), /\*\*motion and animation\*\*.*jakub\/better-ui is installed for static polish only/, 'web lost the better-ui instruction');
+  assert.ok(routingBlock('motion').includes('**motion and animation**'), 'the motion profile lost its motion line');
 });

@@ -98,6 +98,24 @@ test('seeded Claude Code settings also catch a git command they deny or ask abou
     ...denied.flatMap((command) => [`git log --grep ${command}`, `git log --grep ${command} --oneline`])];
   for (const command of readOnly) assert.ok(!matches(deny, command), `${command} only reads, but a deny rule matches it`);
 
+  const otherWrites = ['stage', 'mv', 'update-index', 'read-tree', 'update-ref', 'symbolic-ref', 'commit-tree',
+    'filter-branch', 'replace', 'am'];
+  for (const command of otherWrites) {
+    for (const form of [`git ${command}`, `git ${command} x`, ...optionForms(command)]) {
+      assert.ok(matches(deny, form), `${form} stages, commits, moves a ref or rewrites history, but no deny rule matches it`);
+    }
+  }
+  const forcePushes = ['git push origin main --force', 'git push -u origin HEAD -f', 'git push origin main -f --quiet',
+    'git push origin main --force-with-lease', 'git push origin main --force-with-lease=main:abc123',
+    'git push origin main --force-if-includes', 'git push origin main --delete', 'git push origin -d main',
+    'git push -d origin main', 'git -C /repo push -d origin main',
+    'git push origin main --mirror', 'git push origin +main', 'git push origin +HEAD:main',
+    'git -C /repo push origin main --force', 'git -C /repo push -u origin HEAD -f', 'git -C /repo push origin +main'];
+  for (const command of forcePushes) assert.ok(matches(deny, command), `${command} forces or deletes, but no deny rule matches it`);
+  const plainPushes = ['git push', 'git push origin main', 'git push -u origin HEAD', 'git push --set-upstream origin feature-x',
+    'git push origin main --follow-tags', 'git -C /repo push -u origin HEAD', 'git push origin release-d'];
+  for (const command of plainPushes) assert.ok(!matches(deny, command), `${command} should ask, but a deny rule matches it`);
+
   const wrapperRules = [...deny, ...allow, ...ask].filter((rule) => /^Bash\((\S*\/)?(env|command)\b/.test(rule));
   assert.deepEqual(wrapperRules, [], 'Claude Code already denies git run through env or command, so a rule for them only adds noise');
   assert.ok(settings.sandbox?.filesystem?.denyWrite?.includes('./.git'), 'when the sandbox is on, no command form may write to .git');

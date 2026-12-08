@@ -152,3 +152,7 @@ In `docs/agents.md`, say in plain sentences that a deny rule matches command tex
 - Claude Code may change its wrapper list. Re-run the step 3 check after a major update.
 - Cursor and Codex have no deny list. The sandbox mode and the prose rule are all they have.
 - A rule for `env` is not needed today, because the tool strips it. If that changes, a test here should fail first.
+
+## Decision, 2026-12-08
+
+- The author chose to keep the sandbox off in the template, as this plan recommended. The template ships only the `./.git` entry under `sandbox.filesystem.denyWrite`, which takes effect once a project turns the sandbox on.

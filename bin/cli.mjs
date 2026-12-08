@@ -162,6 +162,8 @@ export function routingBlock(profileName) {
 
     const passages = rule.rule.split(/(?<=\.) (?!(?:They share|Ignore its) )/);
     const text = passages.filter((part) => skillRefs(part).every((ref) => installed.has(ref))).join(' ');
+    // A line whose owner has no skill here and that names no installed skill tells the agent nothing.
+    if (!refs.some((ref) => ref.startsWith(`${rule.owner}/`)) && !skillRefs(text).length) continue;
     lines.push(`- **${rule.domain}** — ${MANIFEST.sources[rule.owner].label}. ${text}`);
   }
   lines.push('', 'Skills left out on purpose, with the reason for each: run `skills-setup list`.');
