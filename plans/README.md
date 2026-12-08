@@ -24,6 +24,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 015 | [Cut dead and repeated text from `/scope` and `/improve`](015-cut-dead-and-repeated-text-in-scope-and-improve.md) | P3 | L | 4 / 8 / 14 (guess) | 007 | DONE |
 | 016 | [Load rarely needed upstream skills only when someone invokes them](016-load-rare-upstream-skills-on-demand.md) | P2 | M | 3 / 5 / 9 (guess) | none | DONE |
 | 017 | [Add new template permission rules to a project's existing settings file](017-add-new-template-rules-to-existing-settings.md) | P1 | M | 3 / 5 / 9 (guess) | 012, 016 | DONE |
+| 018 | [Close the gaps that the reports of plans 006 to 017 left open](018-close-gaps-left-by-plans-006-017.md) | P2 | M | 2 / 4 / 7 (guess) | none | TODO |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 

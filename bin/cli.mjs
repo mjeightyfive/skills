@@ -10,6 +10,9 @@ import { runCalibration } from './calibration.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
 const CWD = process.cwd();
+// Every npx call passes -y and needs no input. Closing its input keeps it from reading the rest
+// of a `while read` loop's list, which would skip the projects after this one.
+const NPX_OPTIONS = { stdio: ['ignore', 'inherit', 'inherit'], cwd: CWD };
 
 const MANIFEST = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8'));
 const PROFILE_SOURCES = new Set(Object.values(MANIFEST.sources).map(({ repo }) => repo));
@@ -102,7 +105,7 @@ function agentFlags(agents) {
 function add(from, skills, { agents, global: isGlobal }) {
   const args = ['-y', 'skills@latest', 'add', from, ...skills.flatMap((s) => ['-s', s]), ...agentFlags(agents), '-y'];
   if (isGlobal) args.push('-g');
-  execFileSync('npx', args, { stdio: 'inherit', cwd: CWD });
+  execFileSync('npx', args, NPX_OPTIONS);
 }
 
 function install(groups, { agents, global: isGlobal, local }) {
@@ -676,7 +679,7 @@ if (invokedDirectly) {
         }
       }
       try {
-        execFileSync('npx', ['-y', 'skills@latest', 'update', '-p', '-y'], { stdio: 'inherit', cwd: CWD });
+        execFileSync('npx', ['-y', 'skills@latest', 'update', '-p', '-y'], NPX_OPTIONS);
       } catch {
         die('`skills update` failed');
       }
@@ -692,7 +695,7 @@ if (invokedDirectly) {
             console.log(`${c.cyan('→')} removing ${name} ${c.dim(`(no longer in the ${target} profile)`)}`);
           }
           try {
-            execFileSync('npx', ['-y', 'skills@latest', 'remove', ...stale, '-y'], { stdio: 'inherit', cwd: CWD });
+            execFileSync('npx', ['-y', 'skills@latest', 'remove', ...stale, '-y'], NPX_OPTIONS);
           } catch {
             die(`removing ${stale.join(', ')} failed. Re-run it by hand, then run update again:\n  npx skills remove ${stale.join(' ')} -y`);
           }

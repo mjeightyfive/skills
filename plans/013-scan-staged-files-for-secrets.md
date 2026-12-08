@@ -116,3 +116,10 @@ Run the policy sync and `node scripts/session-cost.mjs`. If a budget is exceeded
 - The scanner was not installed here, so the scratch check used a stand-in script with the same arguments. The real scanner's output is untested.
 - An older scanner without the `git` subcommand exits non-zero, so the chain stops rather than commits unscanned.
 - Reporting back is a marked policy section, so `update` brings the line to existing projects.
+
+## Decision, 2026-12-08
+
+- The author chose to install the scanner. Homebrew installed gitleaks 8.30.1 on the author's Mac.
+- `gitleaks git --help` on 8.30.1 lists `--pre-commit`, `--staged`, `--redact` and `--verbose`, so the printed line works unchanged.
+- The line exits 0 with nothing staged. Scanning a scratch file with two fake AWS keys found both leaks and exited 1.
+- The staged scan has not yet run on a real commit. The next printed commit block runs it.
