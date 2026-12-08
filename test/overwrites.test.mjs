@@ -333,7 +333,7 @@ test('bundle writes a ZIP of one skill with the project\'s overwrites applied, a
   const out = scratch(t, 'overwrites-out-');
   cpSync(SEEDS, join(dir, '.agents', 'overwrites'), { recursive: true });
   const installed = snapshot(join(dir, '.agents', 'skills'));
-  const [seed] = seedOverwritesList().filter((o) => o.skill === 'improve' && o.file === 'SKILL.md');
+  const [seed] = seedOverwritesList().filter((o) => o.skill === 'improve' && o.replace);
 
   const run = cli(dir, ['bundle', 'improve', '--out', out]);
 
@@ -345,9 +345,9 @@ test('bundle writes a ZIP of one skill with the project\'s overwrites applied, a
   assert.equal(listing.status, 0, listing.stderr);
   assert.match(listing.stdout, /\simprove\/SKILL\.md\n/);
   assert.match(listing.stdout, /\simprove\/references\/plan-template\.md\n/);
-  const skill = unzip(['-p', zip, 'improve/SKILL.md']).stdout;
-  assert.ok(skill.includes(seed.replace), 'the ZIP holds the published text');
-  assert.ok(!skill.includes(seed.find));
+  const bundled = unzip(['-p', zip, `improve/${seed.file}`]).stdout;
+  assert.ok(bundled.includes(seed.replace), 'the ZIP holds the published text');
+  assert.ok(!bundled.includes(seed.find));
   assert.deepEqual(snapshot(join(dir, '.agents', 'skills')), installed);
 });
 

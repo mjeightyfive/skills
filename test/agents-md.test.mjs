@@ -273,9 +273,9 @@ test('inserts the real template section into a minimal consumer file', () => {
   const section = parsePolicySections(TEMPLATE).find((s) => s.id === 'proposing-work');
   const body = `# AGENTS
 
-## No AI traces
+## Release notes
 
-Never leave evidence of AI tooling.
+Keep the release checklist in docs/release.md.
 
 ## Skills
 
@@ -289,7 +289,7 @@ ${ROUTING}
   });
   assert.deepEqual(conflicts, []);
   assert.deepEqual(notes, ['policy "proposing-work" inserted']);
-  assert.equal(next.includes('Never leave evidence of AI tooling.'), true);
+  assert.equal(next.includes('Keep the release checklist in docs/release.md.'), true);
   assert.equal(next.includes('Project-specific skill notes.'), true);
   assert.equal((next.match(/## Skills/g) ?? []).length, 1);
   assert.match(next, /Project-specific skill notes\.\n\n<!-- skills:policy:proposing-work:begin/);

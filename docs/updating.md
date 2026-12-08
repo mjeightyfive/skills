@@ -82,7 +82,7 @@ printf '%s\n' '/path/to/project-a:cli' '/path/to/project-b:web' > "${SKILLS_DATA
 
 Install or update every project. A project with a `skills-lock.json` gets `update`, and a
 project without one gets `init`. Both apply the project's overwrites. When the project has no
-`.agents/overwrites/` folder, both first copy the seed into it: two starter overwrites from
+`.agents/overwrites/` folder, both first copy the seed into it: a starter overwrite from
 `template/overwrites/`. The `|| [ -n "$dir" ]` part reads a last
 line that has no line break.
 
@@ -220,10 +220,10 @@ text, and a `Replace:` line by the new text, each in a block fenced with `~~~`. 
 adds a whole file has one `Add:` block instead. Text before the first section is a note.
 
 ```markdown
-## no-ai-traces
+## plan-wording
 
-Why: this project states its rule on AI traces in the skill itself.
-File: `SKILL.md`
+Why: this project wants its own wording in the plan template.
+File: `references/plan-template.md`
 
 Find:
 
@@ -248,14 +248,13 @@ repository's own sessions therefore run the published text. A plain `npx skills 
 the published text again, so the overwrites are gone until the next `update`, and
 `npx skills list` shows the overwritten skills as modified.
 
-**Two overwrites arrive once, as a seed.** When a project has no `.agents/overwrites/` folder,
-`init` and `update` copy `template/overwrites/` there. It holds two overwrites for `improve`:
-Hard Rule 7 as a rule against AI traces and new branches, and the plan template's wording that
-names the usage log. From then on the folder belongs to the project, and `update` never adds to
+**One overwrite arrives once, as a seed.** When a project has no `.agents/overwrites/` folder,
+`init` and `update` copy `template/overwrites/` there. It holds one overwrite for `improve`:
+the plan template's wording that names the usage log. From then on the folder belongs to the project, and `update` never adds to
 it, changes it or removes it. So a seed changed in this repository does not reach a project that
 already has the folder. Keep the file even when it holds no sections, because a project with no
-folder at all gets the seeds again. `node --test test/overwrites.test.mjs` in this repository
-fails when a seed's `Find` text is no longer published.
+folder at all gets the seed again. `node --test test/overwrites.test.mjs` in this repository
+fails when the seed's `Find` text is no longer published.
 
 **Deleting an overwrite does not undo it.** `update` stops applying a section you delete, but
 the installed skill keeps the changed text, and `bundle` copies that installed text. To get the
