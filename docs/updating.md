@@ -60,6 +60,52 @@ git commit -m "Update agent skills"
 
 When the installer also linked skills into another agent's folder, such as `.grok/skills`, add that folder to the `git add` line.
 
+## Setting up another machine
+
+A new machine needs three things: this repository, its own list of projects, and one run over
+that list. Each project's overwrites, its own edits to the installed skills, come with it,
+because the project commits `.agents/overwrites/`. "Things that bite" below explains them.
+
+Clone this repository, or pull it when it is already there:
+
+```bash
+if [ ! -d ~/Dev/skills ]; then git clone https://github.com/mjeightyfive/skills.git ~/Dev/skills; fi &&
+git -C ~/Dev/skills pull --ff-only
+```
+
+List the machine's projects in `skills-consumers`, one `path:profile` per line:
+
+```bash
+mkdir -p "${SKILLS_DATA_DIR:-$HOME/.ai}" &&
+printf '%s\n' '/path/to/project-a:cli' '/path/to/project-b:web' > "${SKILLS_DATA_DIR:-$HOME/.ai}/skills-consumers"
+```
+
+Install or update every project. A project with a `skills-lock.json` gets `update`, and a
+project without one gets `init`. Both apply the project's overwrites. When the project has no
+`.agents/overwrites/` folder, both first copy the seed into it: two starter overwrites from
+`template/overwrites/`. The `|| [ -n "$dir" ]` part reads a last
+line that has no line break.
+
+```bash
+while IFS=: read -r dir profile || [ -n "$dir" ]; do
+  if [ -f "$dir/skills-lock.json" ]; then step=update; else step=init; fi
+  (cd "$dir" && node ~/Dev/skills/bin/cli.mjs "$step" --profile "$profile")
+done < "${SKILLS_DATA_DIR:-$HOME/.ai}/skills-consumers"
+```
+
+Then commit each project as the runbook above says.
+
+The same steps work as a prompt for an agent on the new machine:
+
+> Set up my agent skills on this machine. If ~/Dev/skills is missing, clone
+> https://github.com/mjeightyfive/skills.git there; otherwise pull it. You may run that git
+> clone and git pull yourself. If ~/.ai/skills-consumers is missing, ask me which projects and
+> profiles to list, and write it as one path:profile per line. In each listed project, run
+> `node ~/Dev/skills/bin/cli.mjs update --profile <profile>`, or `init` instead of `update` when
+> the project has no skills-lock.json. Leave each project's .agents/overwrites as it is. Report
+> each project's result and any overwrite warning. Do not commit or push; print the commit
+> command for each project.
+
 ## Checking the usage log
 
 The usage log is `<data>/usage-calibration.jsonl`, where `<data>` is `$SKILLS_DATA_DIR`, or

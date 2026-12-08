@@ -80,7 +80,9 @@ test("the author's name appears only where a licence or a package needs it", () 
 test('no consuming repository is named', (t) => {
   const names = consumerNames();
   if (!names) return t.skip('no skills-consumers list in the data folder');
-  const re = new RegExp(names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+  // A name counts only as a whole word, so a project called "able" does not flag "capable".
+  const alternatives = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const re = new RegExp(`(?<![A-Za-z0-9])(?:${alternatives})(?![A-Za-z0-9])`, 'i');
   const hits = checked().flatMap((f) =>
     findings(f, readFileSync(join(ROOT, f), 'utf8'), re, 'describe the case generically, or move it to that repository'),
   );
