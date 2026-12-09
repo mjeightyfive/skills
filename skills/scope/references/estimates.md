@@ -101,6 +101,16 @@ serves only the model that wrote it.
   problems, each naming the step it breaks, not a rewrite. The planning
   session decides what changes.
 
+FIRST REPLY
+The first reply to a task of more than a few steps asks everything at once.
+- Restate the goal and the check that proves it is done.
+- List what you assume.
+- Ask every question whose answer changes the work, at most four, in one
+  round, each with a recommended default.
+- Look first in any path the author named, then in the project repository,
+  then in its parent folder, one level up at a time. Leave the home folder itself, Desktop and
+  Documents alone unless the task needs them.
+
 WINDOW
 Every session watches the usage window, not only a scoped one.
 - The handoff reserve that Long runs in AGENTS.md checks a job against is
@@ -130,6 +140,17 @@ The author sees progress without asking for it.
   command, its last output line, and the next action.
   .agents/skills/drive/references/long-commands.md says how the runner
   finds them.
+
+LOGS
+The agent logs its own work by default, and that comes first.
+- Run commands through .agents/skills/drive/scripts/run-log.mjs, which keeps
+  the full output in a log the agent can read.
+- A command that may outlast the tool's time limit, or two minutes, runs in
+  the background with --timeout, as
+  .agents/skills/drive/references/long-commands.md describes.
+- Ask the author to paste output, or for a file path to read, only for
+  output the agent cannot produce or read itself, such as a command only the
+  author may run.
 
 DATA FOLDER
 <data> holds only subscriptions.json, which PLAN reads, and files that

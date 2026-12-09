@@ -28,8 +28,9 @@ Two rules keep the brief cheap:
 
 The agent's first reply restates the goal and the done check, lists what it assumes, and asks
 every question whose answer changes the work, at most four, in one round. Each question has a
-recommended default, so "yes to all" is a full answer. It searches only the session's folders and
-the paths in the brief, and asks where anything else lives.
+recommended default, so "yes to all" is a full answer. It looks for files in the paths you named
+first, then in the project repository, then in its parent folder, one level up at a time. It leaves the home folder itself,
+Desktop and Documents alone unless the task needs them.
 
 ## How do I run a small task?
 
@@ -127,8 +128,10 @@ Continue plans/NNN-slug.md from the first step its status row does not list as v
 
 ## How do I share output without pasting it?
 
-Point the agent at the output instead of pasting it, because a paste is read again on every later
-turn.
+The agent logs its own work through the runner by default, so most output never needs a paste. It
+asks for a paste, or a file path, only for output it cannot produce or read itself, such as a
+command only you may run. Point the agent at the output instead of pasting it, because a paste is
+read again on every later turn.
 
 - **A command the agent can run itself**: ask it to run the command. The runner keeps the full
   output in a log and prints one line.

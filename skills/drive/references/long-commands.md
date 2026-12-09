@@ -1,9 +1,12 @@
 # Long commands
 
+The agent logs its own work through the runner by default. It asks the author to paste output,
+or for a file path, only for output it cannot produce or read itself, such as a command only the
+author may run.
+
 A command that may run longer than two minutes, or longer than the tool's own time limit, runs
 in the background through the runner, with a time limit of its own. The runner keeps a status
-file beside the log, so a run that stalls or is cut off shows up within minutes instead of
-never.
+file beside the log, so a run that stalls or is cut off is reported within minutes.
 
 ## How do I start a long command?
 
