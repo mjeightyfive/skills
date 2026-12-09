@@ -32,6 +32,16 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 023 | [Agents ask the right first questions, report progress, and catch stalled runs](023-first-questions-progress-and-stalls.md) | P2 | M | 5 / 9 / 15 (guess) | 021 | DONE |
 | 024 | [`update` says when an audit of the author's own skill is older than the skill](024-mark-stale-audits-on-own-skills.md) | P2 | M | 3 / 6 / 10 (guess) | none | DONE |
 | 025 | [Finish what plans 001 to 024 left open](025-remaining-work-after-plan-024.md) | P3 | M | 9 / 16 / 27 (guess) | none | DONE |
+| 026 | [Make the calibration log count the samples it holds, and keep it fed](026-make-calibration-count-its-samples.md) | P1 | M | 4 / 7 / 12 on Max 5x (guess) | none; two decisions inside | TODO |
+| 027 | [Route every chunk through the one effort table](027-route-every-chunk-through-one-table.md) | P1 | M | 3 / 6 / 10 on Max 5x (guess) | runs after 026 (both edit `estimates.md`); one decision inside | TODO |
+| 028 | [Put the handoff in one known place, and resume through `/scope`](028-carry-state-across-sessions.md) | P1 | S | 1 / 2 / 4 on Max 5x (guess) | 026, 027 (same files); one decision inside | TODO |
+| 029 | [Stop `/improve` re-auditing what is settled and re-reading what its subagents read](029-stop-improve-repeating-work.md) | P2 | S | 1 / 2 / 4 on Max 5x (guess) | 028 (same `UPSTREAM.md`) | TODO |
+| 030 | [State each always-loaded rule once, and make the two conflicting pairs agree](030-one-statement-per-rule-in-agents-md.md) | P2 | M | 2 / 4 / 7 on Max 5x (guess) | not in parallel with 028; one decision inside | TODO |
+| 031 | [Make `skills-setup` run through its installed link, and fail when a step fails](031-make-the-cli-fail-loudly.md) | P1 | M | 3 / 6 / 10 on Max 5x (guess) | 030 (same `bin/cli.mjs`); two decisions inside | TODO |
+| 032 | [Keep a run's record while its command still runs, and fix the runner's examples](032-track-the-runners-child-process.md) | P2 | S | 2 / 3 / 6 on Max 5x (guess) | none | TODO |
+| 033 | [Let `/explore` apply its own skip rule, and keep variant output out of the patches](033-let-explore-apply-its-skip-rule.md) | P2 | S | 1 / 1 / 3 on Max 5x (guess) | 027 (tier names) | TODO |
+| 034 | [Make seven checks able to fail, and keep the gate from waiting out real deadlines](034-make-the-checks-able-to-fail.md) | P2 | M | 3 / 6 / 10 on Max 5x (guess) | 027, 031 (same tests); one decision inside | TODO |
+| 035 | [Pin the fetched writing rules, and let the skim check read tables and CRLF files](035-pin-the-writing-rules-and-skim-tables.md) | P3 | S | 1 / 3 / 5 on Max 5x (guess) | none | TODO |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 
@@ -44,3 +54,32 @@ Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>
 
 - Rewriting the largest skill bodies, at 3,500 to 5,700 tokens each, is left out for now. They load only when a skill is invoked, and how often that happens is not measured yet. Plan 015 cuts only dead and repeated text from `/scope` and `/improve`, not their working steps.
 - **Worktrees in `/explore`.** The skill uses clones on purpose. A worktree shares refs with the repository and skips ignored files and per-copy installs, and Cursor and Codex have no worktree option.
+
+From the 18-slice review of 2026-12-09. Plans 026 to 035 hold the rest. "Deferred" means confirmed but not planned in that run; the others were checked and dropped.
+
+- Savings rows counted in `calibration advise` ratios: deferred. Latent: the log held 0 savings rows on 2026-12-09.
+- A marker for handoff rows, so RESERVE can find "a measured handoff result": deferred until plan 026's choice of store.
+- The estimate id in the runbook's prompts: deferred until plan 026's choice of store.
+- `plain-english` installed both at user level and in `core`: dropped. No double listing could be shown; a session in this repository lists the skill once.
+- `plain-english` Review both edits (steps 1-2) and reports (steps 3-4): dropped. Skim flags are fixed in place and rule findings are reported; the steps do not conflict.
+- The Cursor rules file repeats Non-negotiable and has drifted: deferred. It is seed-only, so a change reaches no existing project; first check what Cursor loads.
+- Plan 014 trimmed `/drive` launch advice that Cursor and Codex may lack: deferred. Needs a check of how those tools launch an app.
+- `/drive` wires a project's gate to the runner inside the skill folder, which may be a plugin cache: deferred. Needs a decision on copying the runner into the generated verify skill. Plan 032 fixes only the examples.
+- The `feature-map-example/` files do not key steps by sub-feature ID: deferred, low.
+- The runbook writes `plans/NNN-slug.md` from plan mode, while `docs/improve.md` says plan mode blocks writes: deferred, low; not checked beyond the quoted lines.
+- `docs/updating.md` says the wrapper does not update user-level skills, while `global` exists (`bin/cli.mjs:1112`): deferred; what `global` does was not read.
+- `bin/agents-md.mjs` skip ranges hide the routing and policy markers from `nextBoundary`: deferred. It fails safe: on 2026-12-09 an unmarked Verifying section before the routing block gave a conflict and no write.
+- `applyRouting` passes the block to `String.replace`, so `$` sequences would expand: deferred, latent.
+- `arg()` takes the next flag as a missing value; `staleHandEntered` skips an unparsable date; `renderModelsDoc` hard-codes the LiveBench part names; `latestRelease` may pick a date from the bundle; `staleAuditReport` drops every line when one request ignores the abort: deferred, P3 each.
+- Calibration's standalone parity test skips `savings`, `add result` and `--help`: dropped. The copy is the same file; the tested commands already catch a broken import path.
+- The routing-block test checks only the `cli` profile: dropped. Every profile runs the same `routingBlock` code.
+- Tests for a hashless edited policy section, `Add:` overwrite seeds, the tokens chart, nested `null` settings, and `gh pr create` sharing a block: deferred or latent, low each.
+- `chflags` in `test/run-log.test.mjs` fails on Linux: dropped. Plan 025 already records it, and the repository has no CI.
+- `session-cost.mjs` leaves third-party descriptions out: dropped. Fixed: on 2026-12-09 it counts every listed skill's description (web: 891 tokens, 11 listed).
+- Plan 015 pointed `estimates.md` at a silent `node bin/calibration.mjs --help`: dropped. `estimates.md` names no such command.
+- Plan 003's policy fingerprint needs `bin/agents-md.mjs` in consumers; zero-point readings left out of the savings study: dropped. History and study design; no savings rows exist.
+- Mixed tools or models in one result's `covers`: dropped. `calibration.mjs:197-198` already refuses them.
+- Result rows record `cap_pct_before` and `cap_pct_after`, which neither `advise` nor `savings` uses: dropped. They cost two numbers per row and are the only record of a stage's share of the weekly cap. `effort` and `limit`, named in the same finding, are used by `savings` (`calibration.mjs:334` and `:374`).
+- A split-subscription estimate drops one subscription's cost: dropped. `estimates.md:167-170` already gives "plan:", "review:" and "execute:" figures, each on its own plan.
+- The rules plan 023 added to `template/AGENTS.md` repeat its references: dropped beyond what plan 030 trims. Keeping them always loaded was that plan's choice.
+- Text faults in finished plans (004, 005, 007, 008, 010, 011, 012, 014, 015, 016, 021, 022, 025, `calibration-learning.md`, `explore-mode.md`): dropped. They are history; each live effect is in plans 026 to 035.
