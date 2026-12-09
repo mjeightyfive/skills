@@ -51,6 +51,20 @@ test('a regional word is flagged with a plain replacement, in the summary and in
   assert.deepEqual(flags, ['vague.mdx:3 - "dearer" -> "more expensive"', 'vague.mdx:23 - "Whilst" -> "while"']);
 });
 
+test('a regional word in a table cell is flagged at its line, and the table still shows as a table', () => {
+  const page = ['## Costs', '', '| Stage | Note |', '|---|---|', '| Build | paid fortnightly whilst running |'].join('\n');
+  const result = skim(page, 'table.md');
+  assert.deepEqual(result.flags, ['table.md:5 - "whilst" -> "while"']);
+  assert.equal(result.sections[0].first.text, '(table)');
+});
+
+test('a file with Windows line endings gives the same result as one with Unix line endings', () => {
+  const page = "---\ntitle: 'Agent costs'\nsummary: 'Tokens go dearer.'\n---\n\n## Why\n\nA short line.\n";
+  const crlf = skim(page.replace(/\n/g, '\r\n'), 'page.md');
+  assert.equal(crlf.title, 'Agent costs');
+  assert.deepEqual(crlf, skim(page, 'page.md'));
+});
+
 test('a sentence ends at a full stop before a capital, not inside a number', () => {
   assert.equal(firstSentence('The lens is f/2.8 at 1.5 m. Then it focuses.'), 'The lens is f/2.8 at 1.5 m.');
   assert.equal(firstSentence('No full stop here'), 'No full stop here');
