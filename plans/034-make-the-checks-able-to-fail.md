@@ -93,6 +93,10 @@ that cannot fail lets a broken rule ship into every project's `AGENTS.md`.
 
 Record the answer here, with the date, before step 4.
 
+**Decided by the author on 2026-12-09** (the recommended option each time):
+
+1. A round trip guards `data/livebench.json`: the file equals `formatSnapshot` of itself as loaded.
+
 1. **What should guard the committed `data/livebench.json`?** Step 4 waits on this.
    - **A round trip: the file equals `formatSnapshot` of itself as loaded (recommended)** — pro:
      still catches a hand edit, and a refresh keeps the gate green. Con: no longer proves the

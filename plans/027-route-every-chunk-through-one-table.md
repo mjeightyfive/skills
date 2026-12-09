@@ -95,6 +95,10 @@ planning pairing (Opus against Sol) for a later `/explore` run. This plan change
 
 Record the answer here, with the date, before step 3.
 
+**Decided by the author on 2026-12-09** (the recommended option each time):
+
+1. Deep steps run on Opus 5.5 High, and the role table says so.
+
 1. **Which effort runs Deep steps?** Step 3 waits on this.
    - **Opus 5.5 High, and the role table says so (recommended)** — pro: keeps the choice recorded
      in `data/models.json:219-220` for work that is hard to undo, and CursorBench solves 54.5 %

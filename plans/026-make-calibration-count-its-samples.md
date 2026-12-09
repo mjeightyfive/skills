@@ -162,6 +162,11 @@ the script must also be reachable through `bin/calibration.mjs`.
 
 Record each answer in this section, with the date, before the step that waits on it.
 
+**Decided by the author on 2026-12-09** (the recommended option each time):
+
+1. Estimates and actuals live in the stage table in each plan file, read by the script.
+2. "Claude Code desktop" and "Claude Code CLI" count as "Claude Code".
+
 1. **Where do estimates and actuals live?** Steps 6 and 7 wait on this.
    - **The stage table in each plan file, read by the script (recommended)** — pro: matches the
      published text plan 019 chose, writes nothing outside the project, and turns the hand

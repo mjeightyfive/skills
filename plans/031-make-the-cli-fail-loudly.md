@@ -107,6 +107,11 @@ overwrite against AI traces.
 
 Record each answer here, with the date, before the step that waits on it.
 
+**Decided by the author on 2026-12-09** (the recommended option each time):
+
+1. Yes: a failed overwrite makes `update` exit 1.
+2. `update --all` shows `skip: no skills-lock.json, run init` and counts it as not passed.
+
 1. **Should a failed overwrite fail `update`?** Step 2 waits on this.
    - **Yes: exit 1, so `update --all` shows the project as failed (recommended)** — pro: a skill
      without the project's overwrites never passes unseen. Con: one stale `Find:` text after an

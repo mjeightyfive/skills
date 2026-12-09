@@ -45,6 +45,38 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 
+## Schedule for plans 026 to 035, decided 2026-12-09
+
+The author chose the recommended option in every decision, and recorded each in its plan.
+Every plan runs on Claude Code on the Max 5x plan, unattended, in this checkout, with no
+worktree. Plans in one wave touch no file in common, so they may run at the same time.
+
+| Wave | Plan | Executor | Reviewer of the diff | Estimate, % of the 5-hour window |
+|---|---|---|---|---|
+| 1 | 026 | Opus 5.5 Medium | Opus 5.5 High | 4 / 7 / 12 (guess) |
+| 1 | 030 | Opus 5.5 Medium | Opus 5.5 High | 2 / 4 / 7 (guess) |
+| 1 | 032 | Opus 5.5 High: signals and orphaned processes resist a first guess | Opus 5.5 High | 2 / 3 / 6 (guess) |
+| 1 | 035 | Opus 5.5 Medium | Opus 5.5 High | 1 / 3 / 5 (guess) |
+| 2 | 027 | Opus 5.5 Medium | Opus 5.5 High | 3 / 6 / 10 (guess) |
+| 2 | 031 | Opus 5.5 Medium | Opus 5.5 High | 3 / 6 / 10 (guess) |
+| 3 | 028 | Haiku 5.5 | Haiku 5.5 | 1 / 2 / 4 (guess) |
+| 3 | 033 | Haiku 5.5 | Haiku 5.5 | 1 / 1 / 3 (guess) |
+| 3 | 034 | Opus 5.5 Medium | Opus 5.5 High | 3 / 6 / 10 (guess) |
+| 4 | 029 | Haiku 5.5 | Haiku 5.5 | 1 / 2 / 4 (guess) |
+
+All waves: 21 / 40 / 71 % of one 5-hour window, before the reviewers. Waves 1 and 2 fit one
+window with the 15 % reserve that parallel sessions need; waves 3 and 4 go in the next one.
+
+- **Executors do not edit this index.** Several run at once, so the coordinating session
+  updates each row after the run and its review.
+- **Executors run only their plan's narrow tests.** A full `npm test` while another wave member
+  is mid-edit can fail on that member's half-done change. The coordinating session runs the
+  full gate once at the end of each wave.
+- **Stop rule.** The coordinating session reads usage before each wave and between runs, and
+  starts nothing that would pass 85 % of the 5-hour window. The weekly share per window is not
+  measured on this plan yet: read `/usage` after wave 1 and scale the rest from it.
+- **No commits by executors.** Each run prints its paths; the author commits after the review.
+
 ## Older plans without a number
 
 - [calibration-learning.md](calibration-learning.md) — DONE, 2026-12-02

@@ -102,6 +102,10 @@ the next stage with no reserve, no stage report and no estimate row.
 
 Record the answer here, with the date, before step 1.
 
+**Decided by the author on 2026-12-09** (the recommended option each time):
+
+1. A handoff lives in a `## Handoff` section at the end of the plan file, replaced by each new handoff.
+
 1. **Where does a handoff live?** Steps 1 and 2 wait on this.
    - **A `## Handoff` section at the end of the plan file, replaced by each new handoff
      (recommended)** — pro: one file to pass, read and reconcile, as `estimates.md`, `AGENTS.md`

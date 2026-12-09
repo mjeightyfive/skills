@@ -99,6 +99,10 @@ tokens), which `docs/writing.md` also tells the author to paste into `~/.claude/
 
 Record the answer here, with the date, before step 7.
 
+**Decided by the author on 2026-12-09** (the recommended option each time):
+
+1. No: the user-level paste is only for chat apps outside these tools.
+
 1. **Should Claude Code and Codex get the Writing rules from a user-level file as well?** Step 7
    waits on this.
    - **No: user-level paste only for chat apps outside these tools (recommended)** — pro: about

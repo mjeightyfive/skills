@@ -71,6 +71,10 @@ rules that may have moved and checked by a script that skips their tables.
 
 Record the answer here, with the date, before step 1.
 
+**Decided by the author on 2026-12-09** (the recommended option each time):
+
+1. The review fetches the rules at the recorded commit.
+
 1. **Where should the review read the third-party rules from?** Step 1 waits on this.
    - **The recorded commit, fetched (recommended)** — pro: the same rules every time, with a
      one-line change. Con: still needs the network, so a sandbox without it skips step 3.
