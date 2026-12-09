@@ -32,16 +32,16 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 023 | [Agents ask the right first questions, report progress, and catch stalled runs](023-first-questions-progress-and-stalls.md) | P2 | M | 5 / 9 / 15 (guess) | 021 | DONE |
 | 024 | [`update` says when an audit of the author's own skill is older than the skill](024-mark-stale-audits-on-own-skills.md) | P2 | M | 3 / 6 / 10 (guess) | none | DONE |
 | 025 | [Finish what plans 001 to 024 left open](025-remaining-work-after-plan-024.md) | P3 | M | 9 / 16 / 27 (guess) | none | DONE |
-| 026 | [Make the calibration log count the samples it holds, and keep it fed](026-make-calibration-count-its-samples.md) | P1 | M | 4 / 7 / 12 on Max 5x (guess) | none; two decisions inside | TODO |
+| 026 | [Make the calibration log count the samples it holds, and keep it fed](026-make-calibration-count-its-samples.md) | P1 | M | 4 / 7 / 12 on Max 5x (guess) | none; two decisions inside | DONE |
 | 027 | [Route every chunk through the one effort table](027-route-every-chunk-through-one-table.md) | P1 | M | 3 / 6 / 10 on Max 5x (guess) | runs after 026 (both edit `estimates.md`); one decision inside | TODO |
 | 028 | [Put the handoff in one known place, and resume through `/scope`](028-carry-state-across-sessions.md) | P1 | S | 1 / 2 / 4 on Max 5x (guess) | 026, 027 (same files); one decision inside | TODO |
 | 029 | [Stop `/improve` re-auditing what is settled and re-reading what its subagents read](029-stop-improve-repeating-work.md) | P2 | S | 1 / 2 / 4 on Max 5x (guess) | 028 (same `UPSTREAM.md`) | TODO |
-| 030 | [State each always-loaded rule once, and make the two conflicting pairs agree](030-one-statement-per-rule-in-agents-md.md) | P2 | M | 2 / 4 / 7 on Max 5x (guess) | not in parallel with 028; one decision inside | TODO |
+| 030 | [State each always-loaded rule once, and make the two conflicting pairs agree](030-one-statement-per-rule-in-agents-md.md) | P2 | M | 2 / 4 / 7 on Max 5x (guess) | not in parallel with 028; one decision inside | DONE |
 | 031 | [Make `skills-setup` run through its installed link, and fail when a step fails](031-make-the-cli-fail-loudly.md) | P1 | M | 3 / 6 / 10 on Max 5x (guess) | 030 (same `bin/cli.mjs`); two decisions inside | TODO |
-| 032 | [Keep a run's record while its command still runs, and fix the runner's examples](032-track-the-runners-child-process.md) | P2 | S | 2 / 3 / 6 on Max 5x (guess) | none | TODO |
+| 032 | [Keep a run's record while its command still runs, and fix the runner's examples](032-track-the-runners-child-process.md) | P2 | S | 2 / 3 / 6 on Max 5x (guess) | none | DONE |
 | 033 | [Let `/explore` apply its own skip rule, and keep variant output out of the patches](033-let-explore-apply-its-skip-rule.md) | P2 | S | 1 / 1 / 3 on Max 5x (guess) | 027 (tier names) | TODO |
 | 034 | [Make seven checks able to fail, and keep the gate from waiting out real deadlines](034-make-the-checks-able-to-fail.md) | P2 | M | 3 / 6 / 10 on Max 5x (guess) | 027, 031 (same tests); one decision inside | TODO |
-| 035 | [Pin the fetched writing rules, and let the skim check read tables and CRLF files](035-pin-the-writing-rules-and-skim-tables.md) | P3 | S | 1 / 3 / 5 on Max 5x (guess) | none | TODO |
+| 035 | [Pin the fetched writing rules, and let the skim check read tables and CRLF files](035-pin-the-writing-rules-and-skim-tables.md) | P3 | S | 1 / 3 / 5 on Max 5x (guess) | none | DONE |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 
@@ -76,6 +76,13 @@ window with the 15 % reserve that parallel sessions need; waves 3 and 4 go in th
   starts nothing that would pass 85 % of the 5-hour window. The weekly share per window is not
   measured on this plan yet: read `/usage` after wave 1 and scale the rest from it.
 - **No commits by executors.** Each run prints its paths; the author commits after the review.
+
+Wave 1, measured on 2026-12-09 from 22:27 to 22:40 (`/usage`, whole percentages): the 5-hour window
+went from 2 % to 13 % and the week from 44 % to 45 %. That is about 0.09 weekly points per window
+point, and anywhere from 0 to 0.2 because both readings are rounded. The 11 window points cover
+the four executors, four Opus reviews with three re-review rounds, and the coordinating session, against the 9 / 17 / 30 guess
+for the executors alone. The executors ran 4 min 8 s (026), 2 min 5 s (030), 2 min 47 s (032) and
+53 s (035), far below their 20 min to 2 h 10 min guesses.
 
 ## Older plans without a number
 
