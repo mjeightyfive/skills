@@ -230,14 +230,16 @@ EXECUTE
 REPORT
 Use the headings and the decision format of Reporting back in AGENTS.md,
 with every parked decision under Needs you. Add an estimate-versus-actual
-table (stage | chunk | model | effort | estimated % | actual % | estimated
-time | actual time) and a decision log limited to choices where a real
-alternative existed (decision, why, what the alternative would have cost or
-saved).
-- When stages remain, add the paths of the plan file and the handoff, when
-  the window resets, how many windows the rest needs, and as the last line the prompt that resumes the work
-  in a fresh session: both paths, the stage to start with, and the tier and
-  effort to run it at.
+table (stage | tier and effort | estimated % | actual % | run time,
+estimated / actual), its values copied from the plan file's stage table.
+Add a decision log limited to choices where a real alternative existed
+(decision, why, what the alternative would have cost or saved).
+- When stages remain, add the path of the plan file, whose `## Handoff`
+  section holds the handoff, when the window resets, and how many windows
+  the rest needs. The last line is the prompt that resumes the work in a
+  fresh session. It starts with `/scope` (in a tool without slash
+  commands: "Use the scope skill"), then names the plan file, the
+  handoff, the stage to start with, and the tier and effort to run it at.
 - Report unknown values as unknown, never as zero, and never claim tracking
   or enforcement you have not verified. Call a run running or finished only
   with its heartbeat or exit marker as evidence.

@@ -34,3 +34,4 @@ Local changes:
 - Recon reads commit history as file names only and leaves vendored dependency folders unread.
 - The plan template takes estimates from the calibration rows `/scope` keeps.
 - A project set up with `skills-setup` gets the plan template's usage-log wording back through `.agents/overwrites/improve/OVERWRITES.md`, which `init` and `update` seed once and then apply. Other replaced text the project can add to that file itself.
+- `reconcile.md` reads a stale plan's handoff instead of looking for a worktree.

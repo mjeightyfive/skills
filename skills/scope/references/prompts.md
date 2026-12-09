@@ -24,6 +24,9 @@ work, in the order to run them.
   CALIBRATION ROWS says.
 - Give streams that run at the same time a contract in the plan file: which
   files each owns, an append-only progress file for signals, and one stream
-  alone running the repository-wide check.
+  alone running the repository-wide check. A stream that runs while
+  others run appends its readings and actuals to the progress file, as
+  lines of its own, and never writes the plan file. Only the session that
+  owns the plan file copies them into the stage rows.
 - Prefer the tool with limits to spare. Never route work to anything billed
   per use.

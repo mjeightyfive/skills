@@ -106,9 +106,10 @@ discussion, Fable writes the plan once, and each stage runs in its own session.
    Continue plans/NNN-slug.md from the first step its status row does not list as verified.
    ```
 
-6. Each stage updates the plan's status row. Open the plan file to see where the work stands;
-   that costs no tokens.
-7. The last stage runs the gate and the review, and prints the commit commands.
+6. Each stage runs the gate, then updates the plan's status row. Open the plan file to see where
+   the work stands; that costs no tokens.
+7. The last stage also runs the fresh review that `AGENTS.md` asks for, and prints the commit
+   commands.
 
 ## How do I move work to a fresh session?
 
