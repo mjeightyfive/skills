@@ -34,13 +34,13 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 025 | [Finish what plans 001 to 024 left open](025-remaining-work-after-plan-024.md) | P3 | M | 9 / 16 / 27 (guess) | none | DONE |
 | 026 | [Make the calibration log count the samples it holds, and keep it fed](026-make-calibration-count-its-samples.md) | P1 | M | 4 / 7 / 12 on Max 5x (guess) | none; two decisions inside | DONE |
 | 027 | [Route every chunk through the one effort table](027-route-every-chunk-through-one-table.md) | P1 | M | 3 / 6 / 10 on Max 5x (guess) | runs after 026 (both edit `estimates.md`); one decision inside | DONE |
-| 028 | [Put the handoff in one known place, and resume through `/scope`](028-carry-state-across-sessions.md) | P1 | S | 1 / 2 / 4 on Max 5x (guess) | 026, 027 (same files); one decision inside | TODO |
+| 028 | [Put the handoff in one known place, and resume through `/scope`](028-carry-state-across-sessions.md) | P1 | S | 1 / 2 / 4 on Max 5x (guess) | 026, 027 (same files); one decision inside | DONE |
 | 029 | [Stop `/improve` re-auditing what is settled and re-reading what its subagents read](029-stop-improve-repeating-work.md) | P2 | S | 1 / 2 / 4 on Max 5x (guess) | 028 (same `UPSTREAM.md`) | TODO |
 | 030 | [State each always-loaded rule once, and make the two conflicting pairs agree](030-one-statement-per-rule-in-agents-md.md) | P2 | M | 2 / 4 / 7 on Max 5x (guess) | not in parallel with 028; one decision inside | DONE |
 | 031 | [Make `skills-setup` run through its installed link, and fail when a step fails](031-make-the-cli-fail-loudly.md) | P1 | M | 3 / 6 / 10 on Max 5x (guess) | 030 (same `bin/cli.mjs`); two decisions inside | DONE |
 | 032 | [Keep a run's record while its command still runs, and fix the runner's examples](032-track-the-runners-child-process.md) | P2 | S | 2 / 3 / 6 on Max 5x (guess) | none | DONE |
-| 033 | [Let `/explore` apply its own skip rule, and keep variant output out of the patches](033-let-explore-apply-its-skip-rule.md) | P2 | S | 1 / 1 / 3 on Max 5x (guess) | 027 (tier names) | TODO |
-| 034 | [Make seven checks able to fail, and keep the gate from waiting out real deadlines](034-make-the-checks-able-to-fail.md) | P2 | M | 3 / 6 / 10 on Max 5x (guess) | 027, 031 (same tests); one decision inside | TODO |
+| 033 | [Let `/explore` apply its own skip rule, and keep variant output out of the patches](033-let-explore-apply-its-skip-rule.md) | P2 | S | 1 / 1 / 3 on Max 5x (guess) | 027 (tier names) | DONE |
+| 034 | [Make seven checks able to fail, and keep the gate from waiting out real deadlines](034-make-the-checks-able-to-fail.md) | P2 | M | 3 / 6 / 10 on Max 5x (guess) | 027, 031 (same tests); one decision inside | DONE |
 | 035 | [Pin the fetched writing rules, and let the skim check read tables and CRLF files](035-pin-the-writing-rules-and-skim-tables.md) | P3 | S | 1 / 3 / 5 on Max 5x (guess) | none | DONE |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
@@ -91,6 +91,17 @@ the 6 / 12 / 20 guess for the executors alone. The executors ran 2 min 29 s (027
 (031), far below their 50 min to 1 h 40 min guesses. Each review found one blocking problem: in
 027 the role table listed the Deep executor after a row that takes every step, and in 031 the new
 setup loop broke the one-command-per-line check on shell examples.
+
+Wave 3, measured on 2026-12-09 from 23:13 to 23:28 (`/usage`, whole percentages): the 5-hour window
+went from 23 % to 28 % and the week stayed at 46 %. The 5 window points cover the three
+executors, three Haiku review rounds for 028 and 033 together, one Opus review of 034, and the
+coordinating session, against the 5 / 9 / 17 guess for the executors alone. The executors ran
+40 s (028), 33 s (033) and 5 min 54 s (034), far below their 15 min to 1 h 40 min guesses. The
+Haiku reviews found one blocking problem in each text change: in 028 `reconcile.md` still named a
+second handoff file, and in 033 the rule for log rows without touched files contradicted the skip
+rule. The Opus review of 034 found nothing blocking. The gate took 18.8 s against 18.7 s before:
+`test/stale-audits.test.mjs` fell from 18 s to 3.7 s, but `test/run-log.test.mjs`, which plan 032
+made 18.1 s long, now sets the gate's time.
 
 ## Older plans without a number
 
