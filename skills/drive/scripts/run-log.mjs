@@ -11,11 +11,12 @@
 //           --lines 0 prints the FAIL line only.
 // Timeout: TIMEOUT <name> after <duration> <log path>, then the last lines; exit 124.
 //
-// While a command runs, <log>.status.json beside the log holds pid, startedAt and
-// lastOutputAt, and on exit exitCode and endedAt. `status` reads the newest one per name and
-// prints RUNNING, STALLED, or the run's PASS, FAIL or TIMEOUT line. `clean` deletes the logs
-// and status files of every run that has ended. To run a program named status or clean, put
-// `--` before it.
+// While a command runs, <log>.status.json beside the log holds pid (the runner), childPid (the
+// command), startedAt and lastOutputAt, and on exit exitCode and endedAt. `status` reads the
+// newest one per name and prints RUNNING, STALLED, ORPHANED (the runner is gone but the command
+// still runs), or the run's PASS, FAIL or TIMEOUT line. `clean` deletes the logs and status
+// files of every run that has ended; a run whose command still runs has not ended. To run a
+// program named status or clean, put `--` before it.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import {
@@ -47,7 +48,7 @@ const STATUS_SUFFIX = '.status.json';
 const STATUS_WRITE_MS = 5000;
 const DEFAULT_STALL_SECONDS = 300;
 
-const REFUSAL = 'Refused: the runner does not run git or gh. Run a read-only git or gh command directly. Print a command that writes to a remote or a service, with one line on what it does, and run it only on the author\'s yes.';
+const REFUSAL = 'Refused: the runner does not run git or gh. Run a read-only git or gh command directly. Print every other git or gh command for the author, as Non-negotiable in AGENTS.md says.';
 
 function exitFromSignal(signal) {
   const number = constants.signals[signal];
@@ -296,6 +297,9 @@ export function runState(status, now, stallSeconds = DEFAULT_STALL_SECONDS) {
   const elapsedMs = now - startedAt;
   const sinceOutputMs = now - Date.parse(status.lastOutputAt ?? status.startedAt);
   const quiet = !Number.isFinite(sinceOutputMs) || sinceOutputMs > stallSeconds * 1000;
+  if (status.pid && status.alive === false && status.childAlive === true) {
+    return { state: 'ORPHANED', elapsedMs, sinceOutputMs };
+  }
   if (!status.pid || status.alive === false || quiet) {
     return { state: 'STALLED', elapsedMs, sinceOutputMs };
   }
@@ -313,6 +317,8 @@ export function stateLine(status, result) {
       return `FAIL ${status.name} exit ${result.exitCode} ${duration}${where}`;
     case 'TIMEOUT':
       return `TIMEOUT ${status.name} after ${duration}${where}`;
+    case 'ORPHANED':
+      return `ORPHANED ${status.name} command ${status.childPid} still running, runner gone${where}`;
     case 'RUNNING':
       return `RUNNING ${status.name} ${within(result.elapsedMs)}, last output ${within(result.sinceOutputMs)} ago${where}`;
     default:
@@ -331,7 +337,7 @@ function processAlive(pid) {
 }
 
 function hasEnded(status) {
-  return Number.isInteger(status.exitCode) || !processAlive(status.pid);
+  return Number.isInteger(status.exitCode) || (!processAlive(status.pid) && !processAlive(status.childPid));
 }
 
 function readStatuses(dir) {
@@ -385,7 +391,9 @@ function statusCommand(argv) {
   const now = Date.now();
   const shown = [...newest.keys()].sort().map((runName) => {
     const status = newest.get(runName);
-    const checked = Number.isInteger(status.exitCode) ? status : { ...status, alive: processAlive(status.pid) };
+    const checked = Number.isInteger(status.exitCode)
+      ? status
+      : { ...status, alive: processAlive(status.pid), childAlive: processAlive(status.childPid) };
     return stateLine(checked, runState(checked, now, stall));
   });
   writeSync(1, `${shown.join('\n')}\n`);

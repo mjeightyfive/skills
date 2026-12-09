@@ -20,7 +20,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '../skills/drive/scripts/run-log.mjs');
-const REFUSAL = 'Refused: the runner does not run git or gh. Run a read-only git or gh command directly. Print a command that writes to a remote or a service, with one line on what it does, and run it only on the author\'s yes.';
+const REFUSAL = 'Refused: the runner does not run git or gh. Run a read-only git or gh command directly. Print every other git or gh command for the author, as Non-negotiable in AGENTS.md says.';
 
 function freshDir() {
   return mkdtempSync(join(tmpdir(), 'run-log-test-'));
@@ -544,6 +544,7 @@ test('a running log whose last line looks like the exit marker survives pruning'
     assert.equal(result.status, 0, result.stderr);
     assert.equal(readFileSync(running, 'utf8'), runningBody);
     assert.equal(existsSync(ended), false);
+    assert.equal(existsSync(`${ended}.status.json`), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -783,6 +784,8 @@ test('runState tells running, stalled and ended runs apart from fixed times', as
   assert.equal(runState(running, start + 200_000, 300).state, 'RUNNING');
   assert.equal(runState(running, start + 401_000, 300).state, 'STALLED');
   assert.equal(runState({ ...running, alive: false }, start + 200_000, 300).state, 'STALLED');
+  assert.equal(runState({ ...running, alive: false, childAlive: false }, start + 200_000, 300).state, 'STALLED');
+  assert.equal(runState({ ...running, alive: false, childAlive: true }, start + 900_000, 300).state, 'ORPHANED');
   const { pid, ...noPid } = running;
   assert.equal(pid, 4242);
   assert.equal(runState(noPid, start + 200_000, 300).state, 'STALLED');
@@ -826,6 +829,58 @@ test('clean deletes an ended run and keeps one that is still going', () => {
     assert.equal(existsSync(`${endedLog}.status.json`), false);
     assert.equal(existsSync(runningLog), true);
     assert.equal(existsSync(`${runningLog}.status.json`), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a run whose runner is gone but whose command still runs shows as ORPHANED and clean keeps it', async () => {
+  const dir = freshDir();
+  const deadRunner = spawnSync(process.execPath, ['-e', '']);
+  assert.equal(deadRunner.status, 0);
+  const command = spawn('sleep', ['30'], { stdio: 'ignore' });
+  const commandGone = new Promise((resolve) => command.once('exit', resolve));
+  try {
+    assert.ok(Number.isInteger(command.pid));
+    const log = join(dir, 'orphan-20991231-235959-999.log');
+    writeFileSync(log, 'command: sleep 30\nstart: 2099-12-31T23:59:59.999Z\n');
+    const now = new Date().toISOString();
+    writeFileSync(`${log}.status.json`, JSON.stringify({
+      name: 'orphan', pid: deadRunner.pid, childPid: command.pid, startedAt: now, lastOutputAt: now,
+    }));
+    const status = run(dir, ['status', '--name', 'orphan']);
+    assert.equal(status.status, 0, status.stderr);
+    assert.deepEqual(outputLines(status.stdout), [
+      `ORPHANED orphan command ${command.pid} still running, runner gone ${log}`,
+    ]);
+    const cleaned = run(dir, ['clean']);
+    assert.equal(cleaned.status, 0, cleaned.stderr);
+    assert.equal(existsSync(log), true);
+    assert.equal(existsSync(`${log}.status.json`), true);
+  } finally {
+    command.kill('SIGKILL');
+    await commandGone;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a run with neither the runner nor the command alive has ended and clean deletes it', () => {
+  const dir = freshDir();
+  try {
+    const deadRunner = spawnSync(process.execPath, ['-e', '']);
+    const deadCommand = spawnSync(process.execPath, ['-e', '']);
+    const log = join(dir, 'gone-20991231-235959-999.log');
+    writeFileSync(log, 'command: sleep 30\n');
+    const now = new Date().toISOString();
+    writeFileSync(`${log}.status.json`, JSON.stringify({
+      name: 'gone', pid: deadRunner.pid, childPid: deadCommand.pid, startedAt: now, lastOutputAt: now,
+    }));
+    const status = run(dir, ['status', '--name', 'gone']);
+    assert.match(outputLines(status.stdout)[0], /^STALLED gone /);
+    const cleaned = run(dir, ['clean']);
+    assert.equal(cleaned.status, 0, cleaned.stderr);
+    assert.equal(existsSync(log), false);
+    assert.equal(existsSync(`${log}.status.json`), false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
