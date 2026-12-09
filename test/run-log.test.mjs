@@ -697,3 +697,101 @@ test('SIGINT exits 130', async () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('--timeout stops a command that runs too long, prints TIMEOUT and exits 124', () => {
+  const dir = freshDir();
+  try {
+    const started = Date.now();
+    const result = run(dir, ['--timeout', '1', '--name', 'slow', '--', process.execPath, '-e', 'setTimeout(() => {}, 60000)']);
+    const elapsed = Date.now() - started;
+    assert.equal(result.status, 124, result.stdout + result.stderr);
+    const lines = outputLines(result.stdout);
+    const match = lines[0].match(/^TIMEOUT slow after \d+ms (.+)$/);
+    assert.ok(match, lines[0]);
+    assert.ok(elapsed < 8000, `took ${elapsed}ms`);
+    assert.match(readFileSync(match[1], 'utf8'), /exit: 124 duration: \d+ms end: [^\n]*\n$/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('runState tells running, stalled and ended runs apart from fixed times', async () => {
+  const { runState } = await import(SCRIPT);
+  const start = Date.parse('2026-01-01T00:00:00.000Z');
+  const at = (seconds) => new Date(start + seconds * 1000).toISOString();
+  const running = { name: 'build', pid: 4242, startedAt: at(0), lastOutputAt: at(100) };
+  assert.equal(runState(running, start + 200_000, 300).state, 'RUNNING');
+  assert.equal(runState(running, start + 401_000, 300).state, 'STALLED');
+  assert.equal(runState({ ...running, alive: false }, start + 200_000, 300).state, 'STALLED');
+  const { pid, ...noPid } = running;
+  assert.equal(pid, 4242);
+  assert.equal(runState(noPid, start + 200_000, 300).state, 'STALLED');
+  const ended = { ...running, endedAt: at(150), durationMs: 150_000 };
+  assert.equal(runState({ ...ended, exitCode: 0 }, start + 900_000, 300).state, 'PASS');
+  assert.equal(runState({ ...ended, exitCode: 3 }, start + 900_000, 300).state, 'FAIL');
+  assert.equal(runState({ ...ended, exitCode: 124, timedOut: true }, start + 900_000, 300).state, 'TIMEOUT');
+});
+
+test('status after a finished run prints the line the run printed', () => {
+  const dir = freshDir();
+  try {
+    const result = run(dir, ['--name', 'done', '--', process.execPath, '-e', "console.log('ok')"]);
+    assert.equal(result.status, 0, result.stderr);
+    const passLine = outputLines(result.stdout)[0];
+    assert.match(passLine, /^PASS done /);
+    const status = run(dir, ['status', '--name', 'done']);
+    assert.equal(status.status, 0, status.stderr);
+    assert.deepEqual(outputLines(status.stdout), [passLine]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('clean deletes an ended run and keeps one that is still going', () => {
+  const dir = freshDir();
+  try {
+    const result = run(dir, ['--name', 'old', '--', process.execPath, '-e', "console.log('ok')"]);
+    assert.equal(result.status, 0, result.stderr);
+    const endedLog = outputLines(result.stdout)[0].match(/^PASS old \S+ (.+)$/)[1];
+    assert.equal(existsSync(`${endedLog}.status.json`), true);
+    const runningLog = join(dir, 'live-20991231-235959-999.log');
+    writeFileSync(runningLog, 'command: sleep\nstart: 2099-12-31T23:59:59.999Z\n');
+    writeFileSync(`${runningLog}.status.json`, JSON.stringify({
+      name: 'live', pid: process.pid, startedAt: new Date().toISOString(), lastOutputAt: new Date().toISOString(),
+    }));
+    const cleaned = run(dir, ['clean']);
+    assert.equal(cleaned.status, 0, cleaned.stderr);
+    assert.match(cleaned.stdout, /^Deleted 1 ended run from /);
+    assert.equal(existsSync(endedLog), false);
+    assert.equal(existsSync(`${endedLog}.status.json`), false);
+    assert.equal(existsSync(runningLog), true);
+    assert.equal(existsSync(`${runningLog}.status.json`), true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('--timeout still reports when a process outside the group holds the output open', () => {
+  const dir = freshDir();
+  const pidfile = join(dir, 'escaped.pid');
+  const escape = join(dir, 'escape.mjs');
+  writeFileSync(escape, [
+    "import { spawn } from 'node:child_process';",
+    "import { writeFileSync } from 'node:fs';",
+    "const kid = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { detached: true, stdio: 'inherit' });",
+    'writeFileSync(process.argv[2], String(kid.pid));',
+    'setTimeout(() => {}, 60000);',
+    '',
+  ].join('\n'));
+  try {
+    const started = Date.now();
+    const result = run(dir, ['--timeout', '1', '--name', 'escaped', '--', process.execPath, escape, pidfile]);
+    const elapsed = Date.now() - started;
+    assert.equal(result.status, 124, result.stdout + result.stderr);
+    assert.match(outputLines(result.stdout)[0], /^TIMEOUT escaped after \d+ms /);
+    assert.ok(elapsed < 12000, `took ${elapsed}ms`);
+  } finally {
+    try { process.kill(Number(readFileSync(pidfile, 'utf8')), 'SIGKILL'); } catch { /* already gone */ }
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

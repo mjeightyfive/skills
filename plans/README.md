@@ -29,7 +29,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 020 | [Keep overwrites in each project, and bundle overwritten skills for the chat app](020-overwrites-live-in-each-project.md) | P1 | M | 3 / 6 / 10 (guess) | 019 | DONE |
 | 021 | [Route planning and execution to the best model on each subscription](021-route-planning-and-execution-by-subscription.md) | P2 | M | 3 / 6 / 10 (guess) | none | DONE |
 | 022 | [Refresh the routing scores from each LiveBench release with one command](022-refresh-routing-scores-from-livebench.md) | P2 | M | 4 / 8 / 14 (guess) | 021 | TODO |
-| 023 | [Agents ask the right first questions, report progress, and catch stalled runs](023-first-questions-progress-and-stalls.md) | P2 | M | 5 / 9 / 15 (guess) | 021 | TODO |
+| 023 | [Agents ask the right first questions, report progress, and catch stalled runs](023-first-questions-progress-and-stalls.md) | P2 | M | 5 / 9 / 15 (guess) | 021 | DONE |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 

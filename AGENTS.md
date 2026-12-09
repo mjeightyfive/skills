@@ -48,7 +48,7 @@ the version being edited.
   install a skill, the licence line in an `UPSTREAM.md`, and the author in `LICENSE`,
   `package.json` and `.claude-plugin/`. `test/generic.test.mjs` checks what a command can.
 
-<!-- skills:policy:task-size:begin hash="ac028d7a741b95da" -->
+<!-- skills:policy:task-size:begin hash="415a77e85582b67f" -->
 
 ## Working by task size
 
@@ -67,6 +67,8 @@ rules, skills hold the procedures, and `plans/` holds the record agents can be p
 
 Every path ends at the gate, and at the app driver when the change shows in the running app.
 
+Past a few steps, first replies restate the goal and done check, list assumptions, and ask all questions that change the work at once, max four, with defaults. Search only named or session folders; ask for others.
+
 <!-- skills:policy:task-size:end -->
 
 
@@ -80,7 +82,7 @@ The tiers are Deep, Standard and Mechanical. The rules, the effort table and the
 <!-- skills:policy:proposing-work:end -->
 
 
-<!-- skills:policy:long-runs:begin hash="c2bcb5dd519d5a8f" -->
+<!-- skills:policy:long-runs:begin hash="852e7579f7bd1795" -->
 
 ## Long runs
 
@@ -89,6 +91,8 @@ Keep going until the named finish line. Stop only when blocked, at a stop the au
 Watch the usage window. Before a job of more than a few steps, check that its high estimate fits what is left of the window minus a handoff reserve. The window rules are in `.agents/skills/scope/references/estimates.md`.
 
 Keep contexts small. A long context is re-read on every call, so every call costs more as it grows. Past about 150k tokens, or half the context window, write the state into the plan file and continue in a fresh session. Fan reading and searching out to fresh agents in parallel; keep decisions, and edits to shared files, in one place, one at a time.
+
+Run long commands in the background with `run-log.mjs --timeout`. Report stalls at once, stages per `estimates.md`. Never ask for pastes. Propose commands for repeated asks, new sessions for other work.
 
 A request to pair reverses this for the session: pause at each step and wait.
 
