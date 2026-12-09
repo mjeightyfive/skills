@@ -133,9 +133,10 @@ The author sees progress without asking for it.
 - The time left is the sum of the remaining stages' likely run times,
   scaled by the time factor that `calibration advise` prints for the tool,
   model and plan that run the stages. Without a factor, give the sum and
-  mark it "guess". For example, `node bin/cli.mjs calibration advise --tool
-  "Claude Code" --model "Opus 5.5" --plan "Max 5x"` printed "scale time
-  estimates by 0.30 (7 samples, measured)" on 2026-12-09.
+  mark it "guess". Run it as `node <scope skill folder>/scripts/calibration.mjs
+  advise --tool <tool> --model <model> --plan <plan> --plans plans` from the
+  project root; in a project that
+  `skills-setup` set up, the folder is `.agents/skills/scope`.
 - Report a stall or a timeout the moment it is found, in one line: the
   command, its last output line, and the next action.
   .agents/skills/drive/references/long-commands.md says how the runner
@@ -183,10 +184,9 @@ The usage log is the stage table in this project's plan files. Each row
 keeps a stage's estimate, written before the stage starts, and its actual %
 and run time, filled in at its boundary. Estimates only improve if each
 estimate is paired with what it actually cost.
-- Before estimating, read the finished rows for this tool, model and plan
-  in earlier plan files. With three or more, scale the new estimate by how
-  their actuals compared with their likely estimates, and mark the basis
-  "measured". With fewer, mark it "guess".
+- Before estimating, run `node <scope skill folder>/scripts/calibration.mjs
+  advise --tool <tool> --model <model> --plan <plan> --plans plans` and scale
+  by the factor it prints, with the basis it names.
 - A stage without an estimate has no sample.
 - A reading that was not taken is "unknown", never 0. Stages that ran in
   parallel, or were not re-read in between, share one actual.

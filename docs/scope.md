@@ -16,18 +16,19 @@ builds each approach in its own throwaway local clone inside a budget you name, 
 a success test, logs every result to `plans/experiments.md`, and applies the one you pick. It
 holds the same handoff reserve and reports in the same format as every other run.
 
-Estimates come from the usage log, `usage-calibration.jsonl` in the data folder
-(`$SKILLS_DATA_DIR`, or `~/.ai` when that is unset). Each stage gives two rows, joined by an
-id: an estimate appended before the stage starts (the share of the window and the run time,
-low / likely / high, with the tool, model, effort and plan), and a result appended at its
-boundary (the window readings and the minutes it took). Agents append both through
-`calibration add`, which refuses a bad row, so the keys cannot drift. The command computes the
-actual from the readings; agents never write it. `calibration advise` compares past estimates
-with actuals for the same tool, model and plan, and prints the ratio to scale the next
-estimate by, once three samples exist. `calibration --help` documents every command and every
-key of a row, with a runnable example. The file lives in the data folder, not in a
-repository, so every project and every tool reads the same history, and prompts printed for
-other sessions carry the estimate row's id.
+Estimates come from the stage table in each plan file in the project's `plans/` folder. Each
+stage row holds the model, effort, tool and plan that run it, such as `Opus 5.5 High (Claude
+Code, Max 5x)`, and its estimate, low / likely / high, written before the stage starts. At the
+stage boundary the agent fills in the actual share of the window as one number, and the run
+time it took. Prompts printed for other sessions ask the receiving session to write its usage
+reading and the time into that row before it starts, so the actual can be computed. Before it
+estimates, the agent runs `node <scope skill folder>/scripts/calibration.mjs advise --tool <tool>
+--model <model> --plan <plan> --plans plans` from the project root. It compares past estimates with actuals for
+the same tool, model and plan, and prints the ratio to scale the next estimate by, once three
+samples exist. It also reads the older usage log in the data folder (`$SKILLS_DATA_DIR`, or
+`~/.ai` when that is unset) where one exists. Tool and model names are compared through one
+spelling each, so `claude-opus-5-5` counts as `Opus 5.5`, and `Claude Code desktop` as `Claude
+Code`. `calibration --help` documents every command, with a runnable example.
 
 Every percentage carries the plan it was measured on, because 10% of a Pro window is about 2%
 of a Max 5x one. Estimates come in one column, on your plan: the skill reads it from

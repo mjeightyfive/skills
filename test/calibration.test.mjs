@@ -7,7 +7,8 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { hashBlock, renderPolicySection } from '../bin/agents-md.mjs';
 import {
-  ESTIMATE_KEYS, RESULT_KEYS, SAVINGS_KEYS, adviseTime, adviseUsage, checkLog, dataDir, report,
+  ESTIMATE_KEYS, RESULT_KEYS, SAVINGS_KEYS, adviseTime, adviseUsage, checkLog, dataDir, modelKey, report,
+  stageSamples, toolKey,
 } from '../bin/calibration.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -201,6 +202,73 @@ test('advise prints both lines from the command', () => {
   const run = cli(['advise', '--tool', 'Claude Code', '--model', 'opus', '--plan', 'Max 5x', '--file', fixture('advise.jsonl')]);
   assert.equal(run.status, 0);
   assert.equal(run.stdout, 'scale estimates by 1.14 (3 samples, Max 5x, scaled)\nscale time estimates by 1.30 (3 samples, measured)\n');
+});
+
+test('advise counts "claude-opus-5-5" and "Opus 5.5" as one model, and keeps versions apart', () => {
+  const spellings = load('spellings.jsonl');
+  const lookup = { tool: 'Claude Code', model: 'Opus 5.5', plan: 'Max 5x' };
+  assert.equal(adviseUsage(spellings, lookup), 'scale estimates by 1.14 (3 samples, Max 5x, scaled)');
+  assert.equal(adviseTime(spellings, lookup), 'scale time estimates by 1.30 (3 samples, measured)');
+  assert.equal(modelKey('claude-opus-5-5'), modelKey('Opus 5.5'));
+  for (const [a, b] of [['claude-opus-5-5', 'claude-opus-4-5'], ['Opus 5.5', 'Opus 5'], ['Opus 5.5', 'Sonnet 5.5']]) {
+    assert.notEqual(modelKey(a), modelKey(b), `${a} and ${b} are different models`);
+  }
+});
+
+test('advise counts "Claude Code desktop" and "Claude Code CLI" as "Claude Code", and no other tool', () => {
+  const tools = load('tools.jsonl');
+  assert.deepEqual(tools.errors, []);
+  const lookup = { tool: 'Claude Code', model: 'Opus 5.5', plan: 'Max 5x' };
+  assert.equal(adviseUsage(tools, lookup), 'scale estimates by 1.00 (3 samples, Max 5x, measured)');
+  assert.equal(adviseTime(tools, lookup), 'scale time estimates by 1.33 (3 samples, measured)');
+  assert.notEqual(toolKey('Claude Codex'), toolKey('Claude Code'));
+});
+
+test('stageSamples reads the usable rows of a plan file\'s stage table and counts the rest', () => {
+  const found = stageSamples(readFileSync(fixture('plans/stages.md'), 'utf8'));
+  assert.equal(found.skipped, 2);
+  assert.deepEqual(found.samples.map(({ tool, model, plan, actual, likely, inRatio }) => [tool, model, plan, actual, likely, inRatio]), [
+    ['Claude Code', 'Opus 5.5', 'Max 5x', 6, 4, true],
+    ['Claude Code desktop', 'claude-opus-5-5', 'Max 5x', 3, 2, true],
+  ]);
+  assert.deepEqual(found.timeSamples.map(({ actual, likely }) => [actual, likely]), [[30, 20], [90, 60]]);
+});
+
+test('stageSamples ignores a stage table quoted inside a code fence', () => {
+  const table = [
+    '| stage | model, effort, tool and plan | estimate, % of window | actual % | run time, estimated / actual |',
+    '|---|---|---|---|---|',
+    '| 1 | Opus 5.5 High (Claude Code, Max 5x) | 2 / 4 / 6 | 40 | 10 min / 300 min |',
+  ];
+  for (const fence of ['```', '~~~~']) {
+    const found = stageSamples(['# Example', '', fence + 'markdown', ...table, fence, ''].join('\r\n'));
+    assert.deepEqual(found, { samples: [], timeSamples: [], skipped: 0 });
+  }
+  assert.equal(stageSamples(table.join('\n')).samples.length, 1);
+  const realRow = table[2].replace('| 40 |', '| 5 |');
+  const lineOfRealRow = (found) => found.samples.map(({ line, actual }) => [line, actual]);
+  // Only a bare run of the same character, at least as long, closes a fence.
+  const longFence = ['````', '```', ...table, '````', ...table.slice(0, 2), realRow];
+  assert.deepEqual(lineOfRealRow(stageSamples(longFence.join('\n'))), [[9, 5]]);
+  const infoClose = ['```', '```js', ...table, '```', ...table.slice(0, 2), realRow];
+  assert.deepEqual(lineOfRealRow(stageSamples(infoClose.join('\n'))), [[9, 5]]);
+  const otherChar = ['~~~', '```', ...table, '~~~', ...table.slice(0, 2), realRow];
+  assert.deepEqual(lineOfRealRow(stageSamples(otherChar.join('\n'))), [[9, 5]]);
+  // A line that opens with an inline code span is not a fence.
+  const inlineSpan = ['```advise``` prints a line.', ...table.slice(0, 2), realRow];
+  assert.deepEqual(lineOfRealRow(stageSamples(inlineSpan.join('\n'))), [[4, 5]]);
+});
+
+test('advise --plans adds stage-table rows to the log and reports what it used', () => {
+  const lookup = ['advise', '--tool', 'Claude Code', '--model', 'Opus 5.5', '--plan', 'Max 5x'];
+  const both = cli([...lookup, '--plans', fixture('plans'), '--file', fixture('tools.jsonl')]);
+  assert.equal(both.status, 0, both.stderr);
+  assert.equal(both.stdout, 'scale estimates by 1.17 (5 samples, Max 5x, measured)\n' +
+    'scale time estimates by 1.45 (5 samples, measured)\nstage tables: 2 rows used, 2 skipped\n');
+  const alone = cli([...lookup, '--plans', fixture('plans'), '--file', join(tmp(), 'missing.jsonl')]);
+  assert.equal(alone.status, 0, alone.stderr);
+  assert.match(alone.stdout, /^too few samples \(2 of 3\).*\ntoo few time samples \(2 of 3\).*\nstage tables: 2 rows used, 2 skipped\n$/);
+  assert.equal(cli([...lookup, '--plans', join(tmp(), 'nope')]).status, 1);
 });
 
 test('the default log lives in $SKILLS_DATA_DIR, or ~/.ai when it is unset or empty', () => {

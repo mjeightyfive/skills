@@ -115,11 +115,12 @@ consistent, and a session that stops there leaves nothing half-done.
   change. Name it for the task. Open it with the usage
   reading taken before discovery: window %, cap %, reset time, reserve and
   usable budget. Then one table with a row per stage, now and later alike:
-  stage | status | done when | tier and effort | estimate, % of window
-  (low / likely / high) | actual % | run time, estimated / actual | basis.
+  stage | status | done when | model, effort, tool and plan, as Opus 5.5
+  High (Claude Code, Max 5x) | estimate, % of window (low / likely / high) |
+  actual % | run time, estimated / actual | basis.
   The estimates are written before the stage starts and never revised;
-  actuals are filled in at the stage boundary, "unknown" when there was no
-  reading.
+  actuals are filled in at the stage boundary as one number, "unknown" when
+  there was no reading.
   Each later-stage also gets a brief a fresh session can run without this
   conversation: objective, files or area, what is known or ruled out, done
   condition, check, dependencies, estimate, the tier and effort to run it

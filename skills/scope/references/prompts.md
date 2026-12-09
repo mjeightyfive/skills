@@ -18,8 +18,10 @@ work, in the order to run them.
   and steps to run, the files it may touch, what it must leave alone while
   other sessions run, its done condition, when to stop, the report headings,
   the git commands to print, and the plan file whose stage row holds its
-  estimate. End by asking the receiving session to fill in that row's
-  actual % and run time, with its tool and plan, as CALIBRATION ROWS says.
+  estimate. Begin the task by asking the receiving session to read its usage
+  and the time before any work and write both into that row. End by asking it
+  to fill in the row's actual % and run time, with its tool and plan, as
+  CALIBRATION ROWS says.
 - Give streams that run at the same time a contract in the plan file: which
   files each owns, an append-only progress file for signals, and one stream
   alone running the repository-wide check.
