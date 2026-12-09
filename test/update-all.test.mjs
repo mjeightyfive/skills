@@ -41,9 +41,11 @@ function world(t) {
   ].join('\n'));
   chmodSync(join(bin, 'npx'), 0o755);
 
-  const project = (name) => {
+  // A project that `init` already set up holds a skills-lock.json; `{ lock: false }` leaves it out.
+  const project = (name, { lock = true } = {}) => {
     const dir = join(root, name);
     mkdirSync(dir);
+    if (lock) writeFileSync(join(dir, 'skills-lock.json'), `${JSON.stringify({ version: 1, skills: {} })}\n`);
     return dir;
   };
   const run = (args, { env = {} } = {}) => {
@@ -74,7 +76,17 @@ test('update --all updates each listed project with its own profile, one after t
   assert.equal(recorded(second), 'cli');
   assert.equal(existsSync(join(w.work, 'AGENTS.md')), false, 'the folder the command ran from was updated');
   const [a, b] = [first, second].map((dir) => realpathSync(dir));
-  assert.deepEqual(w.traceLines(), [`start ${a}`, `end ${a}`, `start ${b}`, `end ${b}`], 'projects ran out of order or overlapped');
+  // update calls npx more than once per project; each call must end before the next starts, and
+  // every call in the first project must come before any in the second.
+  const trace = w.traceLines();
+  const folders = [];
+  for (let i = 0; i < trace.length; i += 2) {
+    const folder = trace[i].replace(/^start /, '');
+    assert.deepEqual(trace.slice(i, i + 2), [`start ${folder}`, `end ${folder}`], 'two npx runs overlapped');
+    folders.push(folder);
+  }
+  assert.ok(folders.includes(a) && folders.includes(b), `a project did not run:\n${trace.join('\n')}`);
+  assert.deepEqual(folders, [...folders.filter((f) => f === a), ...folders.filter((f) => f === b)], 'projects ran out of order');
   assert.match(run.out, new RegExp(`pass +${escape(first)}\\n`));
   assert.match(run.out, new RegExp(`pass +${escape(second)}\\n`));
 });
@@ -101,6 +113,22 @@ test('update --all keeps going after a failure, prints each result and exits non
   assert.match(run.out, new RegExp(`fail +${escape(aFile)} \\(not a folder\\)`));
   assert.match(run.out, new RegExp(`pass +${escape(healthy)}\\n`));
   assert.match(run.out, /4 of 5 projects failed/);
+});
+
+test('update --all skips a project with no skills-lock.json, says to run init, and counts it as failed', (t) => {
+  const w = world(t);
+  const fresh = w.project('fresh', { lock: false });
+  const ready = w.project('ready');
+  w.writeList(`${fresh}:core\n${ready}:core\n`);
+
+  const run = w.run(['update', '--all']);
+
+  assert.equal(run.status, 1, 'an uninitialised project must make the exit code non-zero');
+  assert.match(run.out, new RegExp(`fail +${escape(fresh)} \\(skip: no skills-lock\\.json, run init\\)`));
+  assert.match(run.out, new RegExp(`pass +${escape(ready)}\\n`));
+  assert.equal(existsSync(join(fresh, 'AGENTS.md')), false, 'update ran in the uninitialised project');
+  assert.ok(w.traceLines().every((line) => line.endsWith(` ${realpathSync(ready)}`)), 'npx ran in the uninitialised project');
+  assert.match(run.out, /1 of 2 projects failed/);
 });
 
 test('update --all reads the list as written: blank lines, CRLF, spaces, colons and no final line break', (t) => {

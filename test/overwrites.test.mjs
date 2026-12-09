@@ -208,7 +208,7 @@ test('update applies the overwrites the project wrote, and only those', (t) => {
   assert.deepEqual(warnings(run), []);
 });
 
-test('a Find text that is missing prints one warning line naming the skill and the overwrite, and update exits 0', (t) => {
+test('a Find text that is missing prints one warning line naming the skill and the overwrite, and update exits 1', (t) => {
   const dir = project(t);
   const line = uniqueLine('drive', 'SKILL.md');
   keep(dir, 'drive', replaceSection('gone', 'SKILL.md', 'A passage the published skill does not have.', 'Anything.')
@@ -217,12 +217,24 @@ test('a Find text that is missing prints one warning line naming the skill and t
 
   const run = update(dir);
 
-  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.status, 1, `a failed overwrite must fail update:\n${run.stdout}${run.stderr}`);
+  assert.ok(existsSync(join(dir, 'AGENTS.md')), 'update stopped before the steps after the overwrites');
   const lines = linesNaming(run, 'gone');
   assert.equal(lines.length, 1, `expected one line, got:\n${lines.join('\n')}`);
   assert.match(lines[0], /warn/);
   assert.ok(lines[0].includes('drive'), 'the line does not name the skill');
   assert.ok(readFileSync(file, 'utf8').includes('A rule this project wrote.'), 'the run stopped before the next overwrite');
+});
+
+test('update exits 1 when the overwrites cannot be read at all', (t) => {
+  const dir = project(t);
+  mkdirSync(join(dir, '.agents'), { recursive: true });
+  writeFileSync(join(dir, '.agents', 'overwrites'), 'a file where the folder should be\n');
+
+  const run = update(dir);
+
+  assert.equal(run.status, 1, `unread overwrites must fail update:\n${run.stdout}${run.stderr}`);
+  assert.match(run.stderr, /overwrites were not applied/);
 });
 
 test('an overwrite whose File leaves the skill folder is refused', (t) => {
@@ -232,7 +244,7 @@ test('an overwrite whose File leaves the skill folder is refused', (t) => {
   const dir = project(t);
   keep(dir, 'drive', addSection('escape', '../scope/ESCAPED.md', 'anything'));
   const run = update(dir);
-  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.status, 1, 'a refused overwrite must fail update');
   assert.equal(existsSync(join(dir, '.agents', 'skills', 'scope', 'ESCAPED.md')), false);
   assert.equal(linesNaming(run, 'escape').length, 1);
 });
@@ -247,7 +259,7 @@ test('an overwrite whose File reaches outside the skill folder through a link is
 
   const run = update(dir);
 
-  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.status, 1, 'a refused overwrite must fail update');
   assert.deepEqual(readdirSync(outside), ['existing.md']);
   assert.equal(readFileSync(join(outside, 'existing.md'), 'utf8'), 'outside text\n');
   assert.equal(linesNaming(run, 'through-link').length, 1);
@@ -319,7 +331,7 @@ test('an overwrite whose File names a folder gets one warning, and the others st
 
   const run = update(dir);
 
-  assert.equal(run.status, 0, run.stderr);
+  assert.equal(run.status, 1, 'a failed overwrite must fail update');
   assert.equal(linesNaming(run, 'folder').length, 1, output(run).join('\n'));
   assert.ok(readFileSync(join(dir, '.agents', 'skills', 'drive', 'SKILL.md'), 'utf8').includes('A rule this project wrote.'));
 });
@@ -366,6 +378,19 @@ test('bundle writes to the system temp folder without --out, and a second run le
   assert.equal(second.status, 0, second.stderr);
   assert.doesNotMatch(unzip(['-l', zip]).stdout, /local-notes/);
   assert.match(unzip(['-l', zip]).stdout, /\sdrive\/SKILL\.md\n/);
+});
+
+test('bundle writes no ZIP and exits 1 when an overwrite fails', (t) => {
+  const dir = project(t);
+  const out = scratch(t, 'overwrites-out-');
+  keep(dir, 'drive', replaceSection('gone', 'SKILL.md', 'A passage the published skill does not have.', 'Anything.'));
+
+  const run = cli(dir, ['bundle', 'drive', '--out', out]);
+
+  assert.equal(run.status, 1, `a failed overwrite must fail bundle:\n${run.stdout}${run.stderr}`);
+  assert.deepEqual(readdirSync(out), [], 'a ZIP without the overwrite was left behind');
+  assert.equal(linesNaming(run, 'gone').length, 1, output(run).join('\n'));
+  assert.match(run.stderr, /not written/);
 });
 
 test('bundle refuses a name that is not an installed skill, and writes nothing', (t) => {

@@ -171,7 +171,8 @@ async function skillLines({ repo, skill, byProvider, lock, fetchJson, ghJson, si
 /**
  * The audit lines for the author's skills that this update changed. Never throws: skills.sh or
  * GitHub being down, slow, or answering in an unexpected shape gives fewer lines, never a failed
- * or stuck update. At `deadlineMs` every open request is aborted through the signal passed to
+ * or stuck update. When the summary request fails, answers with something that is not an
+ * object, or misses the deadline, it resolves null, so the caller can say the lookup failed. At `deadlineMs` every open request is aborted through the signal passed to
  * `fetchJson` and `ghJson`; the lines that can still be made are returned within a second, and
  * none when a request ignores the abort.
  * @param {object} input
@@ -182,7 +183,7 @@ async function skillLines({ repo, skill, byProvider, lock, fetchJson, ghJson, si
  * @param {(path: string, signal: AbortSignal) => Promise<any>} input.ghJson
  * @param {Record<string, string|undefined>} [input.env]
  * @param {number} [input.deadlineMs]  the time the whole report may take
- * @returns {Promise<string[]>}
+ * @returns {Promise<string[]|null>} the lines, [] when none is flagged, or null when the lookup failed
  */
 export async function staleAuditReport({ repo, skills, lock, fetchJson, ghJson, env = process.env, deadlineMs = 10000 }) {
   if (!repo || !Array.isArray(skills) || skills.length === 0) return [];
@@ -191,17 +192,18 @@ export async function staleAuditReport({ repo, skills, lock, fetchJson, ghJson, 
   const { signal } = controller;
   let grace;
   const deadline = setTimeout(() => controller.abort(new Error('the audit report ran out of time')), deadlineMs);
+  // null means the lookup failed, so the caller can say so; [] means nothing to show.
   const work = (async () => {
     const summary = await fetchJson(`${AUDIT_URL}?${new URLSearchParams({ source: repo, skills: skills.join(',') })}`, signal);
-    if (!isObject(summary)) return [];
+    if (!isObject(summary)) return null;
     const perSkill = await Promise.all(skills.map((skill) =>
       skillLines({ repo, skill, byProvider: summary[skill], lock, fetchJson, ghJson, signal }).catch(() => [])));
     return perSkill.flat();
-  })().catch(() => []);
+  })().catch(() => null);
   // After the abort, requests that honour it settle at once; one that ignores it gives up its lines.
   const late = new Promise((resolve) => {
     signal.addEventListener('abort', () => {
-      grace = setTimeout(() => resolve([]), 1000);
+      grace = setTimeout(() => resolve(null), 1000);
     }, { once: true });
   });
   try {

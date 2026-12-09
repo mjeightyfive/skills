@@ -671,9 +671,12 @@ function applyOverwritesStep() {
     report = applyOverwrites();
   } catch (err) {
     console.error(`${c.yellow('warn')} overwrites were not applied: ${err.message}`);
+    process.exitCode = 1;
     return;
   }
   printOverwrites(report, '.agents/skills');
+  // `update --all` judges each project by its exit code, so a failed overwrite must show there.
+  if (report.warnings.length > 0) process.exitCode = 1;
 }
 
 // ---------------------------------------------------------------- bundle
@@ -845,6 +848,7 @@ async function descriptions() {
 async function audit() {
   const known = declared();
   let drift = 0;
+  let unread = 0;
 
   for (const [source, meta] of Object.entries(MANIFEST.sources)) {
     if (source === 'mine') continue;
@@ -854,6 +858,7 @@ async function audit() {
       upstream = await upstreamSkills(meta.repo);
     } catch (err) {
       console.log(c.red(err.message));
+      unread++;
       continue;
     }
     const undeclared = upstream.filter((s) => !known.has(`${source}/${s}`));
@@ -876,8 +881,13 @@ async function audit() {
   }
 
   console.log();
+  if (unread > 0) {
+    // A source that could not be read may hold new skills, so there is no all-clear.
+    console.log(c.red(`audit incomplete: ${unread} ${unread === 1 ? 'source' : 'sources'} could not be read`));
+    process.exitCode = 1;
+  }
   if (drift === 0) {
-    console.log(`${c.green('✓')} every upstream skill is either installed or excluded on purpose.`);
+    if (unread === 0) console.log(`${c.green('✓')} every upstream skill is either installed or excluded on purpose.`);
   } else {
     console.log(
       `${c.yellow('!')} ${drift} undecided. Add each to a profile or to \`exclude\` with a reason in skills.json.`,
@@ -960,7 +970,14 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
 Profiles: ${Object.keys(MANIFEST.profiles).join(', ')}
 `;
 
-const invokedDirectly = process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+// npm installs the command as a link, so compare real paths: resolve() does not follow links.
+const invokedDirectly = (() => {
+  try {
+    return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
 if (invokedDirectly) {
   const command = process.argv[2];
   const profile = arg('--profile', 'core');
@@ -1063,8 +1080,10 @@ if (invokedDirectly) {
           return res.json();
         },
         ghJson: (path, signal) => ghJson(path, { signal }),
-      }).catch(() => []);
-      if (auditReport.length > 0) {
+      }).catch(() => null);
+      if (auditReport === null) {
+        console.log(`\n${c.yellow('the audits of your own skills could not be read; check skills.sh')}`);
+      } else if (auditReport.length > 0) {
         console.log(`\n${c.bold('Audits of your own skills')}`);
         for (const line of auditReport) console.log(`  ${line.includes(': current · ') ? c.red(line) : c.yellow(line)}`);
       }
@@ -1120,6 +1139,10 @@ if (invokedDirectly) {
         die(err.message);
       }
       printOverwrites(result.report, 'bundle');
+      if (result.report.warnings.length > 0) {
+        rmSync(result.zip, { force: true });
+        die(`${result.zip} was not written, because an overwrite failed. Fix the overwrite, then run bundle again.`);
+      }
       console.log(`${c.green('✓')} ${result.zip}`);
       console.log('Upload it in the chat app under Settings > Capabilities, in the Skills section.');
       break;

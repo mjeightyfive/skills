@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditLines, isOwnSource, staleAuditReport } from '../bin/stale-audits.mjs';
+import { resolveProfile } from '../bin/cli.mjs';
 
 const REPO = 'example/skills';
 const snyk = (auditedAt, extra = {}) => ({ provider: 'Snyk', slug: 'snyk', status: 'warn', risk: 'medium', auditedAt, ...extra });
@@ -92,9 +93,9 @@ test('when GitHub fails, the line says the date is unknown and the report still 
   assert.match(lines[0], /the date of this version is unknown/);
 });
 
-test('when skills.sh fails, the report is empty and resolves', async () => {
+test('when skills.sh fails, the report resolves to null, not to an empty list', async () => {
   const { fetchJson, ghJson } = standIns({ failFetch: true });
-  assert.deepEqual(await staleAuditReport({ repo: REPO, skills: ['scope'], lock: LOCK, fetchJson, ghJson, env: {} }), []);
+  assert.equal(await staleAuditReport({ repo: REPO, skills: ['scope'], lock: LOCK, fetchJson, ghJson, env: {} }), null);
 });
 
 test('DO_NOT_TRACK opts out as the skills CLI reads it: yes sends nothing, 0 does not opt out', async () => {
@@ -244,7 +245,6 @@ test('odd answers from skills.sh never make the report throw, and a flagged skil
     ['risk not a string', { scope: { snyk: { risk: 3 } } }, null, 0],
     ['null in the detail list', { scope: { snyk: { risk: 'medium', analyzedAt: '2026-12-07T22:00:16Z' } } }, { audits: [null] }, 1],
     ['skill entry null', { scope: null }, null, 0],
-    ['summary is a list', [], null, 0],
   ];
   for (const [name, summaryAnswer, detailAnswer, expected] of answers) {
     const fetchJson = async (url) => {
@@ -256,6 +256,10 @@ test('odd answers from skills.sh never make the report throw, and a flagged skil
     const lines = await staleAuditReport({ repo: REPO, skills: ['scope'], lock: LOCK, fetchJson, ghJson, env: {} });
     assert.equal(lines.length, expected, name);
   }
+  // A summary that is not an object is a failed lookup, not a summary with nothing flagged.
+  const fetchList = async () => [];
+  const ghJson = async () => [];
+  assert.equal(await staleAuditReport({ repo: REPO, skills: ['scope'], lock: LOCK, fetchJson: fetchList, ghJson, env: {} }), null, 'summary is a list');
 });
 
 test('when the detail call fails, the summary\'s own status still flags the skill', async () => {
@@ -345,7 +349,7 @@ test('a stand-in that ignores the abort still cannot hold the report past its de
   const started = Date.now();
   const lines = await staleAuditReport({ repo: REPO, skills: ['scope'], lock: LOCK, fetchJson, ghJson, env: {}, deadlineMs: 100 });
   assert.ok(Date.now() - started < 2000, `took ${Date.now() - started} ms`);
-  assert.deepEqual(lines, []);
+  assert.equal(lines, null);
 });
 
 test('update finishes within its deadline when skills.sh details and GitHub never answer', (t) => {
@@ -368,6 +372,13 @@ test('update finishes within its deadline when skills.sh details and GitHub neve
   assert.match(stdout, /drive · Snyk medium · scanned 2026-12-07; the date of this version is unknown/);
 });
 
+test('update says so when the audits of the author\'s skills could not be read', (t) => {
+  // skills.sh answers 404, so the lookup fails; an empty report would print nothing.
+  const { stdout } = updateWithLock(t, { scope: lockEntry(OWN_REPO, 'scope') }, { changes: ['scope'], scenario: {} });
+  assert.match(stdout, /the audits of your own skills could not be read; check skills\.sh/);
+  assert.ok(stdout.includes(ANSI_YELLOW), 'the line is not yellow');
+});
+
 test('a gh that never prints a token cannot hold update past its deadline', (t) => {
   const scan = '2026-12-07T22:00:16Z';
   const started = Date.now();
@@ -382,4 +393,36 @@ test('a gh that never prints a token cannot hold update past its deadline', (t) 
   const seconds = (Date.now() - started) / 1000;
   assert.ok(seconds < 12, `update took ${seconds} s`);
   assert.match(stdout, /scope · Snyk medium · scanned 2026-12-07/);
+});
+
+// `skills-setup audit` compares each upstream repository with skills.json. Its fetch answers
+// from the same stand-in, so no network is used.
+test('audit exits 1 and says the audit is incomplete when a source cannot be read', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'audit-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8'));
+  const known = new Set([...Object.keys(manifest.exclude), ...(manifest.global?.skills ?? [])]);
+  for (const name of Object.keys(manifest.profiles)) resolveProfile(name).forEach((ref) => known.add(ref));
+  const sources = Object.entries(manifest.sources).filter(([source]) => source !== 'mine');
+  assert.ok(sources.length > 1, 'the test needs a source that answers and one that does not');
+  const [unreadable] = sources.at(-1);
+  // Every other source answers with exactly the skills skills.json already rules on, so the only
+  // problem left is the source that gets a 404.
+  const scenario = {};
+  for (const [source, { repo }] of sources.slice(0, -1)) {
+    const tree = [...known].filter((ref) => ref.startsWith(`${source}/`))
+      .map((ref) => ({ path: `skills/${ref.split('/')[1]}/SKILL.md` }));
+    scenario[`https://api.github.com/repos/${repo}`] = { default_branch: 'main' };
+    scenario[`https://api.github.com/repos/${repo}/git/trees/`] = { tree };
+  }
+  writeFileSync(join(dir, 'scenario.json'), JSON.stringify(scenario));
+  const env = { ...process.env, GITHUB_TOKEN: 'test-token', STALE_AUDITS_SCENARIO: join(dir, 'scenario.json') };
+
+  const run = spawnSync(process.execPath, ['--import', join(ROOT, 'test/fixtures/stale-audits-fetch.mjs'), CLI, 'audit'], {
+    cwd: dir, encoding: 'utf8', env, timeout: 30000,
+  });
+
+  assert.equal(run.status, 1, `${unreadable} could not be read, so audit must fail:\n${run.stdout}${run.stderr}`);
+  assert.match(run.stdout, /audit incomplete: 1 source could not be read/);
+  assert.doesNotMatch(run.stdout, /every upstream skill is either installed or excluded/);
 });

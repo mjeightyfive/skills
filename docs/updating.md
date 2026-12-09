@@ -91,8 +91,10 @@ ends with a non-zero exit code, which a script reads as an error.
 It accepts no `--profile`, `--agents` or `--local`. Each line gives its own profile, and
 `update --all` passes no other option. To use one of those options, run `update` in that project.
 
-It only updates. A project with no `skills-lock.json` has no skills installed yet, and it still
-shows `pass`. Run `init` there first, as the setup steps below show.
+It only updates. A project with no `skills-lock.json` has no skills installed yet, so
+`update --all` does not run there. It shows `fail` with `skip: no skills-lock.json, run init`,
+and the command ends with a non-zero exit code. Run `init` there first, as the setup steps below
+show.
 
 Update the user-level skills, which the wrapper does not cover:
 
@@ -132,11 +134,15 @@ printf '%s\n' '/path/to/project-a:cli' '/path/to/project-b:web' > "${SKILLS_DATA
 Install or update every project. A project with a `skills-lock.json` gets `update`, and a
 project without one gets `init`. Both apply the project's overwrites. When the project has no
 `.agents/overwrites/` folder, both first copy the seed into it: a starter overwrite from
-`template/overwrites/`. The `|| [ -n "$dir" ]` part reads a last
-line that has no line break.
+`template/overwrites/`. The `|| [ -n "$line" ]` part reads a last
+line that has no line break. The loop skips blank lines, and it splits each line at its last
+colon, as `update --all` does, so a path may hold a colon.
 
 ```bash
-while IFS=: read -r dir profile || [ -n "$dir" ]; do
+while IFS= read -r line || [ -n "$line" ]; do
+  if [ -z "$line" ]; then continue; fi
+  dir=${line%:*}
+  profile=${line##*:}
   if [ -f "$dir/skills-lock.json" ]; then step=update; else step=init; fi
   (cd "$dir" && node ~/Dev/skills/bin/cli.mjs "$step" --profile "$profile")
 done < "${SKILLS_DATA_DIR:-$HOME/.ai}/skills-consumers"
@@ -320,7 +326,8 @@ the text this project wants instead
 A `File:` path that leaves the skill folder, directly or through a link, is refused. When a
 published passage changes so that a `Find` text is missing or appears twice, or an overwrite
 cannot be applied for another reason, `update` prints one warning line that names the skill and
-the overwrite, applies the rest and exits 0. A skill that `skills-lock.json` does not list is
+the overwrite, applies the rest and exits 1. So `update --all` shows that project as `fail`
+until the overwrite is fixed. A skill that `skills-lock.json` does not list is
 left alone, because it may be the project's own. So is a skill folder that links outside
 `.agents/skills/`, such as into a skills checkout, and a skills checkout gets no seed. This
 repository's own sessions therefore run the published text. A plain `npx skills update` installs
@@ -352,7 +359,8 @@ installed `.agents/skills/<skill>/`, applies that project's overwrites to the co
 to the system temp folder, or to `--out <dir>`, and the command prints its path. Upload it in
 the chat app under **Settings > Capabilities**. `bundle` needs the system `zip` command. It
 refuses a skill folder that holds a link, because the link would carry the files it points to
-into the ZIP.
+into the ZIP. When an overwrite fails, `bundle` writes no ZIP and exits 1, so a skill without
+the project's changes is never uploaded.
 
 ```bash
 node ~/Dev/skills/bin/cli.mjs bundle improve

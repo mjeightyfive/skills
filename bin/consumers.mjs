@@ -49,14 +49,19 @@ export function readConsumers({ env = process.env, profiles } = {}) {
 
 /**
  * Run `update --profile <profile>` in each project, one at a time, in a child process so the
- * project's folder is its working directory. A failure does not stop the run. Returns one
+ * project's folder is its working directory. A project with no skills-lock.json is not run and
+ * counts as failed, because `init` has not set it up. A failure does not stop the run. Returns one
  * { dir, profile, ok, reason } per project.
  */
 export function updateProjects(projects, { cli, log = console.log, header = (dir) => dir } = {}) {
   const results = [];
   for (const { dir, profile } of projects) {
     log(header(dir, profile));
-    const problem = !existsSync(dir) ? 'folder not found' : !statSync(dir).isDirectory() ? 'not a folder' : '';
+    // A project with no skills-lock.json has no skills yet; `update` would pass there and hide it.
+    const problem = !existsSync(dir) ? 'folder not found'
+      : !statSync(dir).isDirectory() ? 'not a folder'
+        : !existsSync(join(dir, 'skills-lock.json')) ? 'skip: no skills-lock.json, run init'
+          : '';
     if (problem) {
       log(`  ${problem}`);
       results.push({ dir, profile, ok: false, reason: problem });
