@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { parsePolicySections, syncAgentsMd, ROUTING_BEGIN, ROUTING_END } from './agents-md.mjs';
 import { isSkillsCheckout, refreshModels } from './models.mjs';
 import { runCalibration } from './calibration.mjs';
+import { readConsumers, updateProjects } from './consumers.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -918,6 +919,10 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           and regenerate routing and policy blocks. Without --profile, keep the
           profile AGENTS.md records.
           In this checkout, also refreshes CursorBench model names first.
+  ${c.cyan('update --all')}
+          Run update in every project listed in <data>/skills-consumers, one path:profile per
+          line, one project at a time. A failed project does not stop the rest; the command
+          prints pass or fail for each and exits non-zero if any failed.
   ${c.cyan('models')}
           Fetch CursorBench and rewrite model names in this repo (source checkout only).
   ${c.cyan('audit')}
@@ -976,6 +981,32 @@ if (invokedDirectly) {
       break;
     }
     case 'update': {
+      if (process.argv.includes('--all')) {
+        for (const flag of ['--profile', '--agents', '--local']) {
+          if (process.argv.includes(flag)) {
+            die(`--all runs update with the profile on each line of skills-consumers and no other option, so ${flag} is not allowed. Drop ${flag}, or run update in that one project.`);
+          }
+        }
+        let projects;
+        try {
+          projects = readConsumers({ profiles: Object.keys(MANIFEST.profiles) });
+        } catch (err) {
+          die(err.message);
+        }
+        const results = updateProjects(projects, {
+          cli: fileURLToPath(import.meta.url),
+          header: (dir, name) => `\n${c.bold('→')} ${dir} ${c.dim(`(${name})`)}`,
+        });
+        console.log(`\n${c.bold('Result')}`);
+        for (const { dir, ok, reason } of results) {
+          console.log(ok ? `${c.green('pass')}  ${dir}` : `${c.red('fail')}  ${dir} ${c.dim(`(${reason})`)}`);
+        }
+        const failed = results.filter(({ ok }) => !ok).length;
+        const noun = results.length === 1 ? 'project' : 'projects';
+        console.log(failed ? c.red(`${failed} of ${results.length} ${noun} failed.`) : c.green(`Updated ${results.length} ${noun}.`));
+        if (failed) process.exitCode = 1;
+        break;
+      }
       // Without --profile, keep the profile this repository was set up with.
       const agentsPath = join(CWD, 'AGENTS.md');
       const recorded = existsSync(agentsPath) ? recordedProfile(readFileSync(agentsPath, 'utf8')) : null;

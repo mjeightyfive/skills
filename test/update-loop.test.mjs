@@ -1,6 +1,7 @@
-// docs/updating.md updates every project with a `while read` loop over the project list.
-// `update` must leave the loop's input alone, or every project after the first is skipped
-// without an error.
+// docs/updating.md sets up a machine with a `while read` loop over the project list, running
+// `init` or `update` in each project. Both must leave the loop's input alone, or every project
+// after the first is skipped without an error. `update --all` reads the list itself and has its
+// own tests.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 
 const CLI = resolve(dirname(fileURLToPath(import.meta.url)), '../bin/cli.mjs');
 
-test('the update loop in docs/updating.md updates every project in the list', (t) => {
+test('the setup loop in docs/updating.md sets up every project in the list', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'update-loop-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
 
@@ -29,7 +30,12 @@ test('the update loop in docs/updating.md updates every project in the list', (t
   const list = join(root, 'skills-consumers');
   writeFileSync(list, projects.map((dir) => `${dir}:core\n`).join(''));
 
-  const loop = 'while IFS=: read -r dir profile; do (cd "$dir" && "$NODE" "$CLI" update --profile "$profile"); done < "$LIST"';
+  const loop = [
+    'while IFS=: read -r dir profile || [ -n "$dir" ]; do',
+    '  if [ -f "$dir/skills-lock.json" ]; then step=update; else step=init; fi',
+    '  (cd "$dir" && "$NODE" "$CLI" "$step" --profile "$profile")',
+    'done < "$LIST"',
+  ].join('\n');
   const run = spawnSync('/bin/sh', ['-c', loop], {
     encoding: 'utf8',
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, NODE: process.execPath, CLI, LIST: list },
