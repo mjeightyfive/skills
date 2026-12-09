@@ -35,7 +35,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 026 | [Make the calibration log count the samples it holds, and keep it fed](026-make-calibration-count-its-samples.md) | P1 | M | 4 / 7 / 12 on Max 5x (guess) | none; two decisions inside | DONE |
 | 027 | [Route every chunk through the one effort table](027-route-every-chunk-through-one-table.md) | P1 | M | 3 / 6 / 10 on Max 5x (guess) | runs after 026 (both edit `estimates.md`); one decision inside | DONE |
 | 028 | [Put the handoff in one known place, and resume through `/scope`](028-carry-state-across-sessions.md) | P1 | S | 1 / 2 / 4 on Max 5x (guess) | 026, 027 (same files); one decision inside | DONE |
-| 029 | [Stop `/improve` re-auditing what is settled and re-reading what its subagents read](029-stop-improve-repeating-work.md) | P2 | S | 1 / 2 / 4 on Max 5x (guess) | 028 (same `UPSTREAM.md`) | TODO |
+| 029 | [Stop `/improve` re-auditing what is settled and re-reading what its subagents read](029-stop-improve-repeating-work.md) | P2 | S | 1 / 2 / 4 on Max 5x (guess) | 028 (same `UPSTREAM.md`) | DONE |
 | 030 | [State each always-loaded rule once, and make the two conflicting pairs agree](030-one-statement-per-rule-in-agents-md.md) | P2 | M | 2 / 4 / 7 on Max 5x (guess) | not in parallel with 028; one decision inside | DONE |
 | 031 | [Make `skills-setup` run through its installed link, and fail when a step fails](031-make-the-cli-fail-loudly.md) | P1 | M | 3 / 6 / 10 on Max 5x (guess) | 030 (same `bin/cli.mjs`); two decisions inside | DONE |
 | 032 | [Keep a run's record while its command still runs, and fix the runner's examples](032-track-the-runners-child-process.md) | P2 | S | 2 / 3 / 6 on Max 5x (guess) | none | DONE |
@@ -102,6 +102,24 @@ second handoff file, and in 033 the rule for log rows without touched files cont
 rule. The Opus review of 034 found nothing blocking. The gate took 18.8 s against 18.7 s before:
 `test/stale-audits.test.mjs` fell from 18 s to 3.7 s, but `test/run-log.test.mjs`, which plan 032
 made 18.1 s long, now sets the gate's time.
+
+Wave 4, measured on 2026-12-09 from 23:30 to 23:33 (`/usage`, whole percentages): the 5-hour window
+stayed at 29 % and the week at 47 %. Less than one window point covers the executor, two Haiku
+review rounds and the coordinating session, against the 1 / 2 / 4 guess for the executor alone.
+The executor ran 66 s against a 20 to 40 min guess. The first review found two blocking problems:
+Phase 1 read `plans/README.md` and `findings.md` without naming the folder, which may be
+`advisor-plans/`, and an older line in `UPSTREAM.md` still said Phase 3 writes
+`plans/findings.md`. Both were fixed, and the second round found nothing blocking. A third item,
+that the secret-scanner rule points to a playbook section the main agent may not read, was
+rejected: `SKILL.md` states that rule in full.
+
+All four waves together used 24 points of the 5-hour window (11, 8, 5 and under 1), and 27 from
+2 % to 29 % with the work between waves. That includes every review and the coordinating
+sessions, against the 21 / 40 / 71 guess for the executors alone. The week went from 44 % to
+47 %, 3 points, so one wave's weekly share is below what whole percentages can show. Every
+executor finished in under 6 minutes, while the guesses ran from 15 minutes to over 2 hours.
+The first Haiku review of each of the three Haiku-run plans, 028, 029 and 033, found at least
+one blocking problem.
 
 ## Older plans without a number
 
