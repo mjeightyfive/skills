@@ -31,13 +31,14 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 022 | [Refresh the routing scores from each LiveBench release with one command](022-refresh-routing-scores-from-livebench.md) | P2 | M | 4 / 8 / 14 (guess) | 021 | DONE |
 | 023 | [Agents ask the right first questions, report progress, and catch stalled runs](023-first-questions-progress-and-stalls.md) | P2 | M | 5 / 9 / 15 (guess) | 021 | DONE |
 | 024 | [`update` says when an audit of the author's own skill is older than the skill](024-mark-stale-audits-on-own-skills.md) | P2 | M | 3 / 6 / 10 (guess) | none | DONE |
+| 025 | [Finish what plans 001 to 024 left open](025-remaining-work-after-plan-024.md) | P3 | M | 9 / 16 / 27 (guess) | none | DONE |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 
 ## Older plans without a number
 
-- [calibration-learning.md](calibration-learning.md)
-- [explore-mode.md](explore-mode.md)
+- [calibration-learning.md](calibration-learning.md) — DONE, 2026-12-02
+- [explore-mode.md](explore-mode.md) — DONE, 2026-12-02
 
 ## Findings considered and rejected
 

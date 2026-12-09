@@ -8,6 +8,10 @@
   "author": "Marcin Juszczyk",
   "repository": "github:mjeightyfive/skills",
   "engines": { "node": ">=20" },
+  "devEngines": {
+    "runtime": { "name": "node", "version": ">=22.15", "onFail": "error" },
+    "os": { "name": "darwin", "onFail": "warn" }
+  },
   "bin": { "skills-setup": "bin/cli.mjs" },
   "scripts": { "test": "node --test test/*.test.mjs" },
   "files": ["bin", "skills", "template", "skills.json"]

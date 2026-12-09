@@ -200,6 +200,20 @@ function hasExitMarker(dir, file) {
   }
 }
 
+// A status record decides when there is one, because a command can print a line that looks
+// like the exit marker. A missing or foreign status file falls back to the marker, as in
+// readStatuses, so prune and clean agree.
+function logHasEnded(dir, file) {
+  let status = null;
+  try {
+    status = JSON.parse(readFileSync(join(dir, `${file}${STATUS_SUFFIX}`), 'utf8'));
+  } catch {
+    // No usable status record.
+  }
+  if (typeof status?.name !== 'string') return hasExitMarker(dir, file);
+  return hasEnded(status);
+}
+
 function prune(dir, name, keep, currentFile) {
   try {
     const keepN = Math.max(1, keep);
@@ -211,7 +225,7 @@ function prune(dir, name, keep, currentFile) {
     for (const file of logs) {
       if (file === currentFile) continue;
       try {
-        if (hasExitMarker(dir, file)) finished.push(file);
+        if (logHasEnded(dir, file)) finished.push(file);
       } catch {
         // Unreadable logs stay. A run in progress has no exit marker.
       }
@@ -234,6 +248,11 @@ function prune(dir, name, keep, currentFile) {
 
 function pointLatest(dir, name, file) {
   const latest = join(dir, `${name}-latest.log`);
+  try {
+    if (lstatSync(latest).isDirectory()) return 'none';
+  } catch {
+    // Nothing is there yet.
+  }
   try {
     rmSync(latest, { force: true });
     symlinkSync(file, latest);
@@ -422,7 +441,12 @@ function cleanCommand(argv) {
     const prefix = `${file.slice(0, -'latest.log'.length)}`;
     const stillHasLog = left.some((other) => other.startsWith(prefix) && STAMPED_LOG.test(other)
       && /^\d{8}-\d{6}-\d{3}\.log$/.test(other.slice(prefix.length)));
-    if (!stillHasLog) rmSync(join(dir, file), { force: true });
+    if (stillHasLog) continue;
+    try {
+      if (!lstatSync(join(dir, file)).isDirectory()) rmSync(join(dir, file), { force: true });
+    } catch {
+      // A pointer that cannot be read or removed is left in place.
+    }
   }
   writeSync(1, `Deleted ${deleted} ended run${deleted === 1 ? '' : 's'} from ${dir}\n`);
   return 0;

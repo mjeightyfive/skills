@@ -526,6 +526,66 @@ test('an unfinished log with a marker-like line in the middle survives pruning',
   }
 });
 
+test('a running log whose last line looks like the exit marker survives pruning', () => {
+  const dir = freshDir();
+  const running = join(dir, 'keep-20000101-000000-000.log');
+  const ended = join(dir, 'keep-20000101-000000-001.log');
+  const runningBody = 'command: tool\nexit: 0 duration: 1ms end: 2000-01-01T00:00:00.000Z\n';
+  try {
+    writeFileSync(running, runningBody);
+    writeFileSync(`${running}.status.json`, `${JSON.stringify({
+      name: 'keep', pid: process.pid, startedAt: '2000-01-01T00:00:00.000Z',
+    })}\n`);
+    writeFileSync(ended, 'exit: 0 duration: 2ms end: 2000-01-01T00:00:02.000Z\n');
+    writeFileSync(`${ended}.status.json`, `${JSON.stringify({
+      name: 'keep', pid: process.pid, exitCode: 0, startedAt: '2000-01-01T00:00:01.000Z',
+    })}\n`);
+    const result = run(dir, ['--keep', '1', '--name', 'keep', '--', process.execPath, '-e', "console.log('current')"]);
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(running, 'utf8'), runningBody);
+    assert.equal(existsSync(ended), false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a status file that is not a status record does not end an unfinished log', () => {
+  const dir = freshDir();
+  try {
+    const logs = ['[]', '{}', '"text"', '{"name":'].map((body, index) => {
+      const log = join(dir, `keep-20000101-000000-00${index}.log`);
+      writeFileSync(log, 'command: tool\npartial\n');
+      writeFileSync(`${log}.status.json`, body);
+      return log;
+    });
+    const result = run(dir, ['--keep', '1', '--name', 'keep', '--', process.execPath, '-e', "console.log('current')"]);
+    assert.equal(result.status, 0, result.stderr);
+    for (const log of logs) assert.equal(existsSync(log), true, log);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a folder named like the latest log keeps the log in the chosen folder', () => {
+  const dir = freshDir();
+  const folder = join(dir, 'busy-latest.log');
+  try {
+    mkdirSync(folder);
+    const result = run(dir, ['--name', 'busy', '--', process.execPath, '-e', "console.log('kept here')"]);
+    assert.equal(result.status, 0, result.stderr);
+    const logPath = outputLines(result.stdout)[0].match(/^PASS busy \S+ (.+)$/)[1];
+    assert.equal(dirname(logPath), dir);
+    assert.match(readFileSync(logPath, 'utf8'), /kept here/);
+    assert.equal(statSync(folder).isDirectory(), true);
+    const stray = readdirSync(dir).filter((file) => /^busy-\d{8}-\d{6}-\d{3}\.log$/.test(file));
+    assert.deepEqual(stray, [basename(logPath)]);
+    const cleaned = run(dir, ['clean']);
+    assert.equal(cleaned.status, 0, cleaned.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('latest falls back to a copy when a link cannot be made', () => {
   const dir = freshDir();
   const hook = join(dir, 'hook.mjs');
