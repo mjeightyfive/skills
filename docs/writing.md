@@ -65,7 +65,7 @@ page, a summary sentence at the start of each section, and defining terms on fir
 | The Writing section of `template/AGENTS.md` | Every agent in every repository, on every turn | `update` rewrites it between its markers |
 | `skills/plain-english/` | Agents drafting or reviewing a page | `update` in a repository; `global` at user level |
 | A repository's `docs/writing.md` | That repository only, and it outranks both | Edited in that repository |
-| Each tool's user-level rules | Chats outside any repository | Pasted by hand (see below) |
+| The user-level settings of chat apps | Chats in apps that read no `AGENTS.md` | Pasted by hand (see below) |
 
 Order of precedence: the repository's `docs/writing.md`, then `plain-english`, then Vercel.
 
@@ -80,10 +80,9 @@ Order of precedence: the repository's `docs/writing.md`, then `plain-english`, t
 
 The text is the body of the Writing section in `template/AGENTS.md`.
 
-- **Claude Code:** `~/.claude/CLAUDE.md`, which every session reads.
-- **Codex:** `~/.codex/AGENTS.md`.
-- **Cursor:** **Settings > Rules > User Rules**.
-- **Chat apps:** the app's personal preferences or custom instructions.
+Paste it into a chat app's personal preferences or custom instructions. Claude Code, Codex and
+Cursor read the Writing section from `AGENTS.md` in each repository; a user-level copy would load
+it twice.
 
 ## How is a page checked?
 

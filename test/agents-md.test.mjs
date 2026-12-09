@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -30,8 +32,24 @@ test('cli routing names only skills installed by the cli profile', () => {
   const refs = bullets.flatMap((line) => line.match(/\b[a-z][\w-]*\/(?:[\w-]+|\*)/g) ?? []);
   const missing = [...new Set(refs.filter((ref) => known.has(ref) && !installed.has(ref)))];
   assert.deepEqual(missing, [], 'routing mentions skills outside the cli profile');
-  assert.match(routing, /Skills left out on purpose, with the reason for each: run `skills-setup list`\./);
+  assert.match(routing, /skills installed\. Run `skills-setup list` to see them and the ones left out on purpose, with the reason for each\./);
   assert.doesNotMatch(routing, /### Deliberately not installed/);
+});
+
+test('list without --profile shows the profile the project AGENTS.md records', () => {
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8'));
+  const project = mkdtempSync(join(tmpdir(), 'list-profile-'));
+  try {
+    writeFileSync(join(project, 'AGENTS.md'), `# Agent instructions\n\n${routingBlock('cli')}\n`);
+    const run = spawnSync(process.execPath, [join(ROOT, 'bin/cli.mjs'), 'list'], { cwd: project, encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr);
+    const output = run.stdout.replace(/\x1b\[\d+m/g, '');
+    const heading = output.split('\n').find((line) => line.trim());
+    assert.equal(heading, `cli ${manifest.profiles.cli.description}`);
+    for (const ref of resolveProfile('cli')) assert.match(output, new RegExp(`^  ${ref}\\s`, 'm'));
+  } finally {
+    rmSync(project, { recursive: true, force: true });
+  }
 });
 const ROUTING = `${ROUTING_BEGIN}
 

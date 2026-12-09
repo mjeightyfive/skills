@@ -169,8 +169,7 @@ export function routingBlock(profileName) {
     if (!refs.some((ref) => ref.startsWith(`${rule.owner}/`)) && !skillRefs(text).length) continue;
     lines.push(`- **${rule.domain}** — ${MANIFEST.sources[rule.owner].label}. ${text}`);
   }
-  lines.push('', 'Skills left out on purpose, with the reason for each: run `skills-setup list`.');
-  lines.push('', `${refs.length} skills installed. Run \`skills-setup list\` to see them.`, '', ROUTING_END);
+  lines.push('', `${refs.length} skills installed. Run \`skills-setup list\` to see them and the ones left out on purpose, with the reason for each.`, '', ROUTING_END);
   return lines.join('\n');
 }
 
@@ -1131,9 +1130,13 @@ if (invokedDirectly) {
     case 'descriptions':
       await descriptions();
       break;
-    case 'list':
-      list(profile);
+    case 'list': {
+      // Like update: without --profile, show the profile this repository was set up with.
+      const agentsPath = join(CWD, 'AGENTS.md');
+      const recorded = existsSync(agentsPath) ? recordedProfile(readFileSync(agentsPath, 'utf8')) : null;
+      list(arg('--profile') ?? recorded ?? 'core');
       break;
+    }
     case 'calibration':
       runCalibration(process.argv.slice(3));
       break;

@@ -227,7 +227,7 @@
     {
       "domain": "prose style",
       "owner": "mine",
-      "rule": "mine/plain-english sets how prose a person reads is written: openings that name the problem, headings that are the reader's questions, every new term explained in everyday words, and the skim check. It fires on its own, because drafting happens inside other tasks. Its review fetches Vercel's writing rules, which hold wherever plain-english says nothing; a repository's docs/writing.md outranks both."
+      "rule": "mine/plain-english sets how prose a person reads is written, as Writing says, and adds the skim check. It fires on its own, because drafting happens inside other tasks. Its review fetches Vercel's writing rules, which hold wherever plain-english says nothing; a repository's docs/writing.md outranks both."
     }
   ]
 }
