@@ -20,8 +20,8 @@ TERMS
   limit behind it (weekly, monthly or a credit balance). Read both however
   this tool exposes them, along with the time the window resets.
 - Percentages are of the full window unless they say otherwise.
-- Tiers are smallest, mid-tier and strongest: whatever models this tool
-  offers at those levels.
+- Tiers are Deep, Standard and Mechanical, as the effort table in
+  references/estimates.md defines them. The strongest tier is Deep.
 - A chunk is one piece of work with its own done condition. A stage is one
   or more chunks ending at a checkpoint.
 - ~ is the home directory of the device doing the work. If this tool cannot
@@ -161,9 +161,9 @@ holds. Verification of a finished change follows Verifying in AGENTS.md.
   one runs first.
 
 ROUTE EACH CHUNK
-- Search and reading: smallest tier, low effort.
-- Mechanical or well-specified changes: mid-tier, medium effort.
-- Design decisions, subtle logic, integration: strongest tier, high effort.
+- Give each chunk the tier whose Work column in the effort table in
+  references/estimates.md fits it, and run it on that row's executor,
+  model and effort, in this tool. Search and reading are Mechanical work.
 - Set the model and the effort explicitly on every subagent you launch. This
   instruction is your authorisation to do so. If the tooling cannot set one
   of them, say so in the table.

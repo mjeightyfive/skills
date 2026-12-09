@@ -263,7 +263,7 @@ function roleRows(policy, livebench, role) {
   });
 }
 
-export function renderRoleTable(policy, livebench) {
+export function renderRoleTable(policy, livebench, { comparison: withComparison = true } = {}) {
   const routing = policy.routing;
   routingCells(policy);
   const weekly = Object.values(routing.tools)
@@ -283,8 +283,7 @@ export function renderRoleTable(policy, livebench) {
     '|---|---|---|---|---|---|---|',
     ...roleRows(policy, livebench, 'Planner'),
     ...roleRows(policy, livebench, 'Executor'),
-    '',
-    `Not on these subscriptions, for comparison only: ${comparison}.`,
+    ...(withComparison ? ['', `Not on these subscriptions, for comparison only: ${comparison}.`] : []),
   ].join('\n');
 }
 
@@ -330,8 +329,7 @@ export function renderModelsDoc(snapshot, picks, policy, livebench) {
     '|---|---|---|',
     `| Ceiling | \`/improve deep\` | ${picks.ceiling.join} |`,
     `| High | other \`/improve\` advisor commands | ${picks.high.join} |`,
-    `| Medium | \`review-plan\`, \`reconcile\`, Standard work | ${picks.medium.join} |`,
-    `| Mechanical | executing a written plan | ${picks.mechanical.join} |`,
+    `| Medium | \`/improve review-plan\`, \`/improve reconcile\` | ${picks.medium.join} |`,
     '',
     '## Planners and executors',
     '',
@@ -443,7 +441,8 @@ const FILE_REGIONS = [
       'improve-runs': renderImproveTable(picks, policy),
       'role-high': picks.high.join,
       'role-medium': picks.medium.join,
-      'role-mechanical': picks.mechanical.join,
+      // A written plan runs on the effort table's Mechanical executors, not a CursorBench pick.
+      'role-mechanical': routingCells(policy).mechanical.execute,
       'role-ceiling': picks.ceiling.join,
     }),
   },
@@ -460,7 +459,7 @@ const FILE_REGIONS = [
     regions: (picks, policy, livebench) => ({
       'proposing-line': renderProposingLine(policy),
       'effort-table': renderEffortTable(policy, 'template'),
-      'role-table': renderRoleTable(policy, livebench),
+      'role-table': renderRoleTable(policy, livebench, { comparison: false }),
     }),
   },
 ];

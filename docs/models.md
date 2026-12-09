@@ -11,8 +11,7 @@ CursorBench feeds only the `/improve` pairing below. Refresh with `node bin/cli.
 |---|---|---|
 | Ceiling | `/improve deep` | Opus 5.5 High · GPT-5.6 Sol Max |
 | High | other `/improve` advisor commands | Opus 5.5 High · GPT-5.6 Sol High |
-| Medium | `review-plan`, `reconcile`, Standard work | Opus 5.5 Medium · GPT-5.6 Sol Medium |
-| Mechanical | executing a written plan | Opus 5.5 Low · Haiku 5.5 · GPT-5.6 Sol Low |
+| Medium | `/improve review-plan`, `/improve reconcile` | Opus 5.5 Medium · GPT-5.6 Sol Medium |
 
 ## Planners and executors
 
@@ -25,11 +24,12 @@ Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then 
 | Planner | 1 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, and every planning discussion | 69.7 | 1.3% per plan |
 | Planner | 2 | Fable 5.2 High | Claude Code (Max 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 80.8 | 1.8% per plan |
 | Planner | 3 | gpt-6.2-astra High | Codex (ChatGPT Plus) | A review, once, of a Deep plan Fable wrote: at most five problems | 74.0 | 13.7% per plan |
-| Executor | 1 | gpt-6.1-terra Low | Codex (ChatGPT Plus) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 2.7% per coding step |
-| Executor | 2 | gpt-6.2-sol Medium | Codex (ChatGPT Plus) | Steps with several parts | 83.1 | 2.5% per coding step |
-| Executor | 3 | Opus 5.5 Medium | Claude Code (Max 5x) | Long or hard steps, and every step once Plus runs out | 79.8 | 1.3% per coding step |
-| Executor | 4 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
-| Executor | 5 | gpt-6-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 87.6 | 7.1% per coding step |
+| Executor | 1 | Opus 5.5 High | Claude Code (Max 5x) | Deep steps: work that is hard to undo | 79.8 | 1.3% per coding step |
+| Executor | 2 | gpt-6.1-terra Low | Codex (ChatGPT Plus) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 2.7% per coding step |
+| Executor | 3 | gpt-6.2-sol Medium | Codex (ChatGPT Plus) | Steps with several parts | 83.1 | 2.5% per coding step |
+| Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Long steps, and every step once Plus runs out | 79.8 | 1.3% per coding step |
+| Executor | 5 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
+| Executor | 6 | gpt-6-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 87.6 | 7.1% per coding step |
 
 Not on these subscriptions, for comparison only: Gemini 4 Neon (Google AI Pro), planner 83.7, executor 84.3; Gemini 4 Hydrogen (Google AI Pro), planner 65.3, executor 69.8; Grok 4.7 (xAI), planner 57.2, executor 47.4.
 

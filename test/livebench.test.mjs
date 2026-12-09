@@ -74,7 +74,7 @@ function region(text, id) {
 
 test('the role table computed from the snapshot equals the table in the scope estimates reference', () => {
   const text = readFileSync(join(ROOT, ESTIMATES), 'utf8');
-  assert.equal(renderRoleTable(policy, loadLiveBench(ROOT)), region(text, 'role-table'));
+  assert.equal(renderRoleTable(policy, loadLiveBench(ROOT), { comparison: false }), region(text, 'role-table'));
 });
 
 test('a routed model missing from routing.models throws, naming it', () => {
@@ -182,7 +182,7 @@ test('a new release is written, and each routed model prints how it moved', asyn
   assert.equal(loadLiveBench(root).release, '20261120');
   assert.ok(out.includes('✓ LiveBench 20261120 (46 models)'), out.join('\n'));
   assert.ok(out.includes('  Opus 5.5 planner 69.7 → 69.7, quota 1.3% → 1.3%'), out.join('\n'));
-  assert.equal(out.filter((line) => / (planner|executor) .* → /.test(line)).length, 8);
+  assert.equal(out.filter((line) => / (planner|executor) .* → /.test(line)).length, 9);
 });
 
 test('a new release that drops a routed model is not written, and the error names it', async (t) => {

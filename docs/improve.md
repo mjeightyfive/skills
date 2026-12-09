@@ -25,8 +25,9 @@ knobs. Names below come from [models.md](models.md) and refresh with
 | `/improve plan <description>` | skip the audit, spec one thing | Opus 5.5 High · GPT-5.6 Sol High |
 | `/improve review-plan <file>` | critique and tighten an existing plan | Opus 5.5 Medium · GPT-5.6 Sol Medium |
 | `/improve reconcile` | refresh the backlog | Opus 5.5 Medium · GPT-5.6 Sol Medium |
-| implement `plans/NNN-*.md` | execute a written plan | Opus 5.5 Low · Haiku 5.5 · GPT-5.6 Sol Low |
 <!-- skills:models:improve-runs:end -->
+
+A written plan runs on the Mechanical row of the effort table in [agents.md](agents.md#model-and-effort).
 
 1. **(optional) Plan mode** — `Shift+Tab` (Claude: `/plan`). Recon, questions, findings
    table. Do not **Build**, do not approve-as-implement. Claude Plan mode blocks source
@@ -42,7 +43,7 @@ knobs. Names below come from [models.md](models.md) and refresh with
    <!-- skills:models:role-medium:begin -->Opus 5.5 Medium · GPT-5.6 Sol Medium<!-- skills:models:role-medium:end -->.
    `/improve review-plan plans/001-json-list-flag.md`. Skip if the file already looks tight.
 4. **Implement** — **new session**, Agent (not Plan mode),
-   <!-- skills:models:role-mechanical:begin -->Opus 5.5 Low · Haiku 5.5 · GPT-5.6 Sol Low<!-- skills:models:role-mechanical:end -->.
+   <!-- skills:models:role-mechanical:begin -->gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code)<!-- skills:models:role-mechanical:end -->.
    `implement plans/001-json-list-flag.md`. Plan mode here would re-plan a spec that is
    already written.
 5. **(optional) Reconcile** — later, same models as review. `/improve reconcile`. Skip

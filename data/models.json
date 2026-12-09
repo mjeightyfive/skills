@@ -159,6 +159,12 @@
     ],
     "executors": [
       {
+        "model": "Opus 5.5",
+        "tool": "Claude Code",
+        "effort": "high",
+        "use": "Deep steps: work that is hard to undo"
+      },
+      {
         "model": "gpt-6.1-terra",
         "tool": "Codex",
         "effort": "low",
@@ -174,7 +180,7 @@
         "model": "Opus 5.5",
         "tool": "Claude Code",
         "effort": "medium",
-        "use": "Long or hard steps, and every step once Plus runs out"
+        "use": "Long steps, and every step once Plus runs out"
       },
       {
         "model": "Haiku 5.5",
@@ -237,6 +243,7 @@
           },
           {
             "model": "Opus 5.5",
+            "effort": "medium",
             "when": "when Plus runs out"
           }
         ]
@@ -294,11 +301,6 @@
       "command": "`/improve reconcile`",
       "what": "refresh the backlog",
       "role": "medium"
-    },
-    {
-      "command": "implement `plans/NNN-*.md`",
-      "what": "execute a written plan",
-      "role": "mechanical"
     }
   ],
   "effortWork": {

@@ -117,13 +117,41 @@ test('an unknown routing model, tool or effort fails loudly', () => {
   assert.throws(() => routingCells({ ...policy, routing: badTool }), /unknown tool "Cursor"/);
 });
 
-test('the role table lists three planners, five executors and the comparison rows', () => {
+test('the role table lists three planners, six executors and the comparison rows', () => {
   const table = renderRoleTable(policy, livebench);
   assert.equal(table.split('\n').filter((l) => l.startsWith('| Planner |')).length, 3);
-  assert.equal(table.split('\n').filter((l) => l.startsWith('| Executor |')).length, 5);
-  assert.match(table, /\| Executor \| 1 \| gpt-6\.1-terra Low \| Codex \(ChatGPT Plus\) \|/);
+  assert.equal(table.split('\n').filter((l) => l.startsWith('| Executor |')).length, 6);
+  assert.match(table, /\| Executor \| 2 \| gpt-6\.1-terra Low \| Codex \(ChatGPT Plus\) \|/);
   assert.match(table, /a week of Max 5x is worth about \$785/);
   assert.match(table, /for comparison only: Gemini 4 Neon/);
+});
+
+test('every executor the effort table names is an executor in the role table, at the same effort', () => {
+  const tierExecutors = renderEffortTable(policy, 'template')
+    .split('\n')
+    .filter((l) => /^\| (Deep|Standard|Mechanical) \|/.test(l))
+    .flatMap((l) => {
+      const [tier, , , execute] = l.split(' | ');
+      return execute.replace(/ \|$/, '').split(' · ').map((cell) => ({ tier: tier.slice(2), model: cell.replace(/ \(.*\)$/, '') }));
+    });
+  const roleExecutors = renderRoleTable(policy, livebench)
+    .split('\n')
+    .filter((l) => l.startsWith('| Executor |'))
+    .map((l) => l.split(' | ')[2]);
+  assert.equal(tierExecutors.length, 6);
+  for (const { tier, model } of tierExecutors) {
+    assert.ok(roleExecutors.includes(model), `${tier} executes on ${model}, which the role table does not list`);
+  }
+});
+
+test('under the first-fit rule a Deep step reaches the Deep executor before any other row', () => {
+  const deepRow = renderEffortTable(policy, 'template').split('\n').find((l) => l.startsWith('| Deep |'));
+  const deepExecutor = deepRow.split(' | ')[3].split(' · ')[0].replace(/ \(.*\)$/, '');
+  const firstExecutor = renderRoleTable(policy, livebench)
+    .split('\n')
+    .find((l) => l.startsWith('| Executor |'))
+    .split(' | ')[2];
+  assert.equal(firstExecutor, deepExecutor, 'the role table must list the Deep executor first, or an earlier row such as "every step once Plus runs out" takes Deep steps');
 });
 
 test('improve table uses ceiling only on /improve deep', () => {
@@ -170,7 +198,7 @@ const ESTIMATES = 'skills/scope/references/estimates.md';
 const scopeRegions = () => ({
   'proposing-line': renderProposingLine(policy),
   'effort-table': renderEffortTable(policy, 'template'),
-  'role-table': renderRoleTable(policy, livebench),
+  'role-table': renderRoleTable(policy, livebench, { comparison: false }),
 });
 
 test('the policy a project receives carries no generated model region', () => {

@@ -59,13 +59,12 @@ Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then 
 | Planner | 1 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, and every planning discussion | 69.7 | 1.3% per plan |
 | Planner | 2 | Fable 5.2 High | Claude Code (Max 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 80.8 | 1.8% per plan |
 | Planner | 3 | gpt-6.2-astra High | Codex (ChatGPT Plus) | A review, once, of a Deep plan Fable wrote: at most five problems | 74.0 | 13.7% per plan |
-| Executor | 1 | gpt-6.1-terra Low | Codex (ChatGPT Plus) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 2.7% per coding step |
-| Executor | 2 | gpt-6.2-sol Medium | Codex (ChatGPT Plus) | Steps with several parts | 83.1 | 2.5% per coding step |
-| Executor | 3 | Opus 5.5 Medium | Claude Code (Max 5x) | Long or hard steps, and every step once Plus runs out | 79.8 | 1.3% per coding step |
-| Executor | 4 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
-| Executor | 5 | gpt-6-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 87.6 | 7.1% per coding step |
-
-Not on these subscriptions, for comparison only: Gemini 4 Neon (Google AI Pro), planner 83.7, executor 84.3; Gemini 4 Hydrogen (Google AI Pro), planner 65.3, executor 69.8; Grok 4.7 (xAI), planner 57.2, executor 47.4.
+| Executor | 1 | Opus 5.5 High | Claude Code (Max 5x) | Deep steps: work that is hard to undo | 79.8 | 1.3% per coding step |
+| Executor | 2 | gpt-6.1-terra Low | Codex (ChatGPT Plus) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 2.7% per coding step |
+| Executor | 3 | gpt-6.2-sol Medium | Codex (ChatGPT Plus) | Steps with several parts | 83.1 | 2.5% per coding step |
+| Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Long steps, and every step once Plus runs out | 79.8 | 1.3% per coding step |
+| Executor | 5 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
+| Executor | 6 | gpt-6-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 87.6 | 7.1% per coding step |
 <!-- skills:models:role-table:end -->
 
 - Enforcement does not travel. Outside Claude Code there is no
@@ -76,30 +75,34 @@ Not on these subscriptions, for comparison only: Gemini 4 Neon (Google AI Pro), 
   report.
 
 PLANNING
-Opus 5.5 runs every planning discussion and writes Standard plans. Fable
-5.2 writes a Deep plan once, and gpt-6.2-astra may review that plan once,
-each in a fresh session after the discussion has settled it. Planning
-tokens go on the discussion: every turn re-reads the whole conversation,
-and a model switch re-reads it without the cache, because a prompt cache
-serves only the model that wrote it.
-- Discuss with Opus 5.5 at high effort, in plan mode, in one session. Ask
-  every open question in one round. Keep a running list of decisions in the
-  draft plan as they are made, so the state is not only in the chat. Once
-  the discussion settles, write plans/NNN-slug.md as AGENTS.md says.
+The role table above names the model for each role.
+The Standard planner runs every planning discussion and writes Standard
+plans. The Deep planner writes a Deep plan once, and the plan reviewer may
+review that plan once, each in a fresh session after the discussion has
+settled it. Planning tokens go on the discussion: every turn re-reads the
+whole conversation, and a model switch re-reads it without the cache,
+because a prompt cache serves only the model that wrote it.
+- Discuss with the Standard planner at high effort, in plan mode, in one
+  session. Ask every open question in one round. Keep a running list of
+  decisions in the draft plan as they are made, so the state is not only in
+  the chat. Once the discussion settles, write plans/NNN-slug.md as
+  AGENTS.md says.
 - After two turns with no new decision, stop discussing. Write the open
   point into the plan as a decision for me, with its options.
-- The tier picks the planner: Opus for Standard, Fable for Deep. Work that
-  is hard to undo, such as a data migration, money, a security boundary or
-  a public interface, counts as Deep, and so does a plan a cheaper executor
-  will follow step by step without judgement.
-- Fable starts a fresh session from plans/NNN-slug.md and the files it names,
-  never by a model switch mid-discussion. It runs at high effort, and at
-  xhigh only when a plan written at high left a gap that an executor hit.
-  Never at max: LiveBench measured Fable lower at max than at xhigh.
-- gpt-6.2-astra reviews only a Deep plan Fable wrote. Give it the plan
-  file in a fresh Codex session at high effort, and ask for at most five
-  problems, each naming the step it breaks, not a rewrite. The planning
-  session decides what changes.
+- The tier picks the planner: the Standard planner for Standard, the Deep
+  planner for Deep. Work that is hard to undo, such as a data migration,
+  money, a security boundary or a public interface, counts as Deep, and so
+  does a plan a cheaper executor will follow step by step without
+  judgement.
+- The Deep planner starts a fresh session from plans/NNN-slug.md and the
+  files it names, never by a model switch mid-discussion. It runs at high
+  effort, and at xhigh only when a plan written at high left a gap that an
+  executor hit. Never at max: CursorBench scores it 61.3 at max against
+  58.8 at extra high, for 2.8 times the tokens per task.
+- The plan reviewer reviews only a Deep plan the Deep planner wrote. Give
+  it the plan file in a fresh Codex session at high effort, and ask for at
+  most five problems, each naming the step it breaks, not a rewrite. The
+  planning session decides what changes.
 
 FIRST REPLY
 The first reply to a task of more than a few steps asks everything at once.
