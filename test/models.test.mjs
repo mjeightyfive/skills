@@ -11,6 +11,7 @@ import {
   applyRegions,
   classifyFamily,
   loadPolicy,
+  loadLiveBench,
   loadSnapshot,
   pair,
   parseLeaderboard,
@@ -31,6 +32,7 @@ function frozenBoard() {
   return JSON.parse(readFileSync(join(FIXTURES, 'benchmarks.json'), 'utf8'));
 }
 const policy = loadPolicy(ROOT);
+const livebench = loadLiveBench(ROOT);
 
 test('parses Extra High before High', () => {
   assert.deepEqual(parseModelName('GPT-5.6 Sol Extra High'), { base: 'GPT-5.6 Sol', effort: 'extra-high' });
@@ -116,7 +118,7 @@ test('an unknown routing model, tool or effort fails loudly', () => {
 });
 
 test('the role table lists three planners, five executors and the comparison rows', () => {
-  const table = renderRoleTable(policy);
+  const table = renderRoleTable(policy, livebench);
   assert.equal(table.split('\n').filter((l) => l.startsWith('| Planner |')).length, 3);
   assert.equal(table.split('\n').filter((l) => l.startsWith('| Executor |')).length, 5);
   assert.match(table, /\| Executor \| 1 \| gpt-6\.1-terra Low \| Codex \(ChatGPT Plus\) \|/);
@@ -168,7 +170,7 @@ const ESTIMATES = 'skills/scope/references/estimates.md';
 const scopeRegions = () => ({
   'proposing-line': renderProposingLine(policy),
   'effort-table': renderEffortTable(policy, 'template'),
-  'role-table': renderRoleTable(policy),
+  'role-table': renderRoleTable(policy, livebench),
 });
 
 test('the policy a project receives carries no generated model region', () => {
@@ -200,7 +202,7 @@ test('the model table and the proposing line are written into the scope estimate
   mkdirSync(dirname(join(root, ESTIMATES)), { recursive: true });
   writeFileSync(join(root, ESTIMATES), stale);
   const picks = pair(frozenBoard(), policy);
-  const written = rewriteFiles(root, picks, policy);
+  const written = rewriteFiles(root, picks, policy, livebench);
   assert.ok(written.includes(ESTIMATES), `rewrote ${written.join(', ')}`);
   assert.equal(readFileSync(join(root, ESTIMATES), 'utf8'), applyRegions(stale, scopeRegions(picks)));
 });

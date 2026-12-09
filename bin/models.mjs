@@ -1,6 +1,16 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  EXECUTOR_PARTS,
+  PLANNER_PARTS,
+  QUOTA_CATEGORY,
+  fetchLiveBench,
+  formatSnapshot,
+  latestRelease,
+  quota,
+  roleScore,
+} from './livebench.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '..');
@@ -35,6 +45,12 @@ export function loadPolicy(root = ROOT) {
 
 export function loadSnapshot(root = ROOT) {
   const path = join(root, 'data', 'benchmarks.json');
+  if (!existsSync(path)) return null;
+  return JSON.parse(readFileSync(path, 'utf8'));
+}
+
+export function loadLiveBench(root = ROOT) {
+  const path = join(root, 'data', 'livebench.json');
   if (!existsSync(path)) return null;
   return JSON.parse(readFileSync(path, 'utf8'));
 }
@@ -214,32 +230,59 @@ export function routingCells(policy) {
   return cells;
 }
 
-function roleRows(routing, role) {
+/**
+ * A routed model's score in one role, and with a tool its quota, computed from the LiveBench
+ * snapshot and the hand-entered instruction-following score. A model missing from
+ * `routing.models` or from the snapshot throws, naming it.
+ */
+export function roleNumbers(policy, livebench, model, role, tool) {
+  const routing = policy.routing;
+  const meta = routing.models?.[model];
+  if (!meta) throw new Error(`routing model "${model}" has no entry in routing.models`);
+  if (!livebench) throw new Error('no data/livebench.json snapshot');
+  const row = livebench.models?.[meta.livebench];
+  if (!row) throw new Error(`routing model "${model}" has no LiveBench row "${meta.livebench}" in release ${livebench.release}`);
+  const score = roleScore(row[role], meta.instructionFollowing, { model, role });
+  if (!tool) return { score };
+  const dollars = row.perSuccess?.[QUOTA_CATEGORY[role]];
+  if (dollars == null) throw new Error(`LiveBench has no ${QUOTA_CATEGORY[role]} cost for ${model}`);
+  return { score, quota: quota(dollars, routing.tools[tool].weeklyApiDollars) };
+}
+
+const round1 = (n) => Number(n.toFixed(1));
+
+function roleRows(policy, livebench, role) {
+  const routing = policy.routing;
   const list = role === 'Planner' ? routing.planners : routing.executors;
   const unit = role === 'Planner' ? 'per plan' : 'per coding step';
   return list.map((entry, i) => {
     const tool = `${entry.tool} (${routing.tools[entry.tool].subscription})`;
     const name = `${entry.model}${effortLabel(entry.effort, `routing ${entry.model}`)}`;
-    return `| ${role} | ${i + 1} | ${name} | ${tool} | ${entry.use} | ${entry.score.toFixed(1)} | ${entry.quota}% ${unit} |`;
+    const { score, quota: share } = roleNumbers(policy, livebench, entry.model, role.toLowerCase(), entry.tool);
+    return `| ${role} | ${i + 1} | ${name} | ${tool} | ${entry.use} | ${score.toFixed(1)} | ${round1(share)}% ${unit} |`;
   });
 }
 
-export function renderRoleTable(policy) {
+export function renderRoleTable(policy, livebench) {
   const routing = policy.routing;
   routingCells(policy);
   const weekly = Object.values(routing.tools)
     .map((t) => `a week of ${t.subscription} is worth about $${t.weeklyApiDollars}`)
     .join(', and ');
   const comparison = routing.comparison
-    .map((c) => `${c.model} (${c.subscription}), planner ${c.planner.toFixed(1)}, executor ${c.executor.toFixed(1)}`)
+    .map((c) => {
+      const planner = roleNumbers(policy, livebench, c.model, 'planner').score;
+      const executor = roleNumbers(policy, livebench, c.model, 'executor').score;
+      return `${c.model} (${c.subscription}), planner ${planner.toFixed(1)}, executor ${executor.toFixed(1)}`;
+    })
     .join('; ');
   return [
-    `Snapshot of ${routing.asOf}. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, ${weekly}.`,
+    `Snapshot of ${livebench.fetchedAt}. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, ${weekly}.`,
     '',
     '| Role | # | Model | Tool | Use when | Score | Quota |',
     '|---|---|---|---|---|---|---|',
-    ...roleRows(routing, 'Planner'),
-    ...roleRows(routing, 'Executor'),
+    ...roleRows(policy, livebench, 'Planner'),
+    ...roleRows(policy, livebench, 'Executor'),
     '',
     `Not on these subscriptions, for comparison only: ${comparison}.`,
   ].join('\n');
@@ -271,7 +314,7 @@ export function renderProposingLine(policy) {
   return `Deep — plan: ${cells.deep.plan} · execute: ${cells.deep.execute}`;
 }
 
-export function renderModelsDoc(snapshot, picks, policy) {
+export function renderModelsDoc(snapshot, picks, policy, livebench) {
   const slice = (snapshot.rows ?? []).filter((r) => SLICE_FAMILIES.has(r.family));
   const lines = [
     '<!-- Generated by `skills-setup models`. Do not edit. -->',
@@ -292,9 +335,9 @@ export function renderModelsDoc(snapshot, picks, policy) {
     '',
     '## Planners and executors',
     '',
-    `Chosen by hand from the sources under \`routing\` in [\`data/models.json\`](../data/models.json), not from CursorBench. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: \`${policy.routing.plan}\`.`,
+    `Ordered by hand under \`routing\` in [\`data/models.json\`](../data/models.json), not from CursorBench. The scores and quotas are computed from LiveBench release \`${livebench.release}\` in [\`data/livebench.json\`](../data/livebench.json), which \`models\` refreshes, and from the BenchLM instruction-following scores entered by hand in \`routing.models\`. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: \`${policy.routing.plan}\`.`,
     '',
-    renderRoleTable(policy),
+    renderRoleTable(policy, livebench),
     '',
     'By tier:',
     '',
@@ -414,20 +457,20 @@ const FILE_REGIONS = [
     // Read only when an estimate is made, so the tables cost nothing on other requests.
     // The work column comes from `effortWork.template` in data/models.json.
     file: 'skills/scope/references/estimates.md',
-    regions: (picks, policy) => ({
+    regions: (picks, policy, livebench) => ({
       'proposing-line': renderProposingLine(policy),
       'effort-table': renderEffortTable(policy, 'template'),
-      'role-table': renderRoleTable(policy),
+      'role-table': renderRoleTable(policy, livebench),
     }),
   },
 ];
 
-export function rewriteFiles(root, picks, policy) {
+export function rewriteFiles(root, picks, policy, livebench) {
   const notes = [];
   for (const spec of FILE_REGIONS) {
     const path = join(root, spec.file);
     const previous = readFileSync(path, 'utf8');
-    const next = applyRegions(previous, spec.regions(picks, policy));
+    const next = applyRegions(previous, spec.regions(picks, policy, livebench));
     if (next !== previous) {
       writeFileSync(path, next);
       notes.push(spec.file);
@@ -448,13 +491,123 @@ export function nextSnapshot(stored, fresh) {
   return { snapshot: fresh, changed: true };
 }
 
-export async function refreshModels({ root = ROOT, fetchPage = true, fetcher = fetch, log = console } = {}) {
+function routedRoles(routing) {
+  return [
+    ...routing.planners.map((entry) => ({ entry, role: 'planner' })),
+    ...routing.executors.map((entry) => ({ entry, role: 'executor' })),
+  ];
+}
+
+function tryNumbers(policy, livebench, model, role, tool) {
+  try {
+    return roleNumbers(policy, livebench, model, role, tool);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One line per routed model and role, saying how its score and quota moved between two
+ * LiveBench snapshots. The order of the table does not change: the author decides that.
+ */
+export function liveBenchMoves(policy, before, after) {
+  const show = (n, unit = '') => (n == null ? 'none' : `${n.toFixed(1)}${unit}`);
+  return routedRoles(policy.routing).map(({ entry, role }) => {
+    const old = tryNumbers(policy, before, entry.model, role, entry.tool);
+    const now = tryNumbers(policy, after, entry.model, role, entry.tool);
+    return `${entry.model} ${role} ${show(old?.score)} → ${show(now?.score)}, quota ${show(old?.quota, '%')} → ${show(now?.quota, '%')}`;
+  });
+}
+
+/**
+ * LiveBench models outside `routing.models` whose mean of LiveBench parts beats the
+ * lowest-scoring routed model in a role. BenchLM has no number for them yet, so the line says
+ * the mean is without instruction following.
+ */
+export function liveBenchContenders(policy, livebench) {
+  const routing = policy.routing;
+  const known = new Set(Object.values(routing.models ?? {}).map((m) => m.livebench));
+  const lines = [];
+  for (const role of ['planner', 'executor']) {
+    const routed = (role === 'planner' ? routing.planners : routing.executors)
+      .map((entry) => ({ model: entry.model, score: tryNumbers(policy, livebench, entry.model, role)?.score }))
+      .filter((r) => r.score != null);
+    if (!routed.length) continue;
+    const lowest = routed.reduce((low, r) => (r.score < low.score ? r : low));
+    for (const [row, parts] of Object.entries(livebench.models)) {
+      if (known.has(row) || parts[role].some((v) => typeof v !== 'number')) continue;
+      const mean = roleScore(parts[role], null);
+      if (mean > lowest.score) {
+        lines.push(`${row} ${role} ${mean.toFixed(1)} without instruction following, above ${lowest.model} at ${lowest.score.toFixed(1)}`);
+      }
+    }
+  }
+  return lines;
+}
+
+const STALE_DAYS = 60;
+
+/** A warning for each hand-entered source last entered more than 60 days before today. */
+export function staleHandEntered(routing, today) {
+  const warnings = [];
+  for (const [source, date] of Object.entries(routing.handEntered ?? {})) {
+    const days = (Date.parse(today) - Date.parse(date)) / 86_400_000;
+    if (!(days > STALE_DAYS)) continue;
+    const word = source.split(' ')[0];
+    const url = (routing.sources ?? []).find((s) => s.startsWith(word))?.match(/\((https?:[^)]+)\)/)?.[1];
+    warnings.push(
+      `${source} was entered on ${date}, ${Math.floor(days)} days ago. Re-enter it by hand from ${url ?? 'its source'} and update routing.handEntered.`,
+    );
+  }
+  return warnings;
+}
+
+async function refreshLiveBench({ root, policy, stored, fetcher, release, today, log }) {
+  const chosen = release ?? (await latestRelease(fetcher, today));
+  if (stored && stored.release === chosen) {
+    log.log(`· LiveBench ${chosen} unchanged since ${stored.fetchedAt}`);
+    return stored;
+  }
+  const fresh = await fetchLiveBench(fetcher, chosen, today);
+  // Score every routed model before writing, so a release that drops or renames one stops
+  // here, naming it, and the committed snapshot stays beside the tables made from it.
+  renderRoleTable(policy, fresh);
+  writeFileSync(join(root, 'data', 'livebench.json'), formatSnapshot(fresh));
+  log.log(`✓ LiveBench ${fresh.release} (${Object.keys(fresh.models).length} models)`);
+  for (const line of liveBenchMoves(policy, stored, fresh)) log.log(`  ${line}`);
+  for (const line of liveBenchContenders(policy, fresh)) log.log(`  new: ${line}`);
+  return fresh;
+}
+
+export async function refreshModels({
+  root = ROOT,
+  fetchPage = true,
+  fetcher = fetch,
+  log = console,
+  release,
+  today = new Date().toISOString().slice(0, 10),
+} = {}) {
   if (!isSkillsCheckout(root)) {
     throw new Error('models is source-repo only — run it from the skills git checkout');
   }
   const policy = loadPolicy(root);
   let snapshot = loadSnapshot(root);
+  let livebench = loadLiveBench(root);
   let fetched = false;
+  let failed = false;
+
+  if (fetchPage) {
+    try {
+      livebench = await refreshLiveBench({ root, policy, stored: livebench, fetcher, release, today, log });
+    } catch (err) {
+      if (!livebench) throw err;
+      log.error(`error fetching LiveBench: ${err.message}`);
+      log.error(`keeping last committed snapshot, release ${livebench.release}`);
+      log.error('to pick a release by hand, pass --release <YYYYMMDD>');
+      failed = true;
+    }
+  }
+  for (const warning of staleHandEntered(policy.routing, today)) log.error(`warning: ${warning}`);
 
   if (fetchPage) {
     try {
@@ -472,15 +625,18 @@ export async function refreshModels({ root = ROOT, fetchPage = true, fetcher = f
       if (!snapshot) throw err;
       log.error(`error fetching CursorBench: ${err.message}`);
       log.error('keeping last committed snapshot');
-      return { snapshot, picks: pair(snapshot, policy), fetched: false, failed: true };
+      failed = true;
     }
   }
 
   if (!snapshot) throw new Error('no benchmarks.json snapshot');
+  if (!livebench) throw new Error('no livebench.json snapshot');
+  // Regenerated even after a failed fetch, so a LiveBench release written above never sits
+  // beside tables computed from the one before it.
   const picks = pair(snapshot, policy);
-  writeFileSync(join(root, 'docs', 'models.md'), renderModelsDoc(snapshot, picks, policy));
-  const rewritten = rewriteFiles(root, picks, policy);
+  writeFileSync(join(root, 'docs', 'models.md'), renderModelsDoc(snapshot, picks, policy, livebench));
+  const rewritten = rewriteFiles(root, picks, policy, livebench);
   for (const file of rewritten) log.log(`✓ ${file} model regions`);
   if (!rewritten.length) log.log('· model regions already current');
-  return { snapshot, picks, fetched, failed: false };
+  return { snapshot, livebench, picks, fetched, failed };
 }

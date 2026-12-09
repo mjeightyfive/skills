@@ -173,6 +173,9 @@ an unknown model, tool or effort fails, and that the proposing line names planne
 
 - The scores and quota figures are a snapshot from 2026-12-08. Re-run the research when a new
   LiveBench release lands or a subscription changes, and edit `routing` in `data/models.json`.
+- Since plan 022, `node bin/cli.mjs models` recomputes the scores and quotas from each LiveBench
+  release; only the BenchLM and Wokey numbers are still entered by hand. See
+  `plans/022-refresh-routing-scores-from-livebench.md`.
 - `docs/improve.md` still pairs Opus with Sol for `/improve` runs. Align it with the routing in a
   later plan if the split proves out.
 - A Fable-against-Opus planning test on three real tasks would confirm the planner order; the

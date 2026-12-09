@@ -75,13 +75,16 @@
     "haiku": "Haiku 4.5"
   },
   "routing": {
-    "asOf": "2026-12-08",
     "plan": "plans/021-route-planning-and-execution-by-subscription.md",
     "sources": [
-      "LiveBench release 20261106 (https://livebench.ai)",
+      "LiveBench, the release in data/livebench.json (https://livebench.ai)",
       "BenchLM instruction following, December 2026 (https://benchlm.ai/instruction-following)",
       "Wokey quota tracker, week to 2026-12-07 (https://wokey.ai/coding-plan-comparison)"
     ],
+    "handEntered": {
+      "BenchLM instruction following": "2026-12-08",
+      "Wokey weekly quota": "2026-12-07"
+    },
     "tools": {
       "Claude Code": {
         "subscription": "Max 5x",
@@ -92,30 +95,66 @@
         "weeklyApiDollars": 53
       }
     },
+    "models": {
+      "Opus 5.5": {
+        "livebench": "claude-opus-5.5",
+        "instructionFollowing": 75.8
+      },
+      "Fable 5.2": {
+        "livebench": "claude-fable-5.2",
+        "instructionFollowing": 87.7
+      },
+      "gpt-6.2-astra": {
+        "livebench": "gpt-6.2-astra",
+        "instructionFollowing": 82.6
+      },
+      "gpt-6.1-terra": {
+        "livebench": "gpt-6.1-terra",
+        "instructionFollowing": 73.2
+      },
+      "gpt-6.2-sol": {
+        "livebench": "gpt-6.2-sol",
+        "instructionFollowing": 76.7
+      },
+      "Haiku 5.5": {
+        "livebench": "claude-haiku-5.5",
+        "instructionFollowing": 58.3
+      },
+      "gpt-6-astra": {
+        "livebench": "gpt-6-astra",
+        "instructionFollowing": 78.6
+      },
+      "Gemini 4 Neon": {
+        "livebench": "gemini-4-neon",
+        "instructionFollowing": 87.5
+      },
+      "Gemini 4 Hydrogen": {
+        "livebench": "gemini-4-hydrogen",
+        "instructionFollowing": 74
+      },
+      "Grok 4.7": {
+        "livebench": "grok-4.7",
+        "instructionFollowing": null
+      }
+    },
     "planners": [
       {
         "model": "Opus 5.5",
         "tool": "Claude Code",
         "effort": "high",
-        "use": "Standard plans, and every planning discussion",
-        "score": 69.7,
-        "quota": 1.3
+        "use": "Standard plans, and every planning discussion"
       },
       {
         "model": "Fable 5.2",
         "tool": "Claude Code",
         "effort": "high",
-        "use": "Deep plans, which include any plan that is hard to undo or that an executor follows without judgement",
-        "score": 80.8,
-        "quota": 1.8
+        "use": "Deep plans, which include any plan that is hard to undo or that an executor follows without judgement"
       },
       {
         "model": "gpt-6.2-astra",
         "tool": "Codex",
         "effort": "high",
-        "use": "A review, once, of a Deep plan Fable wrote: at most five problems",
-        "score": 74,
-        "quota": 13.7
+        "use": "A review, once, of a Deep plan Fable wrote: at most five problems"
       }
     ],
     "executors": [
@@ -123,61 +162,45 @@
         "model": "gpt-6.1-terra",
         "tool": "Codex",
         "effort": "low",
-        "use": "Small, exact steps: one file, or a clear list of requirements",
-        "score": 87.4,
-        "quota": 2.7
+        "use": "Small, exact steps: one file, or a clear list of requirements"
       },
       {
         "model": "gpt-6.2-sol",
         "tool": "Codex",
         "effort": "medium",
-        "use": "Steps with several parts",
-        "score": 83.1,
-        "quota": 2.5
+        "use": "Steps with several parts"
       },
       {
         "model": "Opus 5.5",
         "tool": "Claude Code",
         "effort": "medium",
-        "use": "Long or hard steps, and every step once Plus runs out",
-        "score": 79.8,
-        "quota": 1.3
+        "use": "Long or hard steps, and every step once Plus runs out"
       },
       {
         "model": "Haiku 5.5",
         "tool": "Claude Code",
         "effort": null,
-        "use": "Mechanical edits: renames, file moves, config",
-        "score": 70.8,
-        "quota": 0.2
+        "use": "Mechanical edits: renames, file moves, config"
       },
       {
         "model": "gpt-6-astra",
         "tool": "Codex",
         "effort": "high",
-        "use": "Retry a short, hard step that failed twice",
-        "score": 87.6,
-        "quota": 7.1
+        "use": "Retry a short, hard step that failed twice"
       }
     ],
     "comparison": [
       {
         "model": "Gemini 4 Neon",
-        "subscription": "Google AI Pro",
-        "planner": 83.7,
-        "executor": 84.3
+        "subscription": "Google AI Pro"
       },
       {
         "model": "Gemini 4 Hydrogen",
-        "subscription": "Google AI Pro",
-        "planner": 65.3,
-        "executor": 69.8
+        "subscription": "Google AI Pro"
       },
       {
         "model": "Grok 4.7",
-        "subscription": "xAI",
-        "planner": 57.2,
-        "executor": 47.4
+        "subscription": "xAI"
       }
     ],
     "tiers": {
