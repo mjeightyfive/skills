@@ -74,33 +74,160 @@
   "fallbacks": {
     "haiku": "Haiku 4.5"
   },
-  "codex": {
-    "source": "~/.ai/usage-calibration.jsonl",
-    "deep": {
-      "model": "gpt-6.2-astra",
-      "effort": "high"
+  "routing": {
+    "asOf": "2026-12-08",
+    "plan": "plans/021-route-planning-and-execution-by-subscription.md",
+    "sources": [
+      "LiveBench release 20261106 (https://livebench.ai)",
+      "BenchLM instruction following, December 2026 (https://benchlm.ai/instruction-following)",
+      "Wokey quota tracker, week to 2026-12-07 (https://wokey.ai/coding-plan-comparison)"
+    ],
+    "tools": {
+      "Claude Code": {
+        "subscription": "Max 5x",
+        "weeklyApiDollars": 785
+      },
+      "Codex": {
+        "subscription": "ChatGPT Plus",
+        "weeklyApiDollars": 53
+      }
     },
-    "standard": {
-      "model": "gpt-6.2-sol",
-      "effort": "medium"
-    },
-    "mechanical": {
-      "model": "gpt-6.2-sol",
-      "effort": "low"
-    }
-  },
-  "cursorPinned": {
-    "grok": {
-      "model": "Grok 4.7",
+    "planners": [
+      {
+        "model": "Opus 5.5",
+        "tool": "Claude Code",
+        "effort": "high",
+        "use": "Standard plans, and every planning discussion",
+        "score": 69.7,
+        "quota": 1.3
+      },
+      {
+        "model": "Fable 5.2",
+        "tool": "Claude Code",
+        "effort": "high",
+        "use": "Deep plans, which include any plan that is hard to undo or that an executor follows without judgement",
+        "score": 80.8,
+        "quota": 1.8
+      },
+      {
+        "model": "gpt-6.2-astra",
+        "tool": "Codex",
+        "effort": "high",
+        "use": "A review, once, of a Deep plan Fable wrote: at most five problems",
+        "score": 74,
+        "quota": 13.7
+      }
+    ],
+    "executors": [
+      {
+        "model": "gpt-6.1-terra",
+        "tool": "Codex",
+        "effort": "low",
+        "use": "Small, exact steps: one file, or a clear list of requirements",
+        "score": 87.4,
+        "quota": 2.7
+      },
+      {
+        "model": "gpt-6.2-sol",
+        "tool": "Codex",
+        "effort": "medium",
+        "use": "Steps with several parts",
+        "score": 83.1,
+        "quota": 2.5
+      },
+      {
+        "model": "Opus 5.5",
+        "tool": "Claude Code",
+        "effort": "medium",
+        "use": "Long or hard steps, and every step once Plus runs out",
+        "score": 79.8,
+        "quota": 1.3
+      },
+      {
+        "model": "Haiku 5.5",
+        "tool": "Claude Code",
+        "effort": null,
+        "use": "Mechanical edits: renames, file moves, config",
+        "score": 70.8,
+        "quota": 0.2
+      },
+      {
+        "model": "gpt-6-astra",
+        "tool": "Codex",
+        "effort": "high",
+        "use": "Retry a short, hard step that failed twice",
+        "score": 87.6,
+        "quota": 7.1
+      }
+    ],
+    "comparison": [
+      {
+        "model": "Gemini 4 Neon",
+        "subscription": "Google AI Pro",
+        "planner": 83.7,
+        "executor": 84.3
+      },
+      {
+        "model": "Gemini 4 Hydrogen",
+        "subscription": "Google AI Pro",
+        "planner": 65.3,
+        "executor": 69.8
+      },
+      {
+        "model": "Grok 4.7",
+        "subscription": "xAI",
+        "planner": 57.2,
+        "executor": 47.4
+      }
+    ],
+    "tiers": {
       "deep": {
-        "effort": "high"
+        "plan": [
+          {
+            "model": "Fable 5.2"
+          },
+          {
+            "model": "gpt-6.2-astra",
+            "when": "to review once"
+          }
+        ],
+        "execute": [
+          {
+            "model": "Opus 5.5",
+            "effort": "high"
+          },
+          {
+            "model": "gpt-6-astra",
+            "when": "after two failed tries"
+          }
+        ]
       },
       "standard": {
-        "effort": "medium"
+        "plan": [
+          {
+            "model": "Opus 5.5"
+          }
+        ],
+        "execute": [
+          {
+            "model": "gpt-6.2-sol"
+          },
+          {
+            "model": "Opus 5.5",
+            "when": "when Plus runs out"
+          }
+        ]
       },
       "mechanical": {
-        "effort": "fast",
-        "lead": true
+        "plan": [],
+        "execute": [
+          {
+            "model": "gpt-6.1-terra"
+          },
+          {
+            "model": "Haiku 5.5"
+          }
+        ]
       }
     }
   },
@@ -153,12 +280,12 @@
   ],
   "effortWork": {
     "agents": {
-      "deep": "Architecture, multi-file refactor, repo audits, debugging something that resists a first guess",
+      "deep": "Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo",
       "standard": "Feature work against a clear spec, a contained bug fix, a review",
       "mechanical": "Renames, file moves, config edits, boilerplate, anything where the answer is already decided"
     },
     "template": {
-      "deep": "Architecture, multi-file refactor, repo audits, debugging that resists a first guess",
+      "deep": "Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo",
       "standard": "Feature work against a clear spec, a contained fix, a review",
       "mechanical": "Renames, file moves, config edits, executing an already-written plan"
     }

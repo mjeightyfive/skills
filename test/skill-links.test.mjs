@@ -2,12 +2,14 @@
 // run that needs it. Every path a skill or the policy names must exist in this checkout.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKILLS = join(ROOT, 'skills');
+// Only folders are skills; Finder drops a .DS_Store file beside them.
+const skillFolders = () => readdirSync(SKILLS).filter((name) => statSync(join(SKILLS, name)).isDirectory());
 
 function markdownFiles(folder) {
   return readdirSync(folder, { withFileTypes: true }).flatMap((entry) => {
@@ -52,7 +54,7 @@ test('a missing reference is reported with the file that names it', () => {
 
 test('every reference and script a skill or the policy names exists', () => {
   const files = [
-    ...readdirSync(SKILLS).flatMap((skill) => markdownFiles(join(SKILLS, skill)).map((file) => ({ file, skillRoot: join(SKILLS, skill) }))),
+    ...skillFolders().flatMap((skill) => markdownFiles(join(SKILLS, skill)).map((file) => ({ file, skillRoot: join(SKILLS, skill) }))),
     { file: join(ROOT, 'AGENTS.md') },
     { file: join(ROOT, 'template/AGENTS.md') },
   ];

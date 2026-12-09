@@ -10,21 +10,19 @@ import {
   applyRegion,
   applyRegions,
   classifyFamily,
-  codexBoardName,
-  codexCells,
   loadPolicy,
   loadSnapshot,
   pair,
   parseLeaderboard,
   parseModelName,
   pickRow,
-  pinnedCursorCells,
   renderEffortTable,
   renderImproveTable,
   renderProposingLine,
+  renderRoleTable,
   rewriteFiles,
+  routingCells,
   snapshotFromPage,
-  toolColumns,
 } from '../bin/models.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,54 +82,46 @@ test('pairs pinned families and ignores Fable', () => {
   assert.doesNotMatch(picks.high.join, /Fable/);
 });
 
-test('tool columns put GPT Sol and Grok on Cursor, not Claude Code', () => {
-  const picks = pair(frozenBoard(), policy);
-  const cols = toolColumns(picks, policy);
-  assert.equal(cols.deep.claude, 'Opus 5 High');
-  assert.equal(cols.deep.cursor, 'Opus 5 High · GPT-5.6 Sol High · Grok 4.7 High');
-  assert.equal(cols.standard.cursor, 'Opus 5 Medium · GPT-5.6 Sol Medium · Grok 4.7 Medium');
-  assert.equal(cols.mechanical.claude, 'Opus 5 Low · Haiku 4.5');
-  assert.equal(cols.mechanical.cursor, 'Grok 4.7 Fast · Opus 5 Low · GPT-5.6 Sol Low');
-  assert.doesNotMatch(cols.deep.claude, /GPT|Grok/);
+test('tier cells name the planner and executors with their tool and effort', () => {
+  const cells = routingCells(policy);
+  assert.equal(cells.deep.plan, 'Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once)');
+  assert.equal(cells.deep.execute, 'Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries)');
+  assert.equal(cells.standard.plan, 'Opus 5.5 High (Claude Code)');
+  assert.equal(cells.standard.execute, 'gpt-6.2-sol Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out)');
+  assert.equal(cells.mechanical.plan, 'none: the plan is already written');
+  assert.equal(cells.mechanical.execute, 'gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code)');
 });
 
-test('a pinned Cursor family needs no board rows', () => {
-  const snapshot = frozenBoard();
-  assert.ok(!snapshot.rows.some((r) => /^Grok\s/.test(r.name)));
-  const cols = toolColumns(pair(snapshot, policy), policy);
-  assert.match(cols.deep.cursor, /Grok 4\.7 High$/);
-  assert.match(cols.mechanical.cursor, /^Grok 4\.7 Fast · /);
+test('the routing offers no Cursor, Gemini or Grok choice', () => {
+  const cells = routingCells(policy);
+  const all = Object.values(cells).map((c) => `${c.plan} ${c.execute}`).join(' ');
+  assert.doesNotMatch(all, /Cursor|Gemini|Grok/);
 });
 
-test('a malformed Cursor pin fails loudly', () => {
-  const grok = policy.cursorPinned.grok;
-  assert.throws(() => pinnedCursorCells({ cursorPinned: { grok: { ...grok, model: '' } } }), /has no model/);
+test('an unknown routing model, tool or effort fails loudly', () => {
+  const routing = structuredClone(policy.routing);
+  const withTier = (tier) => ({ ...policy, routing: { ...routing, tiers: { ...routing.tiers, ...tier } } });
   assert.throws(
-    () => pinnedCursorCells({ cursorPinned: { grok: { ...grok, standard: undefined } } }),
-    /has no standard effort/,
+    () => routingCells(withTier({ deep: { plan: [{ model: 'Opus 9' }], execute: [{ model: 'Opus 5.5' }] } })),
+    /not a listed planner/,
   );
   assert.throws(
-    () => pinnedCursorCells({ cursorPinned: { grok: { ...grok, deep: { effort: 'ultra' } } } }),
+    () => routingCells(withTier({ standard: { plan: [], execute: [{ model: 'gpt-6.2-sol', effort: 'ultra' }] } })),
     /not a known effort/,
   );
-  assert.deepEqual(pinnedCursorCells({}).deep, { lead: [], tail: [] });
+  assert.throws(() => routingCells(withTier({ mechanical: { plan: [], execute: [] } })), /has no executor/);
+  const badTool = structuredClone(routing);
+  badTool.executors[0].tool = 'Cursor';
+  assert.throws(() => routingCells({ ...policy, routing: badTool }), /unknown tool "Cursor"/);
 });
 
-test('codex cells come from the policy at the tier efforts', () => {
-  const cols = toolColumns(pair(frozenBoard(), policy), policy);
-  assert.equal(cols.deep.codex, 'gpt-6.2-astra High');
-  assert.equal(cols.standard.codex, 'gpt-6.2-sol Medium');
-  assert.equal(cols.mechanical.codex, 'gpt-6.2-sol Low');
-});
-
-test('codex names match board families by name, and an unknown one fails', () => {
-  assert.equal(codexBoardName('gpt-6.2-sol'), 'GPT-6.2 Sol');
-  assert.equal(classifyFamily(codexBoardName('gpt-5.6-sol'), policy), 'sol');
-  assert.equal(codexCells(policy).deep.family, 'astra');
-  const typo = { ...policy, codex: { ...policy.codex, deep: { model: 'gpt-6.2-astro', effort: 'high' } } };
-  assert.throws(() => codexCells(typo), /matches no family/);
-  const badEffort = { ...policy, codex: { ...policy.codex, standard: { model: 'gpt-6.2-sol', effort: 'ultra' } } };
-  assert.throws(() => codexCells(badEffort), /not a known effort/);
+test('the role table lists three planners, five executors and the comparison rows', () => {
+  const table = renderRoleTable(policy);
+  assert.equal(table.split('\n').filter((l) => l.startsWith('| Planner |')).length, 3);
+  assert.equal(table.split('\n').filter((l) => l.startsWith('| Executor |')).length, 5);
+  assert.match(table, /\| Executor \| 1 \| gpt-6\.1-terra Low \| Codex \(ChatGPT Plus\) \|/);
+  assert.match(table, /a week of Max 5x is worth about \$785/);
+  assert.match(table, /for comparison only: Gemini 4 Neon/);
 });
 
 test('improve table uses ceiling only on /improve deep', () => {
@@ -169,15 +159,16 @@ test('snapshotFromPage rejects a thin parse', () => {
   assert.throws(() => snapshotFromPage('| 1 | Opus 5 Max | 46.6% | $1 | 1 | 1 |', policy), /at least 10/);
 });
 
-test('proposing line names all three tools', () => {
-  const line = renderProposingLine(pair(frozenBoard(), policy), policy);
-  assert.equal(line, 'Deep — Opus 5 High · Cursor: Opus 5 High · GPT-5.6 Sol High · Grok 4.7 High · Codex: gpt-6.2-astra High');
+test('proposing line names the planner and the executors', () => {
+  const line = renderProposingLine(policy);
+  assert.equal(line, 'Deep — plan: Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries)');
 });
 
 const ESTIMATES = 'skills/scope/references/estimates.md';
-const scopeRegions = (picks) => ({
-  'proposing-line': renderProposingLine(picks, policy),
-  'effort-table': renderEffortTable(picks, policy, 'template'),
+const scopeRegions = () => ({
+  'proposing-line': renderProposingLine(policy),
+  'effort-table': renderEffortTable(policy, 'template'),
+  'role-table': renderRoleTable(policy),
 });
 
 test('the policy a project receives carries no generated model region', () => {
@@ -200,6 +191,10 @@ test('the model table and the proposing line are written into the scope estimate
     '<!-- skills:models:effort-table:begin -->',
     '| old |',
     '<!-- skills:models:effort-table:end -->',
+    '',
+    '<!-- skills:models:role-table:begin -->',
+    '| old |',
+    '<!-- skills:models:role-table:end -->',
     '',
   ].join('\n');
   mkdirSync(dirname(join(root, ESTIMATES)), { recursive: true });

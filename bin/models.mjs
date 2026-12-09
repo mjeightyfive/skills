@@ -169,76 +169,80 @@ export function joinNames(names) {
   return names.filter(Boolean).join(' · ');
 }
 
-/** `gpt-6.2-sol` is CursorBench's `GPT-6.2 Sol`: the same family, spelled for the CLI. */
-export function codexBoardName(model) {
-  const m = model.match(/^gpt-([\d.]+)-([a-z]+)$/i);
-  if (!m) return null;
-  return `GPT-${m[1]} ${m[2][0].toUpperCase()}${m[2].slice(1).toLowerCase()}`;
+function routingModel(routing, role, model) {
+  const list = role === 'plan' ? routing.planners : routing.executors;
+  const entry = list.find((e) => e.model === model);
+  if (!entry) throw new Error(`routing ${role} model "${model}" is not a listed ${role === 'plan' ? 'planner' : 'executor'}`);
+  return entry;
+}
+
+function effortLabel(effort, where) {
+  if (effort == null) return '';
+  const label = EFFORT_LABELS[effort];
+  if (!label) throw new Error(`${where} effort "${effort}" is not a known effort`);
+  return ` ${label}`;
 }
 
 /**
- * CursorBench does not rank the Codex models, so their names come from the
- * policy, which records them from the calibration file. Each must still name a
- * GPT family the policy knows, so a typo fails here rather than in a table.
+ * The planner and executor cells for each tier, from `routing` in the policy.
+ * A cell may name only a listed planner or executor, on a listed tool, at a known effort,
+ * so a typo fails here rather than in a table.
  */
-export function codexCells(policy) {
+export function routingCells(policy) {
+  const routing = policy.routing;
+  if (!routing) throw new Error('no routing in policy');
+  for (const entry of [...routing.planners, ...routing.executors]) {
+    if (!routing.tools[entry.tool]) throw new Error(`routing model "${entry.model}" uses unknown tool "${entry.tool}"`);
+    effortLabel(entry.effort, `routing ${entry.model}`);
+  }
   const cells = {};
   for (const tier of TIERS) {
-    const spec = policy.codex?.[tier];
-    if (!spec) throw new Error(`no codex ${tier} model in policy`);
-    const board = codexBoardName(spec.model);
-    const family = board && classifyFamily(board, policy);
-    if (!family) throw new Error(`codex model "${spec.model}" matches no family in policy`);
-    const label = EFFORT_LABELS[spec.effort];
-    if (!label) throw new Error(`codex ${tier} effort "${spec.effort}" is not a known effort`);
-    cells[tier] = { name: `${spec.model} ${label}`, model: spec.model, family };
+    const spec = routing.tiers?.[tier];
+    if (!spec) throw new Error(`no routing for tier ${tier}`);
+    const render = (role) =>
+      (spec[role] ?? []).map((cell) => {
+        const entry = routingModel(routing, role, cell.model);
+        const effort = effortLabel(cell.effort ?? entry.effort, `routing ${tier} ${cell.model}`);
+        const note = cell.when ? `, ${cell.when}` : '';
+        return `${entry.model}${effort} (${entry.tool}${note})`;
+      });
+    const plan = render('plan');
+    const execute = render('execute');
+    if (!execute.length) throw new Error(`routing tier ${tier} has no executor`);
+    cells[tier] = { plan: plan.length ? joinNames(plan) : 'none: the plan is already written', execute: joinNames(execute) };
   }
   return cells;
 }
 
-/**
- * Cursor families the owner pins without a board pick. The board need not
- * contain them; only a malformed pin fails. `lead` puts the pin first in its
- * tier's cell, otherwise it follows the measured names.
- */
-export function pinnedCursorCells(policy) {
-  const cells = Object.fromEntries(TIERS.map((tier) => [tier, { lead: [], tail: [] }]));
-  for (const [family, spec] of Object.entries(policy.cursorPinned ?? {})) {
-    if (typeof spec?.model !== 'string' || !spec.model.trim()) {
-      throw new Error(`pinned cursor family "${family}" has no model`);
-    }
-    for (const tier of TIERS) {
-      const effort = spec[tier]?.effort;
-      if (!effort) throw new Error(`pinned cursor family "${family}" has no ${tier} effort`);
-      const label = EFFORT_LABELS[effort];
-      if (!label) throw new Error(`pinned cursor ${family} ${tier} effort "${effort}" is not a known effort`);
-      cells[tier][spec[tier].lead ? 'lead' : 'tail'].push(`${spec.model} ${label}`);
-    }
-  }
-  return cells;
+function roleRows(routing, role) {
+  const list = role === 'Planner' ? routing.planners : routing.executors;
+  const unit = role === 'Planner' ? 'per plan' : 'per coding step';
+  return list.map((entry, i) => {
+    const tool = `${entry.tool} (${routing.tools[entry.tool].subscription})`;
+    const name = `${entry.model}${effortLabel(entry.effort, `routing ${entry.model}`)}`;
+    return `| ${role} | ${i + 1} | ${name} | ${tool} | ${entry.use} | ${entry.score.toFixed(1)} | ${entry.quota}% ${unit} |`;
+  });
 }
 
-export function toolColumns(picks, policy) {
-  const codex = codexCells(policy);
-  const pinned = pinnedCursorCells(policy);
-  const cursor = (tier, names) => joinNames([...pinned[tier].lead, ...names, ...pinned[tier].tail]);
-  return {
-    deep: {
-      claude: picks.high.opus,
-      cursor: cursor('deep', [picks.high.opus, picks.high.sol]),
-      codex: codex.deep.name,
-    },
-    standard: {
-      claude: picks.medium.opus,
-      cursor: cursor('standard', [picks.medium.opus, picks.medium.sol]),
-      codex: codex.standard.name,
-    },
-    mechanical: {
-      claude: joinNames([picks.mechanical.opus, picks.mechanical.haiku]),
-      cursor: cursor('mechanical', [picks.mechanical.opus, picks.mechanical.sol]),
-      codex: codex.mechanical.name,
-    },
-  };
+export function renderRoleTable(policy) {
+  const routing = policy.routing;
+  routingCells(policy);
+  const weekly = Object.values(routing.tools)
+    .map((t) => `a week of ${t.subscription} is worth about $${t.weeklyApiDollars}`)
+    .join(', and ');
+  const comparison = routing.comparison
+    .map((c) => `${c.model} (${c.subscription}), planner ${c.planner.toFixed(1)}, executor ${c.executor.toFixed(1)}`)
+    .join('; ');
+  return [
+    `Snapshot of ${routing.asOf}. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, ${weekly}.`,
+    '',
+    '| Role | # | Model | Tool | Use when | Score | Quota |',
+    '|---|---|---|---|---|---|---|',
+    ...roleRows(routing, 'Planner'),
+    ...roleRows(routing, 'Executor'),
+    '',
+    `Not on these subscriptions, for comparison only: ${comparison}.`,
+  ].join('\n');
 }
 
 export function renderImproveTable(picks, policy) {
@@ -249,27 +253,25 @@ export function renderImproveTable(picks, policy) {
   return lines.join('\n');
 }
 
-export function renderEffortTable(picks, policy, which) {
+export function renderEffortTable(policy, which) {
   const work = policy.effortWork[which];
-  const cols = toolColumns(picks, policy);
-  const lines = [
-    '| Tier | Work | Claude Code | Cursor | Codex |',
-    '|---|---|---|---|---|',
-    `| Deep | ${work.deep} | ${cols.deep.claude} | ${cols.deep.cursor} | ${cols.deep.codex} |`,
-    `| Standard | ${work.standard} | ${cols.standard.claude} | ${cols.standard.cursor} | ${cols.standard.codex} |`,
-    `| Mechanical | ${work.mechanical} | ${cols.mechanical.claude} | ${cols.mechanical.cursor} | ${cols.mechanical.codex} |`,
-  ];
-  return lines.join('\n');
+  const cells = routingCells(policy);
+  const row = (tier, label) => `| ${label} | ${work[tier]} | ${cells[tier].plan} | ${cells[tier].execute} |`;
+  return [
+    '| Tier | Work | Plan with | Execute with |',
+    '|---|---|---|---|',
+    row('deep', 'Deep'),
+    row('standard', 'Standard'),
+    row('mechanical', 'Mechanical'),
+  ].join('\n');
 }
 
-export function renderProposingLine(picks, policy) {
-  const cols = toolColumns(picks, policy);
-  return `Deep — ${cols.deep.claude} · Cursor: ${cols.deep.cursor} · Codex: ${cols.deep.codex}`;
+export function renderProposingLine(policy) {
+  const cells = routingCells(policy);
+  return `Deep — plan: ${cells.deep.plan} · execute: ${cells.deep.execute}`;
 }
 
 export function renderModelsDoc(snapshot, picks, policy) {
-  const cols = toolColumns(picks, policy);
-  const codex = codexCells(policy);
   const slice = (snapshot.rows ?? []).filter((r) => SLICE_FAMILIES.has(r.family));
   const lines = [
     '<!-- Generated by `skills-setup models`. Do not edit. -->',
@@ -277,7 +279,7 @@ export function renderModelsDoc(snapshot, picks, policy) {
     '# Model scores',
     '',
     `CursorBench snapshot from ${snapshot.source}, fetched ${snapshot.fetchedAt}, bench \`${snapshot.bench}\`.`,
-    'Families are pinned: Opus (with Haiku for mechanical work) and GPT, plus Grok in Cursor. Refresh with `node bin/cli.mjs models`.',
+    'CursorBench feeds only the `/improve` pairing below. Refresh with `node bin/cli.mjs models`.',
     '',
     '## Pairing used in the repo',
     '',
@@ -288,48 +290,16 @@ export function renderModelsDoc(snapshot, picks, policy) {
     `| Medium | \`review-plan\`, \`reconcile\`, Standard work | ${picks.medium.join} |`,
     `| Mechanical | executing a written plan | ${picks.mechanical.join} |`,
     '',
-    'Across tools:',
+    '## Planners and executors',
     '',
-    `| Tier | Claude Code | Cursor | Codex |`,
-    `|---|---|---|---|`,
-    `| Deep | ${cols.deep.claude} | ${cols.deep.cursor} | ${cols.deep.codex} |`,
-    `| Standard | ${cols.standard.claude} | ${cols.standard.cursor} | ${cols.standard.codex} |`,
-    `| Mechanical | ${cols.mechanical.claude} | ${cols.mechanical.cursor} | ${cols.mechanical.codex} |`,
+    `Chosen by hand from the sources under \`routing\` in [\`data/models.json\`](../data/models.json), not from CursorBench. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: \`${policy.routing.plan}\`.`,
     '',
-    '## Codex',
+    renderRoleTable(policy),
     '',
-    `CursorBench does not rank the Codex models. Their names come from the calibration rows in \`${policy.codex.source}\`,`,
-    'recorded under `codex` in [`data/models.json`](../data/models.json), and each is matched to a board family by name.',
+    'By tier:',
     '',
-    '| Tier | Codex | Family | On the board |',
-    '|---|---|---|---|',
+    renderEffortTable(policy, 'template'),
   ];
-  for (const tier of TIERS) {
-    const cell = codex[tier];
-    const bases = [
-      ...new Set((snapshot.rows ?? []).filter((r) => r.family === cell.family).map((r) => parseModelName(r.name).base)),
-    ];
-    const label = `${tier[0].toUpperCase()}${tier.slice(1)}`;
-    lines.push(`| ${label} | ${cell.name} | ${cell.family} | ${bases.length ? bases.join(', ') : '—'} |`);
-  }
-  const pinned = Object.values(policy.cursorPinned ?? {});
-  if (pinned.length) {
-    lines.push(
-      '',
-      '## Pinned in Cursor',
-      '',
-      `${pinned.map((spec) => spec.model).join(', ')} is pinned, not measured: the Cursor cells name it at the efforts set`,
-      'under `cursorPinned` in [`data/models.json`](../data/models.json), whatever the board ranks.',
-      '',
-      '| Tier | Cursor pin |',
-      '|---|---|',
-    );
-    const cells = pinnedCursorCells(policy);
-    for (const tier of TIERS) {
-      const label = `${tier[0].toUpperCase()}${tier.slice(1)}`;
-      lines.push(`| ${label} | ${joinNames([...cells[tier].lead, ...cells[tier].tail])} |`);
-    }
-  }
   lines.push(
     '',
     '## Leaderboard slice',
@@ -437,7 +407,7 @@ const FILE_REGIONS = [
   {
     file: 'docs/agents.md',
     regions: (picks, policy) => ({
-      'effort-table': renderEffortTable(picks, policy, 'agents'),
+      'effort-table': renderEffortTable(policy, 'agents'),
     }),
   },
   {
@@ -445,8 +415,9 @@ const FILE_REGIONS = [
     // The work column comes from `effortWork.template` in data/models.json.
     file: 'skills/scope/references/estimates.md',
     regions: (picks, policy) => ({
-      'proposing-line': renderProposingLine(picks, policy),
-      'effort-table': renderEffortTable(picks, policy, 'template'),
+      'proposing-line': renderProposingLine(policy),
+      'effort-table': renderEffortTable(policy, 'template'),
+      'role-table': renderRoleTable(policy),
     }),
   },
 ];

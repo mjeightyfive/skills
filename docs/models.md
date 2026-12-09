@@ -3,7 +3,7 @@
 # Model scores
 
 CursorBench snapshot from https://cursor.com/cursorbench, fetched 2026-11-24T20:37:42.941Z, bench `cursorbench-4.1`.
-Families are pinned: Opus (with Haiku for mechanical work) and GPT, plus Grok in Cursor. Refresh with `node bin/cli.mjs models`.
+CursorBench feeds only the `/improve` pairing below. Refresh with `node bin/cli.mjs models`.
 
 ## Pairing used in the repo
 
@@ -14,35 +14,32 @@ Families are pinned: Opus (with Haiku for mechanical work) and GPT, plus Grok in
 | Medium | `review-plan`, `reconcile`, Standard work | Opus 5.5 Medium · GPT-5.6 Sol Medium |
 | Mechanical | executing a written plan | Opus 5.5 Low · Haiku 5.5 · GPT-5.6 Sol Low |
 
-Across tools:
+## Planners and executors
 
-| Tier | Claude Code | Cursor | Codex |
+Chosen by hand from the sources under `routing` in [`data/models.json`](../data/models.json), not from CursorBench. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: `plans/021-route-planning-and-execution-by-subscription.md`.
+
+Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, a week of Max 5x is worth about $785, and a week of ChatGPT Plus is worth about $53.
+
+| Role | # | Model | Tool | Use when | Score | Quota |
+|---|---|---|---|---|---|---|
+| Planner | 1 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, and every planning discussion | 69.7 | 1.3% per plan |
+| Planner | 2 | Fable 5.2 High | Claude Code (Max 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 80.8 | 1.8% per plan |
+| Planner | 3 | gpt-6.2-astra High | Codex (ChatGPT Plus) | A review, once, of a Deep plan Fable wrote: at most five problems | 74.0 | 13.7% per plan |
+| Executor | 1 | gpt-6.1-terra Low | Codex (ChatGPT Plus) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 2.7% per coding step |
+| Executor | 2 | gpt-6.2-sol Medium | Codex (ChatGPT Plus) | Steps with several parts | 83.1 | 2.5% per coding step |
+| Executor | 3 | Opus 5.5 Medium | Claude Code (Max 5x) | Long or hard steps, and every step once Plus runs out | 79.8 | 1.3% per coding step |
+| Executor | 4 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
+| Executor | 5 | gpt-6-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 87.6 | 7.1% per coding step |
+
+Not on these subscriptions, for comparison only: Gemini 4 Neon (Google AI Pro), planner 83.7, executor 84.3; Gemini 4 Hydrogen (Google AI Pro), planner 65.3, executor 69.8; Grok 4.7 (xAI), planner 57.2, executor 47.4.
+
+By tier:
+
+| Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Opus 5.5 High | Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High | gpt-6.2-astra High |
-| Standard | Opus 5.5 Medium | Opus 5.5 Medium · GPT-5.6 Sol Medium · Grok 4.7 Medium | gpt-6.2-sol Medium |
-| Mechanical | Opus 5.5 Low · Haiku 5.5 | Grok 4.7 Fast · Opus 5.5 Low · GPT-5.6 Sol Low | gpt-6.2-sol Low |
-
-## Codex
-
-CursorBench does not rank the Codex models. Their names come from the calibration rows in `~/.ai/usage-calibration.jsonl`,
-recorded under `codex` in [`data/models.json`](../data/models.json), and each is matched to a board family by name.
-
-| Tier | Codex | Family | On the board |
-|---|---|---|---|
-| Deep | gpt-6.2-astra High | astra | — |
-| Standard | gpt-6.2-sol Medium | sol | GPT-5.6 Sol |
-| Mechanical | gpt-6.2-sol Low | sol | GPT-5.6 Sol |
-
-## Pinned in Cursor
-
-Grok 4.7 is pinned, not measured: the Cursor cells name it at the efforts set
-under `cursorPinned` in [`data/models.json`](../data/models.json), whatever the board ranks.
-
-| Tier | Cursor pin |
-|---|---|
-| Deep | Grok 4.7 High |
-| Standard | Grok 4.7 Medium |
-| Mechanical | Grok 4.7 Fast |
+| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries) |
+| Standard | Feature work against a clear spec, a contained fix, a review | Opus 5.5 High (Claude Code) | gpt-6.2-sol Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
+| Mechanical | Renames, file moves, config edits, executing an already-written plan | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
 
 ## Leaderboard slice
 

@@ -116,29 +116,26 @@ wrote so a later `update` can tell a local edit from a stale copy.
 
 ## Model and effort
 
-Work splits into three tiers. The table maps them across the three tools; names refresh from
-[docs/models.md](models.md) when you run `skills-setup models`.
+Work splits into three tiers. A planner model writes the plan and an executor model carries out
+each step. The table names both for each tier; it comes from `routing` in
+[`data/models.json`](../data/models.json) and refreshes when you run `skills-setup models`.
+[docs/models.md](models.md) lists every planner and executor with when to use it.
 
 <!-- skills:models:effort-table:begin -->
-| Tier | Work | Claude Code | Cursor | Codex |
-|---|---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess | Opus 5.5 High | Opus 5.5 High · GPT-5.6 Sol High · Grok 4.7 High | gpt-6.2-astra High |
-| Standard | Feature work against a clear spec, a contained bug fix, a review | Opus 5.5 Medium | Opus 5.5 Medium · GPT-5.6 Sol Medium · Grok 4.7 Medium | gpt-6.2-sol Medium |
-| Mechanical | Renames, file moves, config edits, boilerplate, anything where the answer is already decided | Opus 5.5 Low · Haiku 5.5 | Grok 4.7 Fast · Opus 5.5 Low · GPT-5.6 Sol Low | gpt-6.2-sol Low |
+| Tier | Work | Plan with | Execute with |
+|---|---|---|---|
+| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries) |
+| Standard | Feature work against a clear spec, a contained bug fix, a review | Opus 5.5 High (Claude Code) | gpt-6.2-sol Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
+| Mechanical | Renames, file moves, config edits, boilerplate, anything where the answer is already decided | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
 <!-- skills:models:effort-table:end -->
 
 Notes that bite in practice:
 
-- Cursor's effort switching and fast mode need Pro or higher. The Cursor column assumes Pro+,
-  where every effort in it can be set.
-- Grok 4.7 in the Cursor column is pinned, not measured: its efforts are set under
-  `cursorPinned` in [`data/models.json`](../data/models.json), and it leads the Mechanical cell.
-  Grok Build, the separate tool, is not used.
-- The Codex column does not come from CursorBench, which does not rank those models. It comes
-  from the calibration rows in the usage log (`usage-calibration.jsonl` in the data
-  folder), recorded under `codex` in
-  [`data/models.json`](../data/models.json): the lead model at high for Deep, the reviewer
-  model at medium and low for Standard and Mechanical. Edit it there when the models change.
+- The routing assumes two subscriptions: Claude Max 5x for Claude Code and ChatGPT Plus for
+  Codex. Max 5x gives about 15 times the weekly quota of Plus, so long steps go to Opus on Max
+  and Plus is kept for short steps on Terra and Sol.
+- The scores and quota figures are a snapshot. Plan 021 in `plans/` records the sources and the
+  reasons; edit `routing` in [`data/models.json`](../data/models.json) when they change.
 - The `improve` skill is explicit-invoke and read-only. Advisor commands use the High knobs
   (`/improve deep` uses Opus High, with Sol Max in Cursor). That split — expensive model writes `plans/`, cheaper one
   executes them — is the whole point. Plan mode is an optional harness in the
