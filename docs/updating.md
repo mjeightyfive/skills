@@ -2,8 +2,8 @@
 
 Two different things go stale, and they need different commands.
 
-- **Model names** move when CursorBench republishes. `models` fetches the board and rewrites
-  the tables in this repo.
+- **Model names and scores** move when CursorBench or LiveBench publishes. `models` fetches
+  both and rewrites the tables in this repo.
 - **Skill content** moves when an upstream edits a skill you already have. `update` pulls it.
 - **The set itself** moves when an upstream *adds* a skill. Nothing pulls that, because nothing
   knows whether you want it. `audit` reports it and you rule on it in `skills.json`.
@@ -13,12 +13,36 @@ doing it twice.
 
 ## The runbook
 
-Refresh the CursorBench snapshot and the generated model tables:
+Refresh the CursorBench and LiveBench snapshots and the generated model tables:
 
 ```bash
 cd ~/Dev/skills &&
 node bin/cli.mjs models
 ```
+
+LiveBench publishes a release about every two weeks. `models` finds the newest release, downloads
+it into `data/livebench.json`, and recomputes every planner and executor score and quota. For
+each routed model it prints the old and new numbers, such as
+`Opus 5.5 planner 69.7 → 71.2, quota 1.3% → 1.2%`. It also names any LiveBench model that is not
+routed yet but beats the lowest routed model in a role. A new score never changes the order of
+the table: you decide that in `routing` in `data/models.json`.
+
+When the newest release cannot be found, name it yourself. The release is the folder date under
+`https://livebench.ai/data/`:
+
+```bash
+cd ~/Dev/skills &&
+node bin/cli.mjs models --release 20261106
+```
+
+Two numbers are still entered by hand, because their sources are web pages with no data file:
+
+- **BenchLM instruction following** goes in `instructionFollowing` under `routing.models`.
+- **The Wokey weekly quota** goes in `weeklyApiDollars` under `routing.tools`.
+
+After you enter them, set the date in `routing.handEntered`. `models` warns when either date is
+more than 60 days old. A new routed model needs a `routing.models` entry with its LiveBench row
+name, or `models` stops and names it.
 
 Check for skills no one has ruled on yet:
 
@@ -193,6 +217,36 @@ node bin/tokens-chart.mjs --check-log
 `npm test` fails while the SVG and its data disagree. The published note that shows the chart
 keeps a copy, and a test in that repository fails while its copy differs from this one. Copy
 it over after redrawing.
+
+## Why does update label the audits of my own skills?
+
+skills.sh does not scan a skill again when it changes, so `update` shows each audit of your own
+skills with its scan date and the date of the skill's last change. Without this, the skills CLI
+would keep warning about text that was removed days ago.
+
+`update` first updates the skills from the `mine` source in `skills.json` with
+`npx skills update --source <repo> --bypass-audit`, then runs the plain `npx skills update` for
+every other source. Skills from other authors keep the skills CLI's normal audit. For each of
+your skills that changed, `update` then prints one line per flagged audit, under the heading
+"Audits of your own skills":
+
+- **out of date** — the scan is older than the version now installed. The finding may already
+  be fixed. skills.sh shows the new result only after it scans again.
+- **current** — the scan is newer than the last commit that changed the skill, so the finding
+  most likely applies to the text installed now. Read the review page the line links to. The
+  date is the commit's own date, not the date its pull request was merged, so a scan made
+  between the two is also labelled current.
+- **unknown** — GitHub did not say when the skill last changed, often because of its rate limit
+  for requests without a token. Run `gh auth login`, or set `GITHUB_TOKEN`. A skill at the root
+  of its repository is always unknown, because it has no folder of its own to date.
+
+The word after the provider is what flagged the audit: the risk level, such as `medium`, the
+number of alerts, or the status.
+
+A skill that did not change gets no line, as before. When skills.sh cannot be reached, or
+`DISABLE_TELEMETRY` or `DO_NOT_TRACK` is set, there are no lines at all: look at the skill's page
+on skills.sh instead. The lines take at most about ten seconds. When skills.sh or GitHub is slower
+than that, a line is marked unknown or left out, and `update` goes on.
 
 ## Things that bite
 

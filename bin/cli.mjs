@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, cpSync, lstatSync, readlinkSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve, sep } from 'node:path';
@@ -8,6 +8,7 @@ import { parsePolicySections, syncAgentsMd, ROUTING_BEGIN, ROUTING_END } from '.
 import { isSkillsCheckout, refreshModels } from './models.mjs';
 import { runCalibration } from './calibration.mjs';
 import { readConsumers, updateProjects } from './consumers.mjs';
+import { isOwnSource, staleAuditReport } from './stale-audits.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -734,18 +735,26 @@ export function bundle(skill, outDir, cwd = CWD) {
 
 // ---------------------------------------------------------------- audit
 
-async function ghJson(path) {
+// The token is read once per run, without blocking, so `signal` can stop the `gh` call as well.
+let ghToken;
+function githubToken(signal) {
+  if (process.env.GITHUB_TOKEN) return Promise.resolve(process.env.GITHUB_TOKEN);
+  ghToken ??= new Promise((resolve) => {
+    execFile('gh', ['auth', 'token'], { encoding: 'utf8', timeout: 5000, signal }, (err, stdout) => {
+      // Unauthenticated is fine until the rate limit bites.
+      resolve(err ? '' : stdout.trim());
+    });
+  });
+  return ghToken;
+}
+
+// `signal` aborts the token read and the request, so a server that never answers cannot hold
+// the process.
+async function ghJson(path, { signal } = {}) {
   const headers = { accept: 'application/vnd.github+json', 'user-agent': 'mjeightyfive-skills' };
-  let token = process.env.GITHUB_TOKEN;
-  if (!token) {
-    try {
-      token = execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim();
-    } catch {
-      /* unauthenticated is fine until the rate limit bites */
-    }
-  }
+  const token = await githubToken(signal);
   if (token) headers.authorization = `Bearer ${token}`;
-  const res = await fetch(`https://api.github.com${path}`, { headers });
+  const res = await fetch(`https://api.github.com${path}`, { headers, signal });
   if (!res.ok) throw new Error(`GitHub ${res.status} on ${path}`);
   return res.json();
 }
@@ -924,7 +933,9 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           line, one project at a time. A failed project does not stop the rest; the command
           prints pass or fail for each and exits non-zero if any failed.
   ${c.cyan('models')}
-          Fetch CursorBench and rewrite model names in this repo (source checkout only).
+          Fetch CursorBench and the newest LiveBench release, then rewrite model names,
+          scores and quotas in this repo (source checkout only). --offline skips the
+          fetch. --release <YYYYMMDD> names the LiveBench release instead of the newest.
   ${c.cyan('audit')}
           Report upstream skills the manifest has never ruled on.
   ${c.cyan('descriptions')}
@@ -1024,10 +1035,39 @@ if (invokedDirectly) {
           die(err.message);
         }
       }
+      // skills.sh does not scan a skill again when it changes, so the author's own skills are
+      // updated without the audit, and their audits are printed below with their age.
+      const ownRepo = MANIFEST.sources.mine?.repo;
+      const readLockSkills = () => (existsSync(lockPath) ? JSON.parse(readFileSync(lockPath, 'utf8')).skills ?? {} : {});
+      const ownSkills = (lock) => Object.keys(lock).filter((name) => isOwnSource(lock[name], ownRepo));
+      const lockBefore = readLockSkills();
+      let changedOwn = [];
+      let lockAfterOwn = lockBefore;
       try {
+        if (ownSkills(lockBefore).length > 0) {
+          execFileSync('npx', ['-y', 'skills@latest', 'update', '-p', '-y', '--source', ownRepo, '--bypass-audit'], NPX_OPTIONS);
+          lockAfterOwn = readLockSkills();
+          changedOwn = ownSkills(lockAfterOwn).filter((name) => lockAfterOwn[name].computedHash !== lockBefore[name]?.computedHash);
+        }
         execFileSync('npx', ['-y', 'skills@latest', 'update', '-p', '-y'], NPX_OPTIONS);
       } catch {
         die('`skills update` failed');
+      }
+      // The report never throws; the catch only keeps a fault in it from stopping the steps below.
+      const auditReport = await staleAuditReport({
+        repo: ownRepo,
+        skills: changedOwn,
+        lock: lockAfterOwn,
+        fetchJson: async (url, signal) => {
+          const res = await fetch(url, { signal });
+          if (!res.ok) throw new Error(`${res.status} on ${url}`);
+          return res.json();
+        },
+        ghJson: (path, signal) => ghJson(path, { signal }),
+      }).catch(() => []);
+      if (auditReport.length > 0) {
+        console.log(`\n${c.bold('Audits of your own skills')}`);
+        for (const line of auditReport) console.log(`  ${line.includes(': current · ') ? c.red(line) : c.yellow(line)}`);
       }
       if (existsSync(lockPath)) {
         const lock = JSON.parse(readFileSync(lockPath, 'utf8')).skills ?? {};
@@ -1058,7 +1098,11 @@ if (invokedDirectly) {
     }
     case 'models': {
       try {
-        const result = await refreshModels({ fetchPage: !process.argv.includes('--offline') });
+        const release = arg('--release');
+        if (process.argv.includes('--release') && !/^\d{8}$/.test(release ?? '')) {
+          die('--release takes a LiveBench release date as YYYYMMDD, such as 20261106.');
+        }
+        const result = await refreshModels({ fetchPage: !process.argv.includes('--offline'), release });
         if (result.failed) process.exitCode = 1;
       } catch (err) {
         die(err.message);
