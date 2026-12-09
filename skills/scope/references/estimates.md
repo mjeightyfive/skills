@@ -101,6 +101,16 @@ serves only the model that wrote it.
   problems, each naming the step it breaks, not a rewrite. The planning
   session decides what changes.
 
+FIRST REPLY
+The first reply to a task of more than a few steps asks everything at once.
+- Restate the goal and the check that proves it is done.
+- List what you assume.
+- Ask every question whose answer changes the work, at most four, in one
+  round, each with a recommended default.
+- Look first in any path the author named, then in the project repository,
+  then in its parent folder, one level up at a time. Leave the home folder itself, Desktop and
+  Documents alone unless the task needs them.
+
 WINDOW
 Every session watches the usage window, not only a scoped one.
 - The handoff reserve that Long runs in AGENTS.md checks a job against is
@@ -114,6 +124,33 @@ Every session watches the usage window, not only a scoped one.
   nothing is left broken, and stop. Ask whether to write a handoff: where
   the work stands, what is verified and what is next, in the plan file, for
   a fresh session. Unattended, write it without asking.
+
+STAGE REPORTS
+The author sees progress without asking for it.
+- At each stage boundary, report one line and update the plan's status row:
+  Stage 3 of 7 done: <what is verified>. Window 42% used. Left: 4 stages,
+  about 1 h 10 min (likely estimates × 0.30, measured). Next: <stage>.
+- The time left is the sum of the remaining stages' likely run times,
+  scaled by the time factor that `calibration advise` prints for the tool,
+  model and plan that run the stages. Without a factor, give the sum and
+  mark it "guess". For example, `node bin/cli.mjs calibration advise --tool
+  "Claude Code" --model "Opus 5.5" --plan "Max 5x"` printed "scale time
+  estimates by 0.30 (7 samples, measured)" on 2026-12-09.
+- Report a stall or a timeout the moment it is found, in one line: the
+  command, its last output line, and the next action.
+  .agents/skills/drive/references/long-commands.md says how the runner
+  finds them.
+
+LOGS
+The agent logs its own work by default, and that comes first.
+- Run commands through .agents/skills/drive/scripts/run-log.mjs, which keeps
+  the full output in a log the agent can read.
+- A command that may outlast the tool's time limit, or two minutes, runs in
+  the background with --timeout, as
+  .agents/skills/drive/references/long-commands.md describes.
+- Ask the author to paste output, or for a file path to read, only for
+  output the agent cannot produce or read itself, such as a command only the
+  author may run.
 
 DATA FOLDER
 <data> holds only subscriptions.json, which PLAN reads, and files that
