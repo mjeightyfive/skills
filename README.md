@@ -201,6 +201,7 @@ and name the model and effort for each tool.
 |---|---|
 | `init [--profile <name>]` | Install a profile here, seed policy files, write routing and policy blocks. Bare `init` installs `core` and lists the available profiles |
 | `update [--profile <name>]` | Pull newer upstream content, match the profile's skills from manifest sources, and regenerate routing and policy blocks. Without `--profile`, keep the one `AGENTS.md` records |
+| `update --all` | Run `update` in every project listed in `skills-consumers` in the data folder, one `path:profile` per line. A failed project does not stop the rest; each gets a pass or fail line, and the exit code is non-zero if any failed. See [Updating](docs/updating.md) |
 | `list --profile <name>` | Show what a profile resolves to, and what is excluded and why |
 | `audit` | Report upstream skills the manifest has never ruled on |
 | `descriptions` | Save the description size of each skill from another source to `data/skill-descriptions.json`, for the session cost measure (source checkout only) |

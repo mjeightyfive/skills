@@ -39,11 +39,36 @@ node bin/cli.mjs descriptions
 ```
 
 Update every consumer repository. List them once in `skills-consumers` in the data folder
-(`$SKILLS_DATA_DIR`, or `~/.ai`), one `path:profile` per line, such as `/srv/code/shop:web`:
+(`$SKILLS_DATA_DIR`, or `~/.ai`). Write one `path:profile` per line, such as `/srv/code/shop:web`.
+Then run:
 
 ```bash
-while IFS=: read -r dir profile; do (cd "$dir" && node ~/Dev/skills/bin/cli.mjs update --profile "$profile"); done < "${SKILLS_DATA_DIR:-$HOME/.ai}/skills-consumers"
+cd ~/Dev/skills &&
+node bin/cli.mjs update --all
 ```
+
+`update --all` runs `update --profile <profile>` in each listed folder, one project at a time.
+It skips blank lines. A path may hold a colon, because the profile is what follows the last colon.
+
+It reads the whole list before it changes any project. It stops and names the line when a line:
+
+- has no colon, or has an empty path or an empty profile;
+- has a path that is not absolute;
+- names a profile that `skills.json` does not define;
+- gives a path that an earlier line already gave. Paths that differ only in slashes, `.` or `..`
+  count as the same. A link, or a change in capital letters, makes a different path.
+
+It also stops when `skills-consumers` is missing or lists no projects.
+
+A project that fails, or whose folder is missing, does not stop the others. At the end the
+command prints one `pass` or `fail` line for each path. When any project failed, the command
+ends with a non-zero exit code, which a script reads as an error.
+
+It accepts no `--profile`, `--agents` or `--local`. Each line gives its own profile, and
+`update --all` passes no other option. To use one of those options, run `update` in that project.
+
+It only updates. A project with no `skills-lock.json` has no skills installed yet, and it still
+shows `pass`. Run `init` there first, as the setup steps below show.
 
 Update the user-level skills, which the wrapper does not cover:
 
