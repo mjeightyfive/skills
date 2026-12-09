@@ -25,7 +25,9 @@ export function files(dir = ROOT) {
   return out;
 }
 
-const checked = () => files().filter((f) => !ALLOWED.some((re) => re.test(f)) && f !== 'test/generic.test.mjs');
+// The allowlist covers the author's name only: a home path or a consumer's name fails anywhere.
+const checkedForAuthor = () => files().filter((f) => !ALLOWED.some((re) => re.test(f)) && f !== 'test/generic.test.mjs');
+const checkedAll = () => files().filter((f) => f !== 'test/generic.test.mjs');
 
 /** Each line matching `re`, as `file:line: found -> fix`. */
 export function findings(file, text, re, fix) {
@@ -45,12 +47,15 @@ function consumerNames() {
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean)
-    .map((l) => basename(l.slice(0, l.lastIndexOf(':')) || l))
+    .map((l) => {
+      const sep = l.lastIndexOf(':');
+      return basename(sep === -1 ? l : l.slice(0, sep));
+    })
     .filter((n) => n.length > 2);
 }
 
 test('no absolute home paths', () => {
-  const hits = checked().flatMap((f) =>
+  const hits = checkedAll().flatMap((f) =>
     findings(f, readFileSync(join(ROOT, f), 'utf8'), /\/(Users|home)\/[A-Za-z][\w.-]*/, 'use ~ or a neutral path such as /srv/code'),
   );
   assert.deepEqual(hits, []);
@@ -71,7 +76,7 @@ test("the author's name appears only where a licence or a package needs it", () 
   const name = typeof author === 'string' ? author : author?.name;
   if (!name) return;
   const re = new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-  const hits = checked().flatMap((f) =>
+  const hits = checkedForAuthor().flatMap((f) =>
     findings(f, readFileSync(join(ROOT, f), 'utf8'), re, 'say "the author"'),
   );
   assert.deepEqual(hits, []);
@@ -79,11 +84,11 @@ test("the author's name appears only where a licence or a package needs it", () 
 
 test('no consuming repository is named', (t) => {
   const names = consumerNames();
-  if (!names) return t.skip('no skills-consumers list in the data folder');
+  if (!names || names.length === 0) return t.skip('no skills-consumers list in the data folder');
   // A name counts only as a whole word, so a project called "able" does not flag "capable".
   const alternatives = names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   const re = new RegExp(`(?<![A-Za-z0-9])(?:${alternatives})(?![A-Za-z0-9])`, 'i');
-  const hits = checked().flatMap((f) =>
+  const hits = checkedAll().flatMap((f) =>
     findings(f, readFileSync(join(ROOT, f), 'utf8'), re, 'describe the case generically, or move it to that repository'),
   );
   assert.deepEqual(hits, []);

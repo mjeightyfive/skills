@@ -58,8 +58,10 @@ test('a renamed LiveBench part stops the snapshot, naming the part', () => {
   assert.throws(() => fixtureSnapshot({ breakdown }), /"Coding" has no "Hard Fixes" part/);
 });
 
-test('the committed snapshot is the 20261106 fixture, scored', () => {
-  assert.equal(readFileSync(join(ROOT, 'data', 'livebench.json'), 'utf8'), formatSnapshot(snapshot));
+// A round trip, not a fixed release, so a refresh keeps this green. It catches a hand edit that
+// breaks the file's layout, not one that changes a value.
+test('the committed snapshot is written exactly as formatSnapshot writes it', () => {
+  assert.equal(readFileSync(join(ROOT, 'data', 'livebench.json'), 'utf8'), formatSnapshot(loadLiveBench(ROOT)));
 });
 
 // ------------------------------------------------------------------ step 3: the role table
@@ -102,6 +104,11 @@ function committedCursorBench() {
   return [`CursorBench ${version}`, '', ...rows].join('\n');
 }
 
+// The 20261120 release moves Opus 5.5's research score from 88.9 to 93.9, so the refresh has a
+// change to print: its planner score and its research-priced quota both move.
+const MOVED_RELEASE = '20261120';
+const moveOpusResearch = (csv) => csv.replace(/^claude-opus-5\.5,72\.8,92\.2,87\.1,88\.4,80\.3,88\.9,/m, 'claude-opus-5.5,72.8,92.2,87.1,88.4,80.3,93.9,');
+
 /** A fake site: the page names a script, the script names releases, every release serves the fixture. */
 function fakeSite({ script = 'const r=["20261025","20261106"];', liveBench = true } = {}) {
   const requests = [];
@@ -111,8 +118,13 @@ function fakeSite({ script = 'const r=["20261025","20261106"];', liveBench = tru
     if (!liveBench) throw new Error('getaddrinfo ENOTFOUND livebench.ai');
     if (url === 'https://livebench.ai/') return response('<script defer src="./static/js/main.4f2a9c1e.js"></script>');
     if (url === 'https://livebench.ai/static/js/main.4f2a9c1e.js') return response(script);
-    const file = url.match(/^https:\/\/livebench\.ai\/data\/\d{8}\/(table\.csv|cost\.csv|breakdown\.json)$/);
-    if (file) return response(fixtureFile(file[1]));
+    const file = url.match(/^https:\/\/livebench\.ai\/data\/(\d{8})\/(table\.csv|cost\.csv|breakdown\.json)$/);
+    if (file && file[1] === MOVED_RELEASE && file[2] === 'table.csv') {
+      const moved = moveOpusResearch(fixtureFile('table.csv'));
+      assert.notEqual(moved, fixtureFile('table.csv'), 'the fixture lost the Opus 5.5 row the moved release changes');
+      return response(moved);
+    }
+    if (file) return response(fixtureFile(file[2]));
     return response('not found', 404);
   };
   return { fetcher, requests };
@@ -181,7 +193,7 @@ test('a new release is written, and each routed model prints how it moved', asyn
   assert.equal(result.failed, false);
   assert.equal(loadLiveBench(root).release, '20261120');
   assert.ok(out.includes('✓ LiveBench 20261120 (46 models)'), out.join('\n'));
-  assert.ok(out.includes('  Opus 5.5 planner 69.7 → 69.7, quota 1.3% → 1.3%'), out.join('\n'));
+  assert.ok(out.includes('  Opus 5.5 planner 69.7 → 70.7, quota 1.3% → 1.2%'), out.join('\n'));
   assert.equal(out.filter((line) => / (planner|executor) .* → /.test(line)).length, 9);
 });
 
@@ -215,13 +227,23 @@ test('a LiveBench model outside routing.models that beats a routed one is report
 
 // ------------------------------------------------------------------ step 5: staleness
 
+// A fixed routing object, so a new hand-entered source or date in data/models.json cannot
+// change these counts.
+const handEnteredRouting = {
+  handEntered: { 'Alpha instruction following': '2026-12-08', 'Beta weekly quota': '2026-12-07' },
+  sources: [
+    'Alpha instruction following, December 2026 (https://alpha.example/instruction-following)',
+    'Beta quota tracker, week to 2026-12-07 (https://beta.example/quota)',
+  ],
+};
+
 test('hand-entered numbers older than 60 days warn, naming the source', () => {
-  const warnings = staleHandEntered(policy.routing, '2027-03-01');
+  const warnings = staleHandEntered(handEnteredRouting, '2027-03-01');
   assert.equal(warnings.length, 2);
-  assert.match(warnings[0], /BenchLM instruction following .* https:\/\/benchlm\.ai\/instruction-following/);
-  assert.match(warnings[1], /Wokey weekly quota .* https:\/\/wokey\.ai\/coding-plan-comparison/);
+  assert.match(warnings[0], /Alpha instruction following .* https:\/\/alpha\.example\/instruction-following/);
+  assert.match(warnings[1], /Beta weekly quota .* https:\/\/beta\.example\/quota/);
 });
 
 test('hand-entered numbers 60 days old or less do not warn', () => {
-  assert.deepEqual(staleHandEntered(policy.routing, '2026-12-20'), []);
+  assert.deepEqual(staleHandEntered(handEnteredRouting, '2026-12-20'), []);
 });

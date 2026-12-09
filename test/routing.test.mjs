@@ -25,6 +25,15 @@ const declared = new Set([
 ]);
 const skillRefs = (text) => (text.match(/\b[a-z][\w-]*\/[\w-]+/g) ?? []).filter((ref) => declared.has(ref));
 
+// skillRefs drops refs that no profile declares, so a misspelled or renamed skill would pass
+// every check below. A ref whose source is in the manifest must name a declared skill.
+test('every skill a routing entry names from a known source is declared in a profile', () => {
+  const undeclared = manifest.routing.flatMap(({ domain, rule }) => (rule.match(/\b[a-z][\w-]*\/[\w-]+/g) ?? [])
+    .filter((ref) => Object.hasOwn(manifest.sources, ref.split('/')[0]) && !declared.has(ref))
+    .map((ref) => `routing entry "${domain}" names ${ref}, which no profile or global list declares`));
+  assert.deepEqual(undeclared, []);
+});
+
 test('every skill a routing entry names records whether the model can invoke it', () => {
   for (const { domain, rule } of manifest.routing) {
     for (const ref of skillRefs(rule)) {

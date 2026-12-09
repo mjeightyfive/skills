@@ -47,9 +47,10 @@ function namedPaths(file, text, skillRoot) {
 test('a missing reference is reported with the file that names it', () => {
   const skillRoot = join(SKILLS, 'improve');
   const file = join(skillRoot, 'SKILL.md');
-  const text = 'See [references/gone.md](references/gone.md), then `.agents/skills/scope/references/gone.md`.';
+  // A bare path, not a markdown link, so only SKILL_PATH can find it.
+  const text = 'See `references/gone.md`, then `.agents/skills/scope/references/gone.md`.';
   const missing = namedPaths(file, text, skillRoot).filter(({ target }) => !existsSync(target)).map(({ name }) => name);
-  assert.deepEqual(missing, ['references/gone.md', '.agents/skills/scope/references/gone.md']);
+  assert.deepEqual(missing, ['.agents/skills/scope/references/gone.md', 'references/gone.md']);
 });
 
 test('every reference and script a skill or the policy names exists', () => {

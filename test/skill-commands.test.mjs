@@ -44,8 +44,12 @@ function chainedLines(text, file) {
     if (!inShell) return;
     let flat = line;
     while (/\([^()]*\)/.test(flat)) flat = flat.replace(/\([^()]*\)/g, 'group');
-    if (depth === 0 && /&&\s*\S/.test(flat)) found.push(file + ':' + (i + 1) + ': ' + line.trim());
-    depth = Math.max(0, depth + (flat.match(/\(/g) || []).length - (flat.match(/\)/g) || []).length);
+    const opens = (flat.match(/\(/g) || []).length;
+    const next = Math.max(0, depth + opens - (flat.match(/\)/g) || []).length);
+    // A line that opens a bracket chains before it; any other line chains after its closing brackets.
+    const chainDepth = opens > 0 ? depth : next;
+    if (chainDepth === 0 && /&&\s*\S/.test(flat)) found.push(file + ':' + (i + 1) + ': ' + line.trim());
+    depth = next;
   });
   return found;
 }
@@ -58,6 +62,9 @@ test('the one-command check flags chains, not groups', () => {
   assert.equal(chainedLines(block(['(', 'cd x && node y', ')']), 'f').length, 0);
   assert.equal(chainedLines(block(['cd x &&', 'node y']), 'f').length, 0);
   assert.equal(chainedLines(['```js', 'a && b()', '```'].join('\n'), 'f').length, 0);
+  // A chain after the line that closes a multi-line block is at the top level again.
+  assert.equal(chainedLines(block(['git commit -m "$(cat <<\'EOF\'', 'm', 'EOF', ')" && git push -u origin HEAD']), 'f').length, 1);
+  assert.equal(chainedLines(block(['(', 'cd x', ') && node y']), 'f').length, 1);
 });
 
 const EXAMPLE_FILES = [...skillFiles('skills'), ...skillFiles('template'), ...skillFiles('docs'), 'README.md']

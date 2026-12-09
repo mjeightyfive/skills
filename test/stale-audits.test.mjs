@@ -122,7 +122,7 @@ const ANSI_RED = '\x1b[31m';
  * those skills would. With a `scenario`, fetch answers from it (test/fixtures/stale-audits-fetch.mjs);
  * without one, DO_NOT_TRACK=1 keeps the report off the network.
  */
-function updateWithLock(t, lockSkills, { changes = [], scenario, slowGh = false } = {}) {
+function updateWithLock(t, lockSkills, { changes = [], scenario, slowGh = false, shortDeadlines = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'stale-audits-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, 'fake-bin');
@@ -152,6 +152,13 @@ function updateWithLock(t, lockSkills, { changes = [], scenario, slowGh = false 
   }
   delete env.DISABLE_TELEMETRY;
   delete env.DO_NOT_TRACK;
+  delete env.SKILLS_SETUP_AUDIT_DEADLINE_MS;
+  delete env.SKILLS_SETUP_GH_DEADLINE_MS;
+  if (shortDeadlines) {
+    // The deadline tests wait out 300 ms instead of the real 10 s report and 5 s `gh` limits.
+    env.SKILLS_SETUP_AUDIT_DEADLINE_MS = '300';
+    env.SKILLS_SETUP_GH_DEADLINE_MS = '300';
+  }
   const args = [CLI, 'update', '--profile', 'core'];
   if (scenario) {
     writeFileSync(join(dir, 'scenario.json'), JSON.stringify(scenario));
@@ -360,6 +367,7 @@ test('update finishes within its deadline when skills.sh details and GitHub neve
   const started = Date.now();
   const { stdout } = updateWithLock(t, { scope: lockEntry(OWN_REPO, 'scope'), drive: lockEntry(OWN_REPO, 'drive') }, {
     changes: ['scope', 'drive'],
+    shortDeadlines: true,
     scenario: {
       'https://www.skills.sh/tele/audit': { scope: flagged, drive: flagged },
       [`https://skills.sh/api/v1/skills/audit/${encodeURIComponent(OWN_REPO)}/scope`]: { $hang: true },
@@ -367,7 +375,7 @@ test('update finishes within its deadline when skills.sh details and GitHub neve
     },
   });
   const seconds = (Date.now() - started) / 1000;
-  assert.ok(seconds < 15, `update took ${seconds} s`);
+  assert.ok(seconds < 3, `update took ${seconds} s`);
   assert.match(stdout, /scope · Snyk medium · scanned 2026-12-07; the date of this version is unknown/);
   assert.match(stdout, /drive · Snyk medium · scanned 2026-12-07; the date of this version is unknown/);
 });
@@ -385,13 +393,14 @@ test('a gh that never prints a token cannot hold update past its deadline', (t) 
   const { stdout } = updateWithLock(t, { scope: lockEntry(OWN_REPO, 'scope') }, {
     changes: ['scope'],
     slowGh: true,
+    shortDeadlines: true,
     scenario: {
       'https://www.skills.sh/tele/audit': { scope: { snyk: { risk: 'medium', analyzedAt: scan } } },
       'https://api.github.com/': [{ commit: { committer: { date: '2026-12-08T08:45:21Z' } } }],
     },
   });
   const seconds = (Date.now() - started) / 1000;
-  assert.ok(seconds < 12, `update took ${seconds} s`);
+  assert.ok(seconds < 3, `update took ${seconds} s`);
   assert.match(stdout, /scope · Snyk medium · scanned 2026-12-07/);
 });
 

@@ -8,7 +8,7 @@ import { parsePolicySections, syncAgentsMd, ROUTING_BEGIN, ROUTING_END } from '.
 import { isSkillsCheckout, refreshModels } from './models.mjs';
 import { runCalibration } from './calibration.mjs';
 import { readConsumers, updateProjects } from './consumers.mjs';
-import { isOwnSource, staleAuditReport } from './stale-audits.mjs';
+import { deadlineFromEnv, isOwnSource, staleAuditReport } from './stale-audits.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -742,7 +742,8 @@ let ghToken;
 function githubToken(signal) {
   if (process.env.GITHUB_TOKEN) return Promise.resolve(process.env.GITHUB_TOKEN);
   ghToken ??= new Promise((resolve) => {
-    execFile('gh', ['auth', 'token'], { encoding: 'utf8', timeout: 5000, signal }, (err, stdout) => {
+    const timeout = deadlineFromEnv(process.env, 'SKILLS_SETUP_GH_DEADLINE_MS', 5000);
+    execFile('gh', ['auth', 'token'], { encoding: 'utf8', timeout, signal }, (err, stdout) => {
       // Unauthenticated is fine until the rate limit bites.
       resolve(err ? '' : stdout.trim());
     });

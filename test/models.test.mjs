@@ -232,13 +232,23 @@ test('the model table and the proposing line are written into the scope estimate
   const picks = pair(frozenBoard(), policy);
   const written = rewriteFiles(root, picks, policy, livebench);
   assert.ok(written.includes(ESTIMATES), `rewrote ${written.join(', ')}`);
-  assert.equal(readFileSync(join(root, ESTIMATES), 'utf8'), applyRegions(stale, scopeRegions(picks)));
+  assert.equal(readFileSync(join(root, ESTIMATES), 'utf8'), applyRegions(stale, scopeRegions()));
 });
 
 test('the scope estimates reference holds the model regions for the committed snapshot', () => {
   const text = readFileSync(join(ROOT, ESTIMATES), 'utf8');
-  const picks = pair(loadSnapshot(ROOT), policy);
-  assert.equal(text, applyRegions(text, scopeRegions(picks)), 'run `node bin/cli.mjs models --offline`');
+  assert.equal(text, applyRegions(text, scopeRegions()), 'run `node bin/cli.mjs models --offline`');
+});
+
+test('every committed model region matches the committed snapshots', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'models-committed-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const file of ['docs/improve.md', 'docs/agents.md', 'docs/models.md', ESTIMATES]) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    cpSync(join(ROOT, file), join(root, file));
+  }
+  const written = rewriteFiles(root, pair(loadSnapshot(ROOT), policy), policy, livebench);
+  assert.deepEqual(written, [], 'run `node bin/cli.mjs models --offline`');
 });
 
 test('a fetch that moves no row keeps the stored snapshot and its fetch time', async () => {

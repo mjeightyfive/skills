@@ -169,6 +169,15 @@ async function skillLines({ repo, skill, byProvider, lock, fetchJson, ghJson, si
 }
 
 /**
+ * A deadline in milliseconds from `env[name]` when it is a positive integer, else `fallback`.
+ * Only the tests set these variables, so they can wait out a short deadline instead of the real one.
+ */
+export function deadlineFromEnv(env, name, fallback) {
+  const value = env?.[name];
+  return typeof value === 'string' && /^[1-9]\d*$/.test(value) ? Number(value) : fallback;
+}
+
+/**
  * The audit lines for the author's skills that this update changed. Never throws: skills.sh or
  * GitHub being down, slow, or answering in an unexpected shape gives fewer lines, never a failed
  * or stuck update. When the summary request fails, answers with something that is not an
@@ -182,10 +191,10 @@ async function skillLines({ repo, skill, byProvider, lock, fetchJson, ghJson, si
  * @param {(url: string, signal: AbortSignal) => Promise<any>} input.fetchJson
  * @param {(path: string, signal: AbortSignal) => Promise<any>} input.ghJson
  * @param {Record<string, string|undefined>} [input.env]
- * @param {number} [input.deadlineMs]  the time the whole report may take
+ * @param {number} [input.deadlineMs]  the time the whole report may take: 10 s, or SKILLS_SETUP_AUDIT_DEADLINE_MS in `env`
  * @returns {Promise<string[]|null>} the lines, [] when none is flagged, or null when the lookup failed
  */
-export async function staleAuditReport({ repo, skills, lock, fetchJson, ghJson, env = process.env, deadlineMs = 10000 }) {
+export async function staleAuditReport({ repo, skills, lock, fetchJson, ghJson, env = process.env, deadlineMs = deadlineFromEnv(env, 'SKILLS_SETUP_AUDIT_DEADLINE_MS', 10000) }) {
   if (!repo || !Array.isArray(skills) || skills.length === 0) return [];
   if (isOptOutEnv(env.DISABLE_TELEMETRY) || isOptOutEnv(env.DO_NOT_TRACK)) return [];
   const controller = new AbortController();

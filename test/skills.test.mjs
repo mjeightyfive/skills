@@ -20,10 +20,19 @@ test('every own skill in a profile has a folder whose SKILL.md declares that nam
   assert.deepEqual(wrong, []);
 });
 
+// Every markdown file under a folder, so the references agents load at run time are read too.
+function markdownFiles(folder) {
+  return readdirSync(join(ROOT, folder), { withFileTypes: true }).flatMap((entry) => {
+    const path = `${folder}/${entry.name}`;
+    if (entry.isDirectory()) return markdownFiles(path);
+    return entry.isFile() && entry.name.endsWith('.md') ? [path] : [];
+  });
+}
+
 test('every /command the docs name is an own skill', () => {
   const docs = ['template/AGENTS.md', 'AGENTS.md', 'README.md',
     ...readdirSync(join(ROOT, 'docs')).filter((f) => f.endsWith('.md')).map((f) => `docs/${f}`),
-    ...readdirSync(join(ROOT, 'skills')).map((s) => `skills/${s}/SKILL.md`).filter((f) => existsSync(join(ROOT, f)))];
+    ...markdownFiles('skills')];
   const hits = docs.flatMap((f) => [...readFileSync(join(ROOT, f), 'utf8').matchAll(/`\/([a-z][a-z-]*)[` ]/g)]
     .map((m) => m[1]).filter((c) => !own.includes(c) && !NOT_SKILLS.has(c)).map((c) => `${f}: /${c} -> name an own skill`));
   assert.deepEqual(hits, []);
