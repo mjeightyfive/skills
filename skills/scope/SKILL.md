@@ -225,7 +225,8 @@ EXECUTE
   in the plan file, then go to HANDOFF.
 - With no usage reading, the context window is the only meter. Update the
   plan file after every chunk instead of every stage, and go to HANDOFF at
-  the first stage boundary past half the context window.
+  the first stage boundary past the size at which Long runs in AGENTS.md
+  moves to a fresh session.
 
 REPORT
 Use the headings and the decision format of Reporting back in AGENTS.md,
@@ -245,6 +246,7 @@ Add a decision log limited to choices where a real alternative existed
   with its heartbeat or exit marker as evidence.
 
 THIS SESSION'S MODEL
-Run this session at the strongest tier and high effort: it
-decides, routes and integrates. The prompts it prints carry their own tiers.
+Run this session as the Deep planner in the effort table in
+references/estimates.md: it decides, routes and integrates.
+The prompts it prints carry their own tiers.
 If you are running below that, say so in your first reply.

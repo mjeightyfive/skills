@@ -198,6 +198,47 @@ test('advise: time ratios group by tool and model only', () => {
     'too few time samples (0 of 3): estimate run time as a guess and say so in basis');
 });
 
+test('advise: executor run times are timed apart from interactive ones, in the log and in stage tables', () => {
+  const executor = load('executor.jsonl');
+  assert.deepEqual(executor.errors, []);
+  const lookup = { tool: 'Claude Code', model: 'opus' };
+  assert.equal(adviseTime(executor, { ...lookup, run: 'executor' }),
+    'scale executor time estimates by 0.10 (3 samples, measured)');
+  assert.equal(adviseTime(executor, lookup), 'scale time estimates by 1.30 (3 samples, measured)');
+  const table = [
+    '| Stage | Model | Estimate, % of window | Actual % | Run time | Runs as |',
+    '|---|---|---|---|---|---|',
+    '| 1 | Opus 5.5 High (Claude Code, Max 5x) | 1 / 2 / 3 | 2 | 20 min / 2 min | executor |',
+    '| 2 | Opus 5.5 High (Claude Code, Max 5x) | 1 / 2 / 3 | 2 | 10 min / 13 min | |',
+  ].join('\n');
+  assert.deepEqual(stageSamples(table).timeSamples.map(({ actual, likely, run }) => ({ actual, likely, run })), [
+    { actual: 2, likely: 20, run: 'executor' },
+    { actual: 13, likely: 10, run: 'interactive' },
+  ]);
+});
+
+test('advise: too few executor samples gives the measured range, not a scaled guess', () => {
+  const lines = readFileSync(fixture('executor.jsonl'), 'utf8').split('\n');
+  const oneExecutor = checkLog(lines.filter((line) => /"(i\d|e1)"/.test(line)).join('\n'), TODAY);
+  assert.equal(adviseTime(oneExecutor, { tool: 'Claude Code', model: 'opus', run: 'executor' }),
+    'too few executor time samples (1 of 3): give run time as 0.5 to 6 min, the measured range, not a scaled guess');
+  const run = cli(['advise', '--tool', 'Claude Code', '--model', 'opus', '--plan', 'Max 5x', '--run', 'batch',
+    '--file', fixture('executor.jsonl')]);
+  assert.equal(run.status, 1);
+  assert.match(run.stderr, /--run must be executor or interactive/);
+});
+
+test('checkLog refuses an unknown run value and a result that mixes executor and interactive runs', () => {
+  const lines = readFileSync(fixture('executor.jsonl'), 'utf8').trim().split('\n');
+  const batch = checkLog(lines[6].replace('"run":"executor"', '"run":"batch"'), TODAY);
+  assert.deepEqual(batch.errors, [{ line: 1, problems: ['run must be "executor" or "interactive", got "batch"'] }]);
+  const mixed = JSON.parse(lines[1]);
+  mixed.id = 'mixed';
+  mixed.covers = ['i1', 'e1'];
+  const mixedLog = checkLog([lines[0], lines[6], JSON.stringify(mixed)].join('\n'), TODAY);
+  assert.deepEqual(mixedLog.errors, [{ line: 3, problems: ['covers estimates from executor and interactive runs'] }]);
+});
+
 test('advise prints both lines from the command', () => {
   const run = cli(['advise', '--tool', 'Claude Code', '--model', 'opus', '--plan', 'Max 5x', '--file', fixture('advise.jsonl')]);
   assert.equal(run.status, 0);

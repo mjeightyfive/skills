@@ -133,6 +133,11 @@ Every session watches the usage window, not only a scoped one.
   nothing is left broken, and stop. Ask whether to write a handoff: where
   the work stands, what is verified and what is next, in the plan file, for
   a fresh session. Unattended, write it without asking.
+- An unattended executor's run time is timed apart from interactive stages:
+  give its estimate row "run": "executor", or "executor" in a stage table's
+  "Runs as" column, and read it with `calibration advise --run executor`.
+  Until that prints a measured factor, give its run time as 0.5 to 6 min,
+  the range ten executors took on 2026-12-09, not a scaled guess.
 
 STAGE REPORTS
 The author sees progress without asking for it.

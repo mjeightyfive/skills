@@ -41,9 +41,11 @@ Before any work:
   images have loaded. Screenshots go with them, and the pick between
   survivors is mine.
 - The budget is the cap I name, as % of the usage window. Without one,
-  use a third of the usable budget and say so in the
-  first reply. Inside the cap, trying every option comes before spending
-  less. The reserve still holds.
+  take the median cost per row of the log's rows with a measured cost,
+  times the number of hypotheses, at most a third of the usable budget.
+  With fewer than three such rows, use a third of the usable budget.
+  Say which in the first reply. Inside the cap, trying every option
+  comes before spending less. The reserve still holds.
 - State the hypotheses, the decision rule and the budget in the first
   reply, then start without waiting.
 

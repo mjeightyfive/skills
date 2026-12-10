@@ -24,6 +24,9 @@ export const RESULT_KEYS = [
   'kind', 'id', 'covers', 'date', 'tool', 'plan', 'limit', 'window_pct_before',
   'window_pct_after', 'cap_pct_before', 'cap_pct_after', 'duration_min', 'shared_account', 'note',
 ];
+/** The optional run key on an estimate: an unattended executor, or a stage a person takes part in. */
+export const RUN_KINDS = ['executor', 'interactive'];
+const runOf = (estimate) => estimate.run ?? 'interactive';
 
 /** Published multiples of Pro. Only plans listed here convert into each other. */
 export const PLAN_MULTIPLES = { pro: 1, 'max 5x': 5, 'max 20x': 20 };
@@ -101,7 +104,8 @@ export function rowProblems(row) {
     return [`kind must be "estimate" or "result", got ${JSON.stringify(row.kind)}`];
   }
   const keys = row.kind === 'estimate' ? ESTIMATE_KEYS : RESULT_KEYS;
-  const unknown = Object.keys(row).filter((k) => !keys.includes(k) && !(row.kind === 'result' && k === 'savings'));
+  const unknown = Object.keys(row).filter((k) => !keys.includes(k)
+    && !(row.kind === 'result' && k === 'savings') && !(row.kind === 'estimate' && k === 'run'));
   if (unknown.length) problems.push(`unknown key ${unknown.join(', ')} (put anything else in note)`);
   const missing = keys.filter((k) => !(k in row));
   if (missing.length) problems.push(`missing ${missing.join(', ')}`);
@@ -119,6 +123,9 @@ export function rowProblems(row) {
     for (const k of ['est_pct', 'est_min']) {
       const p = k in row && rangeProblem(row, k);
       if (p) problems.push(p);
+    }
+    if ('run' in row && !RUN_KINDS.includes(row.run)) {
+      problems.push(`run must be "executor" or "interactive", got ${JSON.stringify(row.run)}`);
     }
   } else {
     if ('covers' in row && !(Array.isArray(row.covers) && row.covers.length && row.covers.every(isText))) {
@@ -205,6 +212,7 @@ export function checkLog(text, { today = new Date().toISOString().slice(0, 10) }
     const covers = row.covers.filter((id) => estimates.has(id)).map((id) => estimates.get(id).row);
     const groups = new Set(covers.map((e) => `${toolKey(e.tool)}\n${modelKey(e.model)}\n${planKey(e.plan)}`));
     if (groups.size > 1) problems.push('covers estimates from different tools, models or plans');
+    if (new Set(covers.map(runOf)).size > 1) problems.push('covers estimates from executor and interactive runs');
     if (covers.some((e) => toolKey(e.tool) !== toolKey(row.tool) || planKey(e.plan) !== planKey(row.plan))) {
       problems.push('tool and plan must match the estimates it covers');
     }
@@ -241,7 +249,7 @@ export function checkLog(text, { today = new Date().toISOString().slice(0, 10) }
     }
     if (isNumber(row.duration_min)) {
       const likely = covers.reduce((s, e) => s + e.est_min[1], 0);
-      result.timeSamples.push({ line, tool, model, actual: row.duration_min, likely });
+      result.timeSamples.push({ line, tool, model, actual: row.duration_min, likely, run: runOf(covers[0]) });
     }
   }
 
@@ -300,6 +308,7 @@ export function stageSamples(markdown) {
     if (estimate === -1 || actual === -1) continue;
     const model = col((c) => c.startsWith('model'));
     const runTime = col((c) => c.startsWith('run time'));
+    const runsAs = col((c) => c === 'runs as');
     let j = i + 2;
     for (; j < lines.length && isTableLine(lines[j]); j++) {
       const cells = cellsOf(lines[j]);
@@ -318,7 +327,8 @@ export function stageSamples(markdown) {
         const times = (cells[runTime] ?? '').split('/').map(minutesOf);
         const [planned, spent] = times;
         if (times.length === 2 && planned !== null && spent !== null) {
-          out.timeSamples.push({ line, tool, model: modelName, actual: spent, likely: planned });
+          const run = (cells[runsAs] ?? '').trim().toLowerCase() === 'executor' ? 'executor' : 'interactive';
+          out.timeSamples.push({ line, tool, model: modelName, actual: spent, likely: planned, run });
           used = true;
         }
       }
@@ -359,10 +369,20 @@ export function adviseUsage(result, { tool, model, plan }) {
   return `too few samples (${have} of ${MIN_SAMPLES}): estimate as a guess and say so in basis`;
 }
 
-/** Time line for one tool and model. Minutes do not depend on the plan. */
-export function adviseTime(result, { tool, model }) {
-  const mine = result.timeSamples.filter((s) => toolKey(s.tool) === toolKey(tool) && modelKey(s.model) === modelKey(model));
-  if (mine.length >= MIN_SAMPLES && ratioOf(mine) !== null) {
+/**
+ * Time line for one tool, model and kind of run. Minutes do not depend on the plan. Unattended
+ * executor runs are timed apart, because no person reads, answers or waits in them.
+ */
+export function adviseTime(result, { tool, model, run = 'interactive' }) {
+  const mine = result.timeSamples.filter((s) => toolKey(s.tool) === toolKey(tool) && modelKey(s.model) === modelKey(model)
+    && (s.run ?? 'interactive') === run);
+  const enough = mine.length >= MIN_SAMPLES && ratioOf(mine) !== null;
+  if (run === 'executor') {
+    return enough
+      ? `scale executor time estimates by ${ratioOf(mine).toFixed(2)} (${mine.length} samples, measured)`
+      : `too few executor time samples (${mine.length} of ${MIN_SAMPLES}): give run time as 0.5 to 6 min, the measured range, not a scaled guess`;
+  }
+  if (enough) {
     return `scale time estimates by ${ratioOf(mine).toFixed(2)} (${mine.length} samples, measured)`;
   }
   return `too few time samples (${mine.length} of ${MIN_SAMPLES}): estimate run time as a guess and say so in basis`;
@@ -653,8 +673,9 @@ function calibrationAdd(file, kind, json) {
 }
 
 /** Print the usage and time scale factors for one tool, model and plan. */
-function calibrationAdvise(file, { tool, model, plan, plans }) {
+function calibrationAdvise(file, { tool, model, plan, plans, run = 'interactive' }) {
   if (!tool || !model || !plan) die('advise needs --tool, --model and --plan');
+  if (!RUN_KINDS.includes(run)) die(`--run must be executor or interactive, got ${JSON.stringify(run)}`);
   const result = checkLog(existsSync(file) ? readFileSync(file, 'utf8') : '');
   let tables = null;
   if (plans !== undefined) {
@@ -673,7 +694,7 @@ function calibrationAdvise(file, { tool, model, plan, plans }) {
     }
   }
   console.log(adviseUsage(result, { tool, model, plan }));
-  console.log(adviseTime(result, { tool, model }));
+  console.log(adviseTime(result, { tool, model, run }));
   if (tables) console.log(`stage tables: ${tables.used} rows used, ${tables.skipped} skipped`);
 }
 
@@ -682,7 +703,7 @@ function calibrationAdvise(file, { tool, model, plan, plans }) {
 const HELP = `Usage (each command accepts --file <path>):
   calibration [--file <path>]
   calibration add estimate|result --json '<row>' [--file <path>]
-  calibration advise --tool <t> --model <m> --plan <p> [--plans <dir>] [--file <path>]
+  calibration advise --tool <t> --model <m> --plan <p> [--run executor|interactive] [--plans <dir>] [--file <path>]
   calibration savings [--file <path>]
 
 The usage log is <data>/usage-calibration.jsonl, where <data> is $SKILLS_DATA_DIR, or ~/.ai
@@ -705,6 +726,8 @@ COMMANDS
       say so in basis". Usage converts between plans with published multiples of Pro
       (Pro 1, Max 5x 5, Max 20x 20) and is then marked scaled. Run time does not depend
       on the plan.
+      --run executor times unattended executor runs apart from interactive stages, and
+      --run interactive times the stages a person takes part in. The default is interactive.
       With --plans <dir>, it also reads the stage table in every .md file directly in
       <dir>, adds its rows to the log's samples, and prints a third line, "stage tables:
       N rows used, M skipped". A row is used when its model cell reads like "Opus 5.5
@@ -725,6 +748,8 @@ ESTIMATE ROW, appended before a stage starts
   est_pct is the share of the window in percent, and est_min the agent run time in
   minutes, each [low, likely, high] in that order. note is optional text. There is no
   "unknown": a stage without an estimate gets no estimate row, and its sample is lost.
+  run is optional: "executor" for an unattended run of a written plan, or "interactive"
+  for a stage a person takes part in. A row without run counts as interactive.
 
 RESULT ROW, appended at the stage boundary
   calibration add result --json '{"covers": ["skills-20261202-calibration-learning-1"],
@@ -876,7 +901,8 @@ export function runCalibration(args) {
   if (command === 'add') calibrationAdd(file, kind, arg('--json'));
   else if (command === 'advise') {
     const plans = args.includes('--plans') ? (arg('--plans') ?? '') : undefined;
-    calibrationAdvise(file, { tool: arg('--tool'), model: arg('--model'), plan: arg('--plan'), plans });
+    const run = args.includes('--run') ? (arg('--run') ?? '') : 'interactive';
+    calibrationAdvise(file, { tool: arg('--tool'), model: arg('--model'), plan: arg('--plan'), plans, run });
   }
   else if (command === 'savings') calibration(file, savingsReport);
   else if (command === undefined || command.startsWith('--')) calibration(file);
