@@ -47,6 +47,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 038 | [Time unattended executor runs apart from interactive stages](038-time-unattended-executors-apart.md) | P2 | M | 2 / 3 / 5 on Max 5x (scaled from waves 1 to 4) | 036 (same `estimates.md`), 039 (same `skills/scope/SKILL.md` and `skills/explore/SKILL.md`); two decisions, recorded 2026-12-10 | DONE |
 | 039 | [Replace the handoff's self-check pass with a path check, and the capital-letter rules in `/improve` with their reasons](039-remove-the-self-check-ritual-and-shouting.md) | P2 | S | 1 / 1 / 2 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | DONE |
 | 040 | [Measure the harness before and after plans 036 to 039](040-measure-the-harness.md) | P1 | M | 2 / 4 / 8 on Max 5x, two audits (scaled from waves 1 to 4) | none for the first audit; 036 to 039 for the second; one decision, recorded 2026-12-10 | DONE |
+| 041 | [Close the four open findings of the second harness audit](041-close-the-open-harness-findings.md) | P2 | M | 2 / 3 / 5 on Max 5x (guess scaled by 0.98, measured) | 040 (reads rows H1 to H4); three decisions inside | TODO |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 
