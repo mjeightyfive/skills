@@ -73,6 +73,12 @@ Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then 
 - A handed-off prompt is the same in every tool but for the model, the
   effort and the enforcement. It names its finish line and when to stop and
   report.
+- A helper agent that reads or searches runs on Haiku 5.5 in Claude Code, or the Mechanical
+  executor elsewhere; one that reviews follows Verifying in AGENTS.md. Name the model and
+  effort on every launch: a helper left on the default runs on the session's own model.
+- Effort, when nothing else in this file names one: high to plan and for Deep steps, medium for Standard
+  steps, and max only when the author asks. Max costs far more tokens for a small gain, as
+  PLANNING says.
 
 PLANNING
 The role table above names the model for each role.

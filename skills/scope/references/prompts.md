@@ -10,10 +10,11 @@ work, in the order to run them.
   minutes.
 - Open each prompt with its tier and the model and effort to use in each tool I
   work with, taken from the effort table in `estimates.md`, or from past plan
-  files for a tool the table lacks. Then this line: "If you can launch a
-  subagent with an explicit model and effort, run the work below in one set to
-  those; otherwise state the model and effort you are running at before you
-  start, and stop if it is below that tier."
+  files for a tool the table lacks.
+  Then this line: "State the model and effort you are running at before you
+  start, and stop if it is below that tier. This is one task: on an unrelated
+  request, write the state into the plan file, or into the progress file when
+  other streams run, and stop."
 - Then the task: the folder to work in, the rules file to read first, the plan
   and steps to run, the files it may touch, what it must leave alone while
   other sessions run, its done condition, when to stop, the report headings,

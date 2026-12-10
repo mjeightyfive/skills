@@ -48,7 +48,7 @@ the version being edited.
   install a skill, the licence line in an `UPSTREAM.md`, and the author in `LICENSE`,
   `package.json` and `.claude-plugin/`. `test/generic.test.mjs` checks what a command can.
 
-<!-- skills:policy:task-size:begin hash="c454cf0b5655693a" -->
+<!-- skills:policy:task-size:begin hash="62dbd1cd59f25fd0" -->
 
 ## Working by task size
 
@@ -67,7 +67,7 @@ rules, skills hold the procedures, and `plans/` holds the record agents can be p
 
 Every path ends at the gate, at the app driver when the change shows in the running app, and at the fresh review that Verifying asks for.
 
-Past a few steps, write the first reply as `estimates.md` says. Search the repository first, then one parent folder at a time; skip the home folder, Desktop and Documents unless needed.
+Past a few steps, write the first reply as `estimates.md` says.
 
 <!-- skills:policy:task-size:end -->
 
@@ -82,17 +82,17 @@ The tiers are Deep, Standard and Mechanical. The rules, the effort table and the
 <!-- skills:policy:proposing-work:end -->
 
 
-<!-- skills:policy:long-runs:begin hash="4c1e38b3caccebf2" -->
+<!-- skills:policy:long-runs:begin hash="ff97d88099bc730f" -->
 
 ## Long runs
 
 Keep going until the named finish line. Stop only when blocked, at a stop the author, a plan, or a skill has named, or when more exploring or debugging would not change what happens next. Then say what was tried and what would change it. Run read-only commands, git and gh included, without asking. Print destructive steps. Print a command that writes to a remote or a service with one line on what it does, and run it only on the author's yes. Keep the task list in a file in the repo so a later session can resume it. Put working files in the tool's scratchpad or `$TMPDIR/<task>/`, delete them when done, except a file Needs you points the author to, whose delete command goes in the report, and keep lasting results in project files.
 
-Watch the usage window. Before a job of more than a few steps, check that its high estimate fits what is left of the window minus a handoff reserve. The window rules are in `.agents/skills/scope/references/estimates.md`.
+Before a job of more than a few steps, its high estimate must fit what is left of the window minus the handoff reserve, as WINDOW in `.agents/skills/scope/references/estimates.md` says.
 
-Keep contexts small. A long context is re-read on every call, so every call costs more as it grows. Past about 150k tokens, or half the context window, write the state into the plan file and continue in a fresh session. Fan reading and searching out to fresh agents in parallel; keep decisions, and edits to shared files, in one place, one at a time.
+One task per session: a long context is re-read on every call. On an unrelated request, past about 150k tokens, or after 4 hours of activity, write the state into the plan file and continue in a fresh session. Give a helper agent only a review or an independent chunk that is quick to brief and either large or cheaper on a smaller model, and name its model: Haiku 5.5 to read and search. Keep decisions and edits to shared files in one place.
 
-Log your own work through `run-log.mjs` first, and report stalls and stages as `estimates.md` says. Propose commands for repeated asks, new sessions for other work.
+Log your own work through `run-log.mjs` first, and report stalls and stages as `estimates.md` says. Propose a command for an ask that repeats.
 
 A request to pair reverses this for the session: pause at each step and wait.
 
@@ -157,7 +157,7 @@ is about. Many readers read English as a second language.
 
 <!-- skills:policy:writing:end -->
 
-<!-- skills:policy:reporting-back:begin hash="6735c6fa3463e3f1" -->
+<!-- skills:policy:reporting-back:begin hash="a4dff2a1c0125cd2" -->
 
 ## Reporting back
 
@@ -165,7 +165,7 @@ End a run with these headings:
 
 - **Needs you** — decisions or actions only the author can take, most blocking first. Write "Nothing." when there are none.
 - **Changed** — files touched and what changed.
-- **Found** — anything learned that was not a change.
+- **Found** — anything learned that was not a change, and one line on any rule that was unclear or cost a step for nothing.
 - **Not verified** — checks that did not run, and why.
 
 Each decision under Needs you is written so it can be made without reading back through the run. State it as one question, and say what waits on the answer. List the options below it, the recommended one first and marked "(recommended)", each with one short pro and one short con. A decision needs two real options or more. With one, it is an action, such as a sign-in, a secret or a command only the author may run, and gives the exact step or command.
@@ -206,7 +206,7 @@ EOF
 )"
 ```
 
-A review lists only what would block the merge; a problem the change did not introduce is marked pre-existing and goes under Found. For each item give the file and line, why it is wrong, and how to show it fails. A security finding states what the failing test asserts, with no payload.
+A review lists every problem, blocking ones first; one the change did not introduce is marked pre-existing and goes under Found. For each item give the file and line, why it is wrong, and how to show it fails. A security finding states what the failing test asserts, with no payload.
 
 <!-- skills:policy:reporting-back:end -->
 
