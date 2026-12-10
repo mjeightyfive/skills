@@ -42,6 +42,11 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 033 | [Let `/explore` apply its own skip rule, and keep variant output out of the patches](033-let-explore-apply-its-skip-rule.md) | P2 | S | 1 / 1 / 3 on Max 5x (guess) | 027 (tier names) | DONE |
 | 034 | [Make seven checks able to fail, and keep the gate from waiting out real deadlines](034-make-the-checks-able-to-fail.md) | P2 | M | 3 / 6 / 10 on Max 5x (guess) | 027, 031 (same tests); one decision inside | DONE |
 | 035 | [Pin the fetched writing rules, and let the skim check read tables and CRLF files](035-pin-the-writing-rules-and-skim-tables.md) | P3 | S | 1 / 3 / 5 on Max 5x (guess) | none | DONE |
+| 036 | [Keep one task per session, name every helper's model, and set effort by tier](036-one-task-per-session-and-named-helpers.md) | P1 | M | 2 / 4 / 6 on Max 5x (scaled from waves 1 to 4) | 040's first audit; two decisions, recorded 2026-12-10 | TODO |
+| 037 | [Warn when a project's own rules pass a token budget](037-budget-for-a-projects-own-rules.md) | P1 | M | 2 / 4 / 6 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | TODO |
+| 038 | [Time unattended executor runs apart from interactive stages](038-time-unattended-executors-apart.md) | P2 | M | 2 / 3 / 5 on Max 5x (scaled from waves 1 to 4) | 036 (same `estimates.md`), 039 (same `skills/scope/SKILL.md` and `skills/explore/SKILL.md`); decision 1 recorded 2026-12-10, decision 2 open | TODO |
+| 039 | [Replace the handoff's self-check pass with a path check, and the capital-letter rules in `/improve` with their reasons](039-remove-the-self-check-ritual-and-shouting.md) | P2 | S | 1 / 1 / 2 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | TODO |
+| 040 | [Measure the harness before and after plans 036 to 039](040-measure-the-harness.md) | P1 | M | 2 / 4 / 8 on Max 5x, two audits (scaled from waves 1 to 4) | none for the first audit; 036 to 039 for the second; one decision, recorded 2026-12-10 | IN PROGRESS, steps 1–4 verified |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 
@@ -120,6 +125,68 @@ sessions, against the 21 / 40 / 71 guess for the executors alone. The week went 
 executor finished in under 6 minutes, while the guesses ran from 15 minutes to over 2 hours.
 The first Haiku review of each of the three Haiku-run plans, 028, 029 and 033, found at least
 one blocking problem.
+
+## Schedule for plans 036 to 040, planned 2026-12-10
+
+Every plan runs on Claude Code on the Max 5x plan, unattended, in this checkout, with no
+worktree. Plans in one wave touch no file in common, so they may run at the same time. Each plan
+holds one or more decisions for the author; a wave starts only when the decisions of its plans
+are recorded in those plans.
+
+| Wave | Plan | Executor | Reviewer of the diff | Estimate, % of the 5-hour window |
+|---|---|---|---|---|
+| 0 | 040, steps 1 to 4: the baseline audit. DONE 2026-12-10 | Opus 5.5 High | none yet: one review after step 9 | 1 / 2 / 4 (scaled) |
+| 1 | 036 | Opus 5.5 Medium | Opus 5.5 High | 2 / 4 / 6 (scaled) |
+| 1 | 037 | Opus 5.5 Medium | Opus 5.5 High | 2 / 4 / 6 (scaled) |
+| 1 | 039 | Haiku 5.5 | Haiku 5.5 | 1 / 1 / 2 (scaled) |
+| 2 | 038 | Opus 5.5 Medium | Opus 5.5 High | 2 / 3 / 5 (scaled) |
+| 3 | 040, steps 5 to 9: the second audit | Opus 5.5 High | Haiku 5.5 | 1 / 2 / 4 (scaled) |
+
+All waves: 9 / 16 / 27 % of one 5-hour window. Unlike the schedule for plans 026 to 035, these
+figures include the reviews and the coordinating session. Each is a guess scaled by 0.6: waves 1
+to 4 of plans 026 to 035 used 24 window points, everything included, against a likely guess of
+40 for the executors alone. The whole schedule fits one window with the 15 % reserve that
+parallel sessions need, if the window is below 58 % when wave 0 starts. Run time: each executor
+0.5 to 6 min, the range measured in those waves, and waves 1 and 2 about 3 to 15 min each with
+their reviews, as those waves took. Waves 0 and 3 are the two audits, 5 to 20 min each, a guess
+because no audit has a measured sample. About 15 min to 1 h 10 min in all.
+
+- **Wave 0 runs first, alone.** Plan 040's baseline must read the harness before plans 036, 037
+  and 039 change it. Wave 3 runs only after 038 is DONE.
+- **Plan 038 runs in wave 2, after 036 and 039.** It edits `estimates.md` after 036, and
+  `skills/scope/SKILL.md` and `skills/explore/SKILL.md` after 039. Its Decision 2 is still open,
+  and its step 8 waits on it.
+- **Executors do not edit this index.** Several run at once, so the coordinating session updates
+  each row after the run and its review. Plan 040 is the one exception: it runs alone in waves 0
+  and 3, and edits only its own row and the "Harness audit findings" section it creates.
+- **Executors run only their plan's narrow tests.** A full `npm test` while another wave member
+  is mid-edit can fail on that member's half-done change. The coordinating session runs the full
+  gate once at the end of each wave.
+- **A wave starts on a clean tree.** `git status --short` prints nothing before a wave starts: the
+  author commits the previous wave's paths after its review. Each plan's own `git status` check
+  then shows only that wave's work.
+- **One fresh review per plan stays.** Fresh reviews found blocking problems in 7 of the 10 plans
+  026 to 035 after their own tests had passed. A review per stage is kept back until plan 040 has
+  measured the rest.
+- **Stop rule.** The coordinating session reads usage before each wave and between runs, and
+  starts nothing that would pass 85 % of the 5-hour window.
+- **No commits by executors.** Each run prints its paths; the author commits after the review.
+- **Record each wave** as the schedule for plans 026 to 035 does: the window and weekly readings
+  before and after, and each executor's run time. From wave 3 on, log executor estimates with
+  `"run": "executor"`, which plan 038 adds.
+
+Wave 0 ran on 2026-12-10. The baseline audit found 19 problems; plan 040 lists them under "Baseline
+audit, 2026-12-10". Seven became new steps: B3, B14 and B15 in plan 039, B17 in plan 036, and
+B7, B12 and B19 in plan 038. The window and weekly readings were not taken in that session. The
+author answered every decision of plans 036, 037, 039 and 040, and decision 1 of plan 038, on
+2026-12-10, each with the recommended option.
+
+## Harness audit findings
+
+Plan 040 keeps this table: one row per finding that its second audit still finds open or new.
+
+| # | Finding | File:line | First seen | Status |
+|---|---|---|---|---|
 
 ## Older plans without a number
 
