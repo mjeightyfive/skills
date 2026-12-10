@@ -47,7 +47,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 038 | [Time unattended executor runs apart from interactive stages](038-time-unattended-executors-apart.md) | P2 | M | 2 / 3 / 5 on Max 5x (scaled from waves 1 to 4) | 036 (same `estimates.md`), 039 (same `skills/scope/SKILL.md` and `skills/explore/SKILL.md`); two decisions, recorded 2026-12-10 | DONE |
 | 039 | [Replace the handoff's self-check pass with a path check, and the capital-letter rules in `/improve` with their reasons](039-remove-the-self-check-ritual-and-shouting.md) | P2 | S | 1 / 1 / 2 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | DONE |
 | 040 | [Measure the harness before and after plans 036 to 039](040-measure-the-harness.md) | P1 | M | 2 / 4 / 8 on Max 5x, two audits (scaled from waves 1 to 4) | none for the first audit; 036 to 039 for the second; one decision, recorded 2026-12-10 | DONE |
-| 041 | [Close the four open findings of the second harness audit](041-close-the-open-harness-findings.md) | P2 | M | 2 / 3 / 5 on Max 5x (guess scaled by 0.98, measured) | 040 (reads rows H1 to H4); three decisions inside | TODO |
+| 041 | [Close the four open findings of the second harness audit](041-close-the-open-harness-findings.md) | P2 | M | 2 / 3 / 5 on Max 5x (guess scaled by 0.98, measured) | 040 (reads rows H1 to H4); three decisions inside | DONE |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 
@@ -216,10 +216,10 @@ Plan 040 keeps this table: one row per finding that its second audit still finds
 
 | # | Finding | File:line | First seen | Status |
 |---|---|---|---|---|
-| H1 | The `/scope` session runs as the Deep planner, Fable 5.2 High, and no test of that role at medium is recorded. Fable 5.2's notes start at high; the Opus 5.5 notes the audit uses start at medium. Plan 040, A3. | `skills/scope/SKILL.md:249-251`; `skills/scope/references/estimates.md:44` | 2026-12-10, baseline B7 | open |
-| H2 | STAGE REPORTS scales the time left of every remaining stage by one factor, from a command without `--run`, so executor stages get the interactive factor. Plan 040, A4. | `skills/scope/references/estimates.md:147-153` | 2026-12-10, baseline B8 | open |
-| H3 | Long runs hands a session off "after 4 hours of activity", but nothing shows the model a session's age, and "activity" is defined only in plan 036. Plan 040, A6. | `AGENTS.md:93` (`template/AGENTS.md:69`) | 2026-12-10, second audit A6 | open |
-| H4 | `/improve` takes its audit helpers' model "from the effort table", which has no helper row. Its Deep row and the helper line below the role table give two different models. Plan 040, A7. | `skills/improve/SKILL.md:47`; `skills/scope/references/estimates.md:44`, `:76-78` | 2026-12-10, second audit A7 | open |
+| H1 | The `/scope` session runs as the Deep planner, Fable 5.2 High, and no test of that role at medium is recorded. Fable 5.2's notes start at high; the Opus 5.5 notes the audit uses start at medium. Plan 040, A3. | `skills/scope/SKILL.md:249-251`; `skills/scope/references/estimates.md:44` | 2026-12-10, baseline B7 | fixed by plan 041: `grep -c "Opus 5.5 at extra high effort" skills/scope/SKILL.md` → 1 |
+| H2 | STAGE REPORTS scales the time left of every remaining stage by one factor, from a command without `--run`, so executor stages get the interactive factor. Plan 040, A4. | `skills/scope/references/estimates.md:147-153` | 2026-12-10, baseline B8 | fixed by plan 041: its Done checks 3 and 4 print 1 (`--run executor` once in STAGE REPORTS, and the "runs as" column in the `/scope` stage table) |
+| H3 | Long runs hands a session off "after 4 hours of activity", but nothing shows the model a session's age, and "activity" is defined only in plan 036. Plan 040, A6. | `AGENTS.md:93` (`template/AGENTS.md:69`) | 2026-12-10, second audit A6 | fixed by plan 041: `node --test test/session-age.test.mjs` → 4 pass, 0 fail, and `node skills/scope/scripts/session-age.mjs` in Claude Code prints a line that starts "session started" |
+| H4 | `/improve` takes its audit helpers' model "from the effort table", which has no helper row. Its Deep row and the helper line below the role table give two different models. Plan 040, A7. | `skills/improve/SKILL.md:47`; `skills/scope/references/estimates.md:44`, `:76-78` | 2026-12-10, second audit A7 | fixed by plan 041: `grep -c "from the effort table" skills/improve/SKILL.md` → 0 |
 
 ## Older plans without a number
 
