@@ -96,6 +96,12 @@ It only updates. A project with no `skills-lock.json` has no skills installed ye
 and the command ends with a non-zero exit code. Run `init` there first, as the setup steps below
 show.
 
+The skills installer can skip a skill and still report success, for example when the skill's
+`SKILL.md` has frontmatter that YAML cannot read. The project then keeps its old copy. `update`
+reads what the installer prints. When the skipped skill is one of your own, from the `mine`
+source in `skills.json`, `update` names the skill and the reason and exits non-zero, so
+`update --all` shows that project as `fail`. A skipped third-party skill only prints a warning.
+
 Update the user-level skills, which the wrapper does not cover:
 
 ```bash

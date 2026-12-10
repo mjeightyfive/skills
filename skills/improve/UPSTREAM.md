@@ -42,3 +42,4 @@ Local changes:
 - Three leftovers: the subagent cap names clusters of related categories, the effort keyword list includes `standard`, and the plan template drops the Issue line.
 - Hard Rules 1, 2 and 4 give their reason instead of a bold Never, the subagent brief says why it always includes the Finding format, Phase 2 starts subagents only when the effort level allows them and names their model and effort, and the description drops its capitals.
 - Phase 2 names each audit helper's model by its job: correctness and security helpers review and follow Verifying, the others read and search on the model the scope skill's helper bullet names.
+- The description is double-quoted, because its plain-case wording contains ": ", which the skills installer's YAML parser rejects as a nested mapping.

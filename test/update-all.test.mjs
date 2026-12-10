@@ -19,6 +19,9 @@ const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * logs when it starts and ends in each project. It fails in a project holding a `fail-npx`
  * file, which makes that project's `update` exit non-zero. In a project holding a `kill-npx`
  * file it kills the `update` process itself, as the system would on running out of memory.
+ * In a project holding an `npx-says` file it prints that file and still exits 0, as the skills
+ * installer does when it skips a skill. It prints `npx-says-own-run` in the run that passes
+ * --source, which reads only the own source, and `npx-says` in every other run.
  */
 function world(t) {
   const root = mkdtempSync(join(tmpdir(), 'update-all-'));
@@ -36,21 +39,25 @@ function world(t) {
     'echo "end $PWD" >> "$TRACE"',
     '[ -e fail-npx ] && exit 1',
     '[ -e kill-npx ] && kill -9 $PPID',
+    'case "$*" in',
+    '  *--source*) [ -e npx-says-own-run ] && cat npx-says-own-run ;;',
+    '  *) [ -e npx-says ] && cat npx-says ;;',
+    'esac',
     'exit 0',
     '',
   ].join('\n'));
   chmodSync(join(bin, 'npx'), 0o755);
 
   // A project that `init` already set up holds a skills-lock.json; `{ lock: false }` leaves it out.
-  const project = (name, { lock = true } = {}) => {
+  const project = (name, { lock = true, skills = {} } = {}) => {
     const dir = join(root, name);
     mkdirSync(dir);
-    if (lock) writeFileSync(join(dir, 'skills-lock.json'), `${JSON.stringify({ version: 1, skills: {} })}\n`);
+    if (lock) writeFileSync(join(dir, 'skills-lock.json'), `${JSON.stringify({ version: 1, skills })}\n`);
     return dir;
   };
-  const run = (args, { env = {} } = {}) => {
+  const run = (args, { env = {}, cwd = work } = {}) => {
     const result = spawnSync(process.execPath, [CLI, ...args], {
-      cwd: work,
+      cwd,
       encoding: 'utf8',
       env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, TRACE: trace, SKILLS_DATA_DIR: data, HOME: home, ...env },
     });
@@ -205,6 +212,79 @@ test('update --all refuses the options it would otherwise ignore', (t) => {
     assert.match(run.err, new RegExp(`Drop ${options[0]}`));
     assert.equal(existsSync(join(project, 'AGENTS.md')), false, `${options[0]} was refused after a project ran`);
   }
+});
+
+// The installer exits 0 when it skips a skill whose SKILL.md it cannot read, and the project keeps
+// the old copy. These lines are what it printed when the improve skill's frontmatter broke.
+const OWN_REPO = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8')).sources.mine.repo;
+const lockEntry = (source) => ({ source, sourceType: 'github', computedHash: 'old' });
+const SKILLS = { improve: lockEntry(OWN_REPO), 'third-party-skill': lockEntry('example/other-skills') };
+const ownSkip = '[SKILLS_SKILL_SKIPPED] ⚠ Skipped /tmp/clone-1/skills/improve/SKILL.md — YAML parse error\n';
+const thirdPartySkip = '[SKILLS_SKILL_SKIPPED] ⚠ Skipped /tmp/clone-2/skills/third-party-skill/SKILL.md — YAML parse error\n';
+const deletedUpstream = (repo, name) => `Warning: The following skills from ${repo} appear to have been deleted upstream:\n  • ${name}\n\n`;
+
+test('update fails and names the skill when the installer skips one of the own skills', (t) => {
+  const w = world(t);
+  const dir = w.project('skipped', { skills: SKILLS });
+  writeFileSync(join(dir, 'npx-says'), ownSkip);
+
+  const run = w.run(['update', '--profile', 'core'], { cwd: dir });
+
+  assert.equal(run.status, 1, run.err + run.out);
+  assert.match(run.out, /SKILLS_SKILL_SKIPPED\] ⚠ Skipped \/tmp\/clone-1/, 'the installer output was not shown');
+  assert.match(run.err, /error the installer skipped improve, one of your own skills from .*: YAML parse error/);
+  assert.match(run.err, /update failed: the installer skipped improve from /);
+  assert.equal(existsSync(join(dir, 'AGENTS.md')), true, 'the steps after the installer did not run');
+});
+
+test('update fails when the installer says an own skill was deleted upstream', (t) => {
+  const w = world(t);
+  const dir = w.project('deleted', { skills: SKILLS });
+  writeFileSync(join(dir, 'npx-says'), deletedUpstream(OWN_REPO, 'improve'));
+
+  const run = w.run(['update', '--profile', 'core'], { cwd: dir });
+
+  assert.equal(run.status, 1, run.err + run.out);
+  assert.match(run.err, /the installer skipped improve, one of your own skills from .*: appears deleted upstream/);
+});
+
+test('update fails on any skip in the run limited to the own source, even for a name the lock lacks', (t) => {
+  const w = world(t);
+  const dir = w.project('own-run', { skills: SKILLS });
+  writeFileSync(join(dir, 'npx-says-own-run'), ownSkip.replace('/improve/', '/renamed-folder/'));
+
+  const run = w.run(['update', '--profile', 'core'], { cwd: dir });
+
+  assert.equal(run.status, 1, run.err + run.out);
+  assert.match(run.err, /error the installer skipped renamed-folder, one of your own skills from .*: YAML parse error/);
+  assert.doesNotMatch(run.err, /^warn the installer skipped/m);
+});
+
+test('update only warns when the installer skips a third-party skill', (t) => {
+  const w = world(t);
+  const dir = w.project('third-party', { skills: SKILLS });
+  writeFileSync(join(dir, 'npx-says'), thirdPartySkip + deletedUpstream('example/other-skills', 'third-party-skill'));
+
+  const run = w.run(['update', '--profile', 'core'], { cwd: dir });
+
+  assert.equal(run.status, 0, run.err + run.out);
+  assert.match(run.err, /warn the installer skipped third-party-skill, a third-party skill: YAML parse error/);
+  assert.doesNotMatch(run.err, /^error /m);
+});
+
+test('update --all counts a project whose own skill the installer skipped as failed', (t) => {
+  const w = world(t);
+  const skipped = w.project('skipped', { skills: SKILLS });
+  const healthy = w.project('healthy', { skills: SKILLS });
+  writeFileSync(join(skipped, 'npx-says'), ownSkip);
+  w.writeList(`${skipped}:core\n${healthy}:core\n`);
+
+  const run = w.run(['update', '--all']);
+
+  assert.equal(run.status, 1, run.err + run.out);
+  assert.match(run.out, new RegExp(`fail +${escape(skipped)} \\(exit 1\\)`));
+  assert.match(run.out, new RegExp(`pass +${escape(healthy)}\\n`));
+  assert.match(run.out, /1 of 2 projects failed/);
 });
 
 test('the README and the updating guide show update --all and no longer paste the loop', () => {

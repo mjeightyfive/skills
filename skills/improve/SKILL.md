@@ -1,6 +1,6 @@
 ---
 name: improve
-description: Audit a whole codebase as a senior advisor and write self-contained implementation plan files for other sessions to execute. Read-only, because the plans are the product. Use when the user types /improve or asks for a full-repo audit that produces plan files. Not for ordinary code review, a diff, branch or PR review, cleanup, simplification, a security review of pending changes, or anything answerable inline: /code-review, /simplify and /security-review own those.
+description: "Audit a whole codebase as a senior advisor and write self-contained implementation plan files for other sessions to execute. Read-only, because the plans are the product. Use when the user types /improve or asks for a full-repo audit that produces plan files. Not for ordinary code review, a diff, branch or PR review, cleanup, simplification, a security review of pending changes, or anything answerable inline: /code-review, /simplify and /security-review own those."
 license: MIT
 disable-model-invocation: true
 metadata:

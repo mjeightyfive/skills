@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, cpSync, lstatSync, readlinkSync, realpathSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve, sep } from 'node:path';
@@ -10,6 +10,7 @@ import { runCalibration } from './calibration.mjs';
 import { readConsumers, updateProjects } from './consumers.mjs';
 import { deadlineFromEnv, isOwnSource, staleAuditReport } from './stale-audits.mjs';
 import { projectRulesReport } from './project-rules.mjs';
+import { classifySkips, findSkips } from './installer-skips.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -17,6 +18,25 @@ const CWD = process.cwd();
 // Every npx call passes -y and needs no input. Closing its input keeps it from reading the rest
 // of a `while read` loop's list, which would skip the projects after this one.
 const NPX_OPTIONS = { stdio: ['ignore', 'inherit', 'inherit'], cwd: CWD };
+
+/**
+ * Runs npx with its input closed, as NPX_OPTIONS does, but copies its output to this process as
+ * it arrives and also keeps it, so `update` can read what the installer printed. Resolves with
+ * the output; rejects when npx cannot start or exits non-zero.
+ */
+function runNpxTee(args) {
+  return new Promise((resolvePromise, reject) => {
+    const child = spawn('npx', args, { stdio: ['ignore', 'pipe', 'pipe'], cwd: CWD });
+    const chunks = [];
+    child.stdout.on('data', (chunk) => { process.stdout.write(chunk); chunks.push(chunk); });
+    child.stderr.on('data', (chunk) => { process.stderr.write(chunk); chunks.push(chunk); });
+    child.on('error', reject);
+    child.on('close', (code, signal) => {
+      if (code === 0) resolvePromise(Buffer.concat(chunks).toString('utf8'));
+      else reject(new Error(`npx exited ${code ?? signal}`));
+    });
+  });
+}
 
 const MANIFEST = JSON.parse(readFileSync(join(ROOT, 'skills.json'), 'utf8'));
 const PROFILE_SOURCES = new Set(Object.values(MANIFEST.sources).map(({ repo }) => repo));
@@ -1064,15 +1084,28 @@ if (invokedDirectly) {
       const lockBefore = readLockSkills();
       let changedOwn = [];
       let lockAfterOwn = lockBefore;
+      let installerOutput = '';
+      let ownRunSkips = [];
       try {
         if (ownSkills(lockBefore).length > 0) {
-          execFileSync('npx', ['-y', 'skills@latest', 'update', '-p', '-y', '--source', ownRepo, '--bypass-audit'], NPX_OPTIONS);
+          // This run reads only the own source, so whatever it skips is an own skill.
+          const ownOutput = await runNpxTee(['-y', 'skills@latest', 'update', '-p', '-y', '--source', ownRepo, '--bypass-audit']);
+          ownRunSkips = findSkips(ownOutput).map((skip) => ({ ...skip, repo: skip.repo ?? ownRepo }));
           lockAfterOwn = readLockSkills();
           changedOwn = ownSkills(lockAfterOwn).filter((name) => lockAfterOwn[name].computedHash !== lockBefore[name]?.computedHash);
         }
-        execFileSync('npx', ['-y', 'skills@latest', 'update', '-p', '-y'], NPX_OPTIONS);
+        installerOutput = await runNpxTee(['-y', 'skills@latest', 'update', '-p', '-y']);
       } catch {
         die('`skills update` failed');
+      }
+      // The installer exits 0 even when it skips a skill it cannot read, and the project keeps the
+      // old copy. A skip of an own skill fails this update at the end; a third-party one warns.
+      const skips = classifySkips([...ownRunSkips, ...findSkips(installerOutput)], { lock: lockBefore, ownRepo });
+      for (const { name, reason } of skips.other) {
+        console.error(`${c.yellow('warn')} the installer skipped ${name}, a third-party skill: ${reason}. The old copy stays.`);
+      }
+      for (const { name, reason } of skips.own) {
+        console.error(`${c.red('error')} the installer skipped ${name}, one of your own skills from ${ownRepo}: ${reason}. The old copy stays.`);
       }
       // The report never throws; the catch only keeps a fault in it from stopping the steps below.
       const auditReport = await staleAuditReport({
@@ -1122,6 +1155,11 @@ if (invokedDirectly) {
         if (warning) console.error(c.yellow('warn') + ' ' + warning);
       }
       console.log(`\n${c.dim('Now run')} skills-setup audit ${c.dim('to catch skills upstream added since you last looked.')}`);
+      if (skips.own.length) {
+        const names = skips.own.map(({ name }) => name).join(', ');
+        console.error(`${c.red('error')} update failed: the installer skipped ${names} from ${ownRepo}. Fix the skill there, push it, and run update again.`);
+        process.exitCode = 1;
+      }
       break;
     }
     case 'models': {
