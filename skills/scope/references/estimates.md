@@ -129,6 +129,12 @@ Every session watches the usage window, not only a scoped one.
   start on what fits.
 - Read usage, or the context size where the tool reports none, before a
   stage, before launching agents and near the reserve.
+- Hours of activity, which Long runs in AGENTS.md counts, are clock hours
+  with at least one entry in the session's transcript, which every call
+  writes. Read them with
+  `node <scope skill folder>/scripts/session-age.mjs` each time you read
+  usage. Where it prints "unknown", as outside Claude Code, write the start
+  time from `date` into the task file at the start, and count from that.
 - When the remainder reaches the reserve, finish the change in hand so
   nothing is left broken, and stop. Ask whether to write a handoff: where
   the work stands, what is verified and what is next, in the plan file, for
@@ -143,13 +149,19 @@ STAGE REPORTS
 The author sees progress without asking for it.
 - At each stage boundary, report one line and update the plan's status row:
   Stage 3 of 7 done: <what is verified>. Window 42% used. Left: 4 stages,
-  about 1 h 10 min (likely estimates × 0.30, measured). Next: <stage>.
-- The time left is the sum of the remaining stages' likely run times,
-  scaled by the time factor that `calibration advise` prints for the tool,
-  model and plan that run the stages. Without a factor, give the sum and
-  mark it "guess". Run it as `node <scope skill folder>/scripts/calibration.mjs
-  advise --tool <tool> --model <model> --plan <plan> --plans plans` from the
-  project root; in a project that
+  about 1 h 10 min (2 interactive stages × 0.42, measured; 2 executor runs
+  at 0.5 to 6 min each). Next: <stage>.
+- The time left is the sum of the remaining stages' likely run times, each
+  scaled as the time line of `calibration advise` for its kind of run says,
+  not the usage line "scale estimates by". A stage
+  whose "runs as" cell reads executor takes the executor line that advise
+  prints, as WINDOW says; every other stage takes the default line. An
+  executor stage with no measured factor counts 0.5 to 6 min, as that line
+  says, and is not marked "guess". An interactive stage with no factor
+  counts its likely run time, and the sum is marked "guess". Run it as
+  `node <scope skill folder>/scripts/calibration.mjs advise --tool <tool>
+  --model <model> --plan <plan> --plans plans`, with `--run executor`
+  added for executor stages, from the project root; in a project that
   `skills-setup` set up, the folder is `.agents/skills/scope`.
 - Report a stall or a timeout the moment it is found, in one line: the
   command, its last output line, and the next action.

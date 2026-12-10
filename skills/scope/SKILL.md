@@ -115,9 +115,11 @@ consistent, and a session that stops there leaves nothing half-done.
   change. Name it for the task. Open it with the usage
   reading taken before discovery: window %, cap %, reset time, reserve and
   usable budget. Then one table with a row per stage, now and later alike:
-  stage | status | done when | model, effort, tool and plan, as Opus 5.5
-  High (Claude Code, Max 5x) | estimate, % of window (low / likely / high) |
-  actual % | run time, estimated / actual | basis.
+  stage | status | done when | runs as | model, effort, tool and plan, as
+  Opus 5.5 High (Claude Code, Max 5x) | estimate, % of window (low / likely
+  / high) | actual % | run time, estimated / actual | basis.
+  Runs as is executor for an unattended run of a written plan, and
+  interactive for the rest.
   The estimates are written before the stage starts and never revised;
   actuals are filled in at the stage boundary as one number, "unknown" when
   there was no reading.
@@ -246,7 +248,9 @@ Add a decision log limited to choices where a real alternative existed
   with its heartbeat or exit marker as evidence.
 
 THIS SESSION'S MODEL
-Run this session as the Deep planner in the effort table in
-references/estimates.md: it decides, routes and integrates.
+Run this session on Opus 5.5 at extra high effort: it decides, routes and
+integrates. Run it on Fable 5.2 High only when I ask for it. When neither
+is available, use another model from the role table in
+references/estimates.md at high effort, and say which.
 The prompts it prints carry their own tiers.
 If you are running below that, say so in your first reply.

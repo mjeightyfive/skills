@@ -1,0 +1,6 @@
+{"type":"user","timestamp":"2026-12-10T10:50:00.000Z","message":"fixture-transcript-text"}
+this line is not JSON
+{"type":"summary","summary":"an entry with no timestamp"}
+{"type":"assistant","timestamp":"2026-12-10T10:05:12.000Z","message":"first entry"}
+{"type":"user","timestamp":"2026-12-10T12:10:00.000Z","message":"third entry"}
+{"type":"assistant","timestamp":"2026-12-10T15:59:30.000Z","message":"last entry"}
