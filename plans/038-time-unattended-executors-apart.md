@@ -63,10 +63,10 @@ All must hold. Check a box only after the command was run and its output recorde
 - [ ] `node skills/scope/scripts/calibration.mjs advise --tool "Claude Code" --model opus --plan "Max 5x" --file test/fixtures/calibration/advise.jsonl` → the same two lines as recorded in step 1
 - [ ] `grep -c "0.5 to 6 min" skills/scope/references/estimates.md` → `1`
 - [ ] `node --test test/models.test.mjs test/livebench.test.mjs` → `# fail 0` (the generated regions of `estimates.md` are untouched)
-- [ ] `node scripts/session-cost.mjs` → the same six lines as recorded in step 1 (the always-loaded budget does not move), or about 7 tokens lower on every line under Decision 2's second option
+- [ ] `node scripts/session-cost.mjs` → the same six lines as recorded in step 1 (the always-loaded budget does not move)
 - [ ] `grep -c "strongest tier and high effort" skills/scope/SKILL.md` → `0`
 - [ ] `grep -c "median cost per row" skills/explore/SKILL.md` → `1`
-- [ ] `grep -c "past half the context window" skills/scope/SKILL.md` → `0` under Decision 2's recommended option; under its other option, `grep -c "150k" template/AGENTS.md AGENTS.md` → `template/AGENTS.md:0` and `AGENTS.md:0`
+- [ ] `grep -c "past half the context window" skills/scope/SKILL.md` → `0`
 - [ ] `head -1 "$TMPDIR/plan-038/review.txt"` → `BLOCKING: 0`
 
 ## Decision for the author
@@ -75,7 +75,7 @@ Record the answers here, with the date, before step 2.
 
 **Decided by the author on 2026-12-10**
 - Decision 1: an optional `run` key on estimate rows, and an optional "Runs as" column in stage tables.
-- Decision 2: `/scope` follows the Long runs rule in `AGENTS.md`, so one size, about 150k tokens or half the context window, is set in one place.
+- Decision 2: `/scope` follows the Long runs rule in `AGENTS.md`, so one size is set in one place. Plan 036 cut "or half the context window" from Long runs to keep the always-loaded rules from growing, so that size is now "past about 150k tokens, or after 4 hours of activity". The author confirmed this on 2026-12-10 after wave 1.
 
 1. **How does a row say it was an executor run?**
    - **An optional `run` key on estimate rows, and an optional "Runs as" column in stage tables
@@ -84,8 +84,8 @@ Record the answers here, with the date, before step 2.
    - **Read it from the `stage` text, such as a stage name that starts "executor:"** — pro: no new
      key. Con: a typo in free text silently moves a sample into the wrong group.
 2. **Which size moves a session to a fresh one: the one in Long runs, or half the context
-   window?** Step 8 waits on this. Long runs (`template/AGENTS.md:69`, `AGENTS.md:93`) says "about
-   150k tokens, or half the context window", and plan 036 keeps both. `/scope` says half the
+   window?** Long runs (`template/AGENTS.md:69`, `AGENTS.md:93`) now says "past about 150k
+   tokens, or after 4 hours of activity", because plan 036 cut "or half the context window". `/scope` says half the
    context window when it has no usage reading (`skills/scope/SKILL.md:226-228`), but its
    delegation test follows Long runs (`:148-150`). On a 1M window that is 150k against 500k.
    - **`/scope` follows Long runs (recommended)** — pro: one size, set in one place, which `/scope`
@@ -172,9 +172,7 @@ Record the answers here, with the date, before step 2.
 **In scope**: `skills/scope/scripts/calibration.mjs`, `test/calibration.test.mjs`,
 `test/fixtures/calibration/executor.jsonl` (create), `skills/scope/references/estimates.md`
 (WINDOW only), `skills/scope/SKILL.md` (lines 226-228 and 247-250 only), `skills/explore/SKILL.md`
-(lines 43-46 only). Only under Decision 2's second option: `template/AGENTS.md` (the Long runs
-sentence named in step 8 only) and `AGENTS.md` (only through `node scripts/sync-agents-md.mjs`),
-instead of `skills/scope/SKILL.md` lines 226-228.
+(lines 43-46 only).
 
 **Out of scope**:
 - `adviseUsage` and every usage sample: window points do not depend on whether a person waits.
@@ -283,23 +281,14 @@ Keep "median cost per row" on one line, so the Done check finds it.
 ### Step 8: Give one size for the move to a fresh session
 
 This step comes from plan 040's baseline audit, finding B19, and follows Decision 2. It is in this
-plan, in wave 2, and not in a wave 1 plan, because its two options edit two files that two
-different wave 1 plans own: `skills/scope/SKILL.md` (plan 039) and `template/AGENTS.md` (plan 036).
-Any wave 1 home would make two plans in that wave touch one file under one of the options.
+plan, in wave 2, because plan 039 edited `skills/scope/SKILL.md` in wave 1.
 
-- **Recommended option.** In `skills/scope/SKILL.md:227-228`, replace "go to HANDOFF at / the
+In `skills/scope/SKILL.md:227-228`, replace "go to HANDOFF at / the
   first stage boundary past half the context window." with "go to HANDOFF at / the first stage
   boundary past the size at which Long runs in AGENTS.md / moves to a fresh session.", the same
-  words as `:148-150`.
-- **Other option.** In `template/AGENTS.md`, in the Long runs paragraph plan 036 wrote, replace
-  "past about 150k tokens or half the context window" with "past half the context window". This
-  replaces text and adds none. Then run `node scripts/sync-agents-md.mjs`. If plan 036's step 6
-  already dropped "or half the context window", STOP: the two sizes then already differ in another
-  way, and the decision needs asking again.
+  words as `:148-150`. Do not edit `template/AGENTS.md`: its Long runs size stays as plan 036 left it.
 
-**Verify**: recommended option: `grep -c "past half the context window" skills/scope/SKILL.md` →
-`0`. Other option: `grep -c "150k" template/AGENTS.md AGENTS.md` → `template/AGENTS.md:0` and
-`AGENTS.md:0`, and `node scripts/sync-agents-md.mjs --check` → exit 0.
+**Verify**: `grep -c "past half the context window" skills/scope/SKILL.md` → `0`.
 
 ### Step 9: Fresh review
 
@@ -341,7 +330,6 @@ either way is deleted. The existing tests at `:193-205` must pass unchanged.
   `estimates.md:70-75`.
 - An existing test in `test/calibration.test.mjs` needs a changed expected value to pass.
 - Plan 036 or plan 039 is not DONE in `plans/README.md`.
-- Decision 2 has no recorded answer when step 8 starts.
 
 ## Report back
 
@@ -356,7 +344,7 @@ Use **Needs you**, **Changed**, **Found** and **Not verified**, as `AGENTS.md` s
   log its estimate. A later change can ask it to add `"run": "executor"` when it runs unattended.
 - The always-loaded budget does not move: `estimates.md` loads only when a session reads it, and
   `/scope` and `/explore` set `disable-model-invocation: true`, so their bodies load only when
-  called. Under Decision 2's second option, the always-loaded cost falls by about 7 tokens.
+  called.
 - B7 asks for a measurement this plan does not run: compare the coordinating session's usage at
   high and at medium effort, from the `effort` key that calibration rows already record
   (`skills/scope/scripts/calibration.mjs:19-22`). If medium costs less with no loss, change the

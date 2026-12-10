@@ -44,7 +44,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 035 | [Pin the fetched writing rules, and let the skim check read tables and CRLF files](035-pin-the-writing-rules-and-skim-tables.md) | P3 | S | 1 / 3 / 5 on Max 5x (guess) | none | DONE |
 | 036 | [Keep one task per session, name every helper's model, and set effort by tier](036-one-task-per-session-and-named-helpers.md) | P1 | M | 2 / 4 / 6 on Max 5x (scaled from waves 1 to 4) | 040's first audit; two decisions, recorded 2026-12-10 | DONE |
 | 037 | [Warn when a project's own rules pass a token budget](037-budget-for-a-projects-own-rules.md) | P1 | M | 2 / 4 / 6 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | DONE |
-| 038 | [Time unattended executor runs apart from interactive stages](038-time-unattended-executors-apart.md) | P2 | M | 2 / 3 / 5 on Max 5x (scaled from waves 1 to 4) | 036 (same `estimates.md`), 039 (same `skills/scope/SKILL.md` and `skills/explore/SKILL.md`); decision 1 recorded 2026-12-10, decision 2 open | TODO |
+| 038 | [Time unattended executor runs apart from interactive stages](038-time-unattended-executors-apart.md) | P2 | M | 2 / 3 / 5 on Max 5x (scaled from waves 1 to 4) | 036 (same `estimates.md`), 039 (same `skills/scope/SKILL.md` and `skills/explore/SKILL.md`); two decisions, recorded 2026-12-10 | DONE |
 | 039 | [Replace the handoff's self-check pass with a path check, and the capital-letter rules in `/improve` with their reasons](039-remove-the-self-check-ritual-and-shouting.md) | P2 | S | 1 / 1 / 2 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | DONE |
 | 040 | [Measure the harness before and after plans 036 to 039](040-measure-the-harness.md) | P1 | M | 2 / 4 / 8 on Max 5x, two audits (scaled from waves 1 to 4) | none for the first audit; 036 to 039 for the second; one decision, recorded 2026-12-10 | IN PROGRESS, steps 1–4 verified |
 
@@ -154,8 +154,8 @@ because no audit has a measured sample. About 15 min to 1 h 10 min in all.
 - **Wave 0 runs first, alone.** Plan 040's baseline must read the harness before plans 036, 037
   and 039 change it. Wave 3 runs only after 038 is DONE.
 - **Plan 038 runs in wave 2, after 036 and 039.** It edits `estimates.md` after 036, and
-  `skills/scope/SKILL.md` and `skills/explore/SKILL.md` after 039. Its Decision 2 is still open,
-  and its step 8 waits on it.
+  `skills/scope/SKILL.md` and `skills/explore/SKILL.md` after 039. The author answered its
+  Decision 2 after wave 1, as the wave 2 record below says.
 - **Executors do not edit this index.** Several run at once, so the coordinating session updates
   each row after the run and its review. Plan 040 is the one exception: it runs alone in waves 0
   and 3, and edits only its own row and the "Harness audit findings" section it creates.
@@ -192,6 +192,22 @@ printed prompt line told parallel streams to write the plan file. And the window
 037 found one: `update` crashed when `CLAUDE.md` linked to a folder. The Haiku review of 039
 found none. The always-loaded count fell by 6 tokens in every profile, `core` from 5,828 to
 5,822, all from `template/AGENTS.md`. The gate passed in 19.1 s.
+
+Wave 2, measured on 2026-12-10 from 11:42 to 11:50 (`/usage`, whole percentages): the 5-hour window
+went from 15 % to 18 % and the week from 49 % to 50 %. The 3 window points cover the executor, one
+Opus review and the coordinating session, against the 2 / 3 / 5 guess for plan 038. Before the wave,
+the author answered plan 038's decision 2: `/scope` follows Long runs, which plan 036 had cut to
+"past about 150k tokens, or after 4 hours of activity". The executor ran 167 s against a guess of 1 to
+6 min. The Opus review took 4 min 30 s and found no blocking problem. With the change undone, it saw
+all three new tests fail. It ran the old and the new script on the same logs, which have no `run`
+key, 732 runs in all, and found no difference.
+
+The review left six notes for later work. A "Runs as" cell other than "executor" counts as
+interactive without a warning, as step 3 asks, and the column is found only by the exact header
+"Runs as". The `--plans` help, the `/scope` stage table and CALIBRATION ROWS in `estimates.md` do
+not name the column yet. No test covers the new help text, three sentences could be plainer, and
+usage samples still mix both kinds of run, as the plan's scope says. The always-loaded count did
+not move, `core` 5,822. The gate passed in 19.0 s.
 
 ## Harness audit findings
 
