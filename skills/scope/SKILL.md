@@ -1,6 +1,6 @@
 ---
 name: scope
-description: "Scope a larger task to the usage limits: read usage and past estimates, stage and budget the work against a reserve, route chunks to model tiers, verify with a fresh agent, print prompts for other sessions, and hand off when a stage does not fit. Use ONLY when the user types /scope or explicitly asks for a staged, budgeted run. Do NOT use for questions or small jobs, or for a choice between approaches, which is /explore."
+description: "Scope a larger task to the usage limits: read usage and past estimates, stage and budget the work against a reserve, route chunks to model tiers, verify with a fresh agent, print prompts for other sessions, and hand off when a stage does not fit. Use when the user types /scope or asks for a staged, budgeted run. Not for questions or small jobs, or for a choice between approaches, which is /explore."
 disable-model-invocation: true
 ---
 
@@ -90,7 +90,7 @@ RESERVE
   Size everything against the usable budget, never the raw remainder, and
   never count on extra usage.
 - The reserve pays for five things, in this order: the plan file update,
-  the result rows, the handoff, its second pass, the report. If it
+  the result rows, the handoff, its path check, the report. If it
   runs short, cut from the end of that list.
 
 STAGE THE WORK

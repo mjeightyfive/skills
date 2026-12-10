@@ -40,3 +40,4 @@ Local changes:
 - Vetting does not open a line a secret scanner flagged, as the playbook's Security section says.
 - The folder is chosen before the vetted findings are written to `findings.md`, and a later run offers to resume from that file.
 - Three leftovers: the subagent cap names clusters of related categories, the effort keyword list includes `standard`, and the plan template drops the Issue line.
+- Hard Rules 1, 2 and 4 give their reason instead of a bold Never, the subagent brief says why it always includes the Finding format, Phase 2 starts subagents only when the effort level allows them and names their model and effort, and the description drops its capitals.

@@ -3,7 +3,7 @@ Write one whenever the session ends with a stage later, parked or
 unfinished. Ask me first; unattended, write it without asking. Write it
 as a `## Handoff` section at the end of the plan file, replacing any
 earlier one. Record the handoff's estimate before writing it and its
-actual after the second pass, as CALIBRATION ROWS says.
+actual after that check, as CALIBRATION ROWS says.
 
 Write a handoff document that lets another AI continue this work in a fresh
 session with zero loss of context. The reader is a model, not a person: no
@@ -40,5 +40,6 @@ Structure:
 
 End the document with: "Ask before assuming — flag anything ambiguous above."
 
-Then do a second pass answering "What did you leave out that I'd miss?" and
-add the answer to the same section under that heading.
+Then check every path and command the handoff names: `ls` each path, and
+`command -v` each program or `ls` each script a command runs. Fix or mark
+as missing any that does not exist before the session ends.

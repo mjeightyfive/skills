@@ -1,6 +1,6 @@
 ---
 name: explore
-description: "Settle a choice between approaches by building each one and measuring it: up to eight hypotheses, each in its own throwaway local clone with a success test, run in parallel inside a budget, logged to plans/experiments.md, with the pick left to the user and the chosen patch applied. Use ONLY when the user types /explore or explicitly asks to try the options and measure them. Do NOT use for questions, small jobs or a plain search of the codebase."
+description: "Settle a choice between approaches by building each one and measuring it: up to eight hypotheses, each in its own throwaway local clone with a success test, run in parallel inside a budget, logged to plans/experiments.md, with the pick left to the user and the chosen patch applied. Use when the user types /explore or asks to try the options and measure them. Not for questions, small jobs or a plain search of the codebase."
 disable-model-invocation: true
 ---
 
