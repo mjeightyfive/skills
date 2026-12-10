@@ -42,10 +42,10 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 033 | [Let `/explore` apply its own skip rule, and keep variant output out of the patches](033-let-explore-apply-its-skip-rule.md) | P2 | S | 1 / 1 / 3 on Max 5x (guess) | 027 (tier names) | DONE |
 | 034 | [Make seven checks able to fail, and keep the gate from waiting out real deadlines](034-make-the-checks-able-to-fail.md) | P2 | M | 3 / 6 / 10 on Max 5x (guess) | 027, 031 (same tests); one decision inside | DONE |
 | 035 | [Pin the fetched writing rules, and let the skim check read tables and CRLF files](035-pin-the-writing-rules-and-skim-tables.md) | P3 | S | 1 / 3 / 5 on Max 5x (guess) | none | DONE |
-| 036 | [Keep one task per session, name every helper's model, and set effort by tier](036-one-task-per-session-and-named-helpers.md) | P1 | M | 2 / 4 / 6 on Max 5x (scaled from waves 1 to 4) | 040's first audit; two decisions, recorded 2026-12-10 | TODO |
-| 037 | [Warn when a project's own rules pass a token budget](037-budget-for-a-projects-own-rules.md) | P1 | M | 2 / 4 / 6 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | TODO |
+| 036 | [Keep one task per session, name every helper's model, and set effort by tier](036-one-task-per-session-and-named-helpers.md) | P1 | M | 2 / 4 / 6 on Max 5x (scaled from waves 1 to 4) | 040's first audit; two decisions, recorded 2026-12-10 | DONE |
+| 037 | [Warn when a project's own rules pass a token budget](037-budget-for-a-projects-own-rules.md) | P1 | M | 2 / 4 / 6 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | DONE |
 | 038 | [Time unattended executor runs apart from interactive stages](038-time-unattended-executors-apart.md) | P2 | M | 2 / 3 / 5 on Max 5x (scaled from waves 1 to 4) | 036 (same `estimates.md`), 039 (same `skills/scope/SKILL.md` and `skills/explore/SKILL.md`); decision 1 recorded 2026-12-10, decision 2 open | TODO |
-| 039 | [Replace the handoff's self-check pass with a path check, and the capital-letter rules in `/improve` with their reasons](039-remove-the-self-check-ritual-and-shouting.md) | P2 | S | 1 / 1 / 2 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | TODO |
+| 039 | [Replace the handoff's self-check pass with a path check, and the capital-letter rules in `/improve` with their reasons](039-remove-the-self-check-ritual-and-shouting.md) | P2 | S | 1 / 1 / 2 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | DONE |
 | 040 | [Measure the harness before and after plans 036 to 039](040-measure-the-harness.md) | P1 | M | 2 / 4 / 8 on Max 5x, two audits (scaled from waves 1 to 4) | none for the first audit; 036 to 039 for the second; one decision, recorded 2026-12-10 | IN PROGRESS, steps 1–4 verified |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
@@ -180,6 +180,18 @@ audit, 2026-12-10". Seven became new steps: B3, B14 and B15 in plan 039, B17 in 
 B7, B12 and B19 in plan 038. The window and weekly readings were not taken in that session. The
 author answered every decision of plans 036, 037, 039 and 040, and decision 1 of plan 038, on
 2026-12-10, each with the recommended option.
+
+Wave 1, measured on 2026-12-10 from 11:26 to 11:36 (`/usage`, whole percentages): the 5-hour window
+went from 7 % to 13 % and the week from 48 % to 49 %. The 6 window points cover the three
+executors, two Opus reviews with one re-review round each, one Haiku review, and the coordinating
+session, against the 5 / 9 / 14 guess for the wave. The executors ran 75 s (036), 156 s (037)
+and 113 s (039), against guesses of 2 to 6 min and 0.5 to 2 min. The Opus review of 036 found
+three blocking problems. The helper rule forbade the fresh reviews that Verifying requires. The
+printed prompt line told parallel streams to write the plan file. And the window check had lost
+"minus the handoff reserve". The fixes used both fallback cuts of its step 6. The Opus review of
+037 found one: `update` crashed when `CLAUDE.md` linked to a folder. The Haiku review of 039
+found none. The always-loaded count fell by 6 tokens in every profile, `core` from 5,828 to
+5,822, all from `template/AGENTS.md`. The gate passed in 19.1 s.
 
 ## Harness audit findings
 
