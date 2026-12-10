@@ -3,8 +3,8 @@ import { createHash } from 'node:crypto';
 export const ROUTING_BEGIN = '<!-- skills:begin -->';
 export const ROUTING_END = '<!-- skills:end -->';
 
-const POLICY_BEGIN = (id) => `<!-- skills:policy:${id}:begin`;
-const POLICY_END = (id) => `<!-- skills:policy:${id}:end -->`;
+export const POLICY_BEGIN = (id) => `<!-- skills:policy:${id}:begin`;
+export const POLICY_END = (id) => `<!-- skills:policy:${id}:end -->`;
 
 const ANY_BEGIN_RE = /<!-- skills:(?:policy:[a-z0-9-]+:)?begin(?:\s+hash="[a-f0-9]+")? -->/g;
 

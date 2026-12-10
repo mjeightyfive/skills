@@ -9,6 +9,7 @@ import { isSkillsCheckout, refreshModels } from './models.mjs';
 import { runCalibration } from './calibration.mjs';
 import { readConsumers, updateProjects } from './consumers.mjs';
 import { deadlineFromEnv, isOwnSource, staleAuditReport } from './stale-audits.mjs';
+import { projectRulesReport } from './project-rules.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -952,6 +953,9 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           Snapshot the description size of each upstream skill for the session cost measure.
   ${c.cyan('list')}    [--profile core]
           Show what a profile resolves to, and what is excluded and why.
+  ${c.cyan('rules')}
+          Count the tokens of this project's own rules in AGENTS.md and CLAUDE.md, outside
+          the generated blocks, and name the largest sections above the budget. Read-only.
   ${c.cyan('global')}
           Install the user-level skills once.
   ${c.cyan('bundle')}  <skill> [--out <dir>]
@@ -1112,6 +1116,11 @@ if (invokedDirectly) {
       applyTemplateSettings();
       writeAgents(target);
       warnClaudeLink();
+      {
+        const [summary, warning] = projectRulesReport(CWD);
+        console.log(c.dim(summary));
+        if (warning) console.error(c.yellow('warn') + ' ' + warning);
+      }
       console.log(`\n${c.dim('Now run')} skills-setup audit ${c.dim('to catch skills upstream added since you last looked.')}`);
       break;
     }
@@ -1161,6 +1170,9 @@ if (invokedDirectly) {
       list(arg('--profile') ?? recorded ?? 'core');
       break;
     }
+    case 'rules':
+      for (const line of projectRulesReport(CWD)) console.log(line);
+      break;
     case 'calibration':
       runCalibration(process.argv.slice(3));
       break;

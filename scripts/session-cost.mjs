@@ -3,15 +3,13 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePolicySections, syncAgentsMd } from '../bin/agents-md.mjs';
 import { DESCRIPTIONS_FILE, resolveProfile, routingBlock, skillEntry, userInvokedRefs } from '../bin/cli.mjs';
+import { tokens } from '../bin/project-rules.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('../skills.json'));
 
-// Measured on 2026-12-07: Claude Code's context report put 26,345 characters of instruction files at 8,719 tokens.
-const CHARS_PER_TOKEN = 3;
 // Claude Code cuts each entry of its skill list at this many characters.
 const ENTRY_CAP = 1536;
-const tokens = (chars) => Math.round(chars / CHARS_PER_TOKEN);
 
 const defaults = {
   template: () => read('../template/AGENTS.md'),
