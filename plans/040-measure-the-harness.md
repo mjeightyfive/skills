@@ -17,6 +17,7 @@
 - **Effort**: M
 - **Tier and model**: Standard — plan: Opus 5.5 High (Claude Code) · execute: Opus 5.5 High (Claude Code) · review: Haiku 5.5 (Claude Code)
 - **Estimate**: 1 / 2 / 4 % of the Max 5x 5-hour window for each of the two audits, 2 / 4 / 8 in all, review and coordination included. Basis: a 2 / 4 / 7 guess per audit scaled by 0.6, the measured ratio of window points used to the likely guess over waves 1 to 4 of plans 026 to 035 (`plans/README.md:121-124`). The audits are a new kind of work with no sample, so the guess part is wide. `calibration advise` was not run while writing this plan, because it needed an approval this session could not get. Run time 5 to 20 min per audit (guess: no executor in the earlier waves ran an audit).
+- **Actual, wave 3**: 3 points of the Max 5x 5-hour window (19 % to 22 %) and under one weekly point (50 % to 50 %), for both second audits, the record, one Haiku review and the gate, on Opus 5.5 High in Claude Code. Wave 0 took no readings.
 - **Risk**: LOW — this plan reads the harness and writes only its own file and the index.
 - **Depends on**: none for steps 1 to 4. Steps 5 to 8 read the changes of plans 036, 037, 038 and 039, and start only when all four are DONE.
 - **Category**: direction
@@ -54,13 +55,13 @@ Two further changes are kept back until this plan has measured the first four:
 All must hold. Check a box only after the command was run and its output recorded.
 
 - [x] `grep -c "^## Baseline audit" plans/040-measure-the-harness.md` → `1` (2026-12-10)
-- [ ] `grep -c "^## Second audit" plans/040-measure-the-harness.md` → `1`
-- [ ] `grep -c "^## Comparison" plans/040-measure-the-harness.md` → `1`
+- [x] `grep -c "^## Second audit" plans/040-measure-the-harness.md` → `1` (2026-12-10)
+- [x] `grep -c "^## Comparison" plans/040-measure-the-harness.md` → `1` (2026-12-10)
 - [x] `grep -c "^## Harness audit findings" plans/README.md` → `1` (2026-12-10)
-- [ ] `grep -c "^| H" plans/README.md` → the number of open findings that the Comparison section reports
-- [ ] `node --test test/generic.test.mjs` → `# fail 0`
-- [ ] `head -1 "$TMPDIR/plan-040/review.txt"` → `BLOCKING: 0`
-- [ ] `git status --short` → only `plans/040-measure-the-harness.md` and `plans/README.md` changed by this plan
+- [x] `grep -c "^| H" plans/README.md` → the number of open findings that the Comparison section reports (2026-12-10: `4`)
+- [x] `node --test test/generic.test.mjs` → `# fail 0` (2026-12-10: printed as `ℹ fail 0`)
+- [x] `head -1 "$TMPDIR/plan-040/review.txt"` → `BLOCKING: 0` (2026-12-10)
+- [x] `git status --short` → only `plans/040-measure-the-harness.md` and `plans/README.md` changed by this plan (2026-12-10)
 
 ## Baseline audit, 2026-12-10
 
@@ -220,6 +221,201 @@ no file: wave 1 is 036, 037 and 039, and wave 2 is 038.
   (`skills/improve/SKILL.md:58-66`). The author chooses how complete the audit is by choosing the
   level.
 
+## Second audit, 2026-12-10
+
+After plans 036 to 039, both audits found 8 problems, down from 19: 7 in how the harness runs
+work, and 1 in how its text is written. Four are the baseline's cases where the audit does not fit
+this harness, and they stay as they are. Two are baseline findings that the plans narrowed but did
+not close, and two are new. No audited file was edited: the Outcome column gives each open
+finding's proposed change, and step 8 turns it into a row in `plans/README.md`.
+
+### How the audits ran
+
+- **Invocation.** The same as the baseline: `/claude-api harness-audit` and `/claude-api
+  prompt-audit`, each following its guide, `shared/harness-audit.md` or `shared/prompt-audit.md`,
+  in order. Both ran in one session, on Opus 5.5 at high effort, on the main account.
+- **Tree.** Commit `36aada9`, with a clean working tree before the audits. The drift check listed
+  the changes of plans 036 to 039 in 10 harness files. Every A-line below points at this commit;
+  the B-lines in the baseline point at `8477a63`.
+- **Scope and target model.** The same files as the baseline, and Opus 5.5 as the target again,
+  so that the two audits judge each line against the same notes. Where a role runs on another
+  model, the finding says so.
+- **Not audited.** The same files as the baseline. Env, credential and key files, coding agents'
+  settings files and MCP server entries were not audited, and any search match in them was
+  discarded, so check any setting or model ID kept only there.
+- **No git history.** Left out on purpose, so that both audits judge where a line came from in the
+  same way. The plan files and `plans/README.md` record the origin of every changed line.
+- **Not applicable.** Group 4 of the prompt audit, as in the baseline: no audited file builds an
+  API request.
+- **Nothing was run.** This audit did not run your code or prompts, so it has not measured what
+  any change does on your project. Test each change before you rely on it.
+
+### Measured context
+
+`node scripts/session-cost.mjs`, which counts 3 characters as one token:
+
+```
+core: 5822 tokens (5157 AGENTS.md, 310 routing, 355 descriptions; 7 skills, 3 listed)
+web: 6498 tokens (5157 AGENTS.md, 450 routing, 891 descriptions; 22 skills, 11 listed)
+motion: 6659 tokens (5157 AGENTS.md, 451 routing, 1051 descriptions; 35 skills, 12 listed)
+cli: 5821 tokens (5157 AGENTS.md, 309 routing, 355 descriptions; 7 skills, 3 listed)
+mobile: 6133 tokens (5157 AGENTS.md, 335 routing, 641 descriptions; 9 skills, 5 listed)
+swift: 6012 tokens (5157 AGENTS.md, 335 routing, 520 descriptions; 8 skills, 4 listed)
+```
+
+Word counts (`wc -w`): `AGENTS.md` 2,925; `skills/scope/SKILL.md` 2,583; `estimates.md` 2,358;
+`handoff.md` 374; `prompts.md` 396; `skills/explore/SKILL.md` 1,264; `skills/improve/SKILL.md`
+2,448; `skills/correct/SKILL.md` 905; `skills/drive/SKILL.md` 1,396;
+`skills/plain-english/SKILL.md` 986; 15,635 in all.
+
+The usage tool's 7-day shares, read on 2026-12-10 before the audits: 63 % of usage in sessions
+that should have started fresh after a task switch; 41 % in sessions active over 8 or more hours;
+25 % with a consumer project's 10,000-token rules file; 25 % in general-purpose helper agents whose
+model nobody chose. Its 24-hour shares were 54 %, 24 %, 26 % and 17 %.
+
+### Harness audit findings
+
+The categories and columns are the baseline's.
+
+| # | File:line | What is wrong | Category | Confidence | Severity | Outcome |
+|---|---|---|---|---|---|---|
+| A1 | `AGENTS.md:131` (`template/AGENTS.md:106`); `skills/improve/SKILL.md:125` | Unchanged from B5: a fresh agent reviews every change that alters behaviour, and `review-plan` has a fresh subagent read a plan with no other context. | H1 Reviewer on every step | n/a | n/a | (d), as for B5 |
+| A2 | `AGENTS.md:93` (`template/AGENTS.md:69`) | B6, with plan 036's wording: a session moves to a fresh one on an unrelated request, past about 150k tokens, or after 4 hours of activity. The audit again reads this as a guard against a model that gets worse as its context fills. | H1 Context resets | Low: plan 036 records a cost reason, not a model failure | Low | (d), as for B6 |
+| A3 | `skills/scope/SKILL.md:249-251`; `skills/scope/references/estimates.md:44` | B7, narrowed: the `/scope` session has no fixed "high effort" now. It runs as the Deep planner in the effort table, Fable 5.2 High. No test of that role at medium is recorded, and plan 038's Maintenance notes leave that test to a later plan. Fable 5.2's own notes say to start at high, so the finding holds only against the Opus 5.5 target. | H3 Effort set once, a value to measure | Low: origin recorded in plan 038 | Low | Open. Run a few real `/scope` plans at medium and at high, and compare the cost per finished plan and what their reviews find. |
+| A4 | `skills/scope/references/estimates.md:147-153` | B8, narrowed: WINDOW now times unattended executor runs apart (`:136-140`), and `calibration advise --run executor` reads them. STAGE REPORTS still scales the time left of all remaining stages by one factor. Its command has no `--run`, so it prints the interactive factor, which then scales executor stages too. | H3 Limits sized for another kind of run | Medium: the ten executors of plans 026 to 035 ran 8 to 70 times faster than their estimates (`plans/README.md:85-125`) | Low: an executor stage now starts from the measured 0.5 to 6 min range | Open. Sum interactive and executor stages apart in the time-left line, each scaled by its own `advise` line. |
+| A5 | `skills/scope/SKILL.md:36-41` | Unchanged from B9: two liveness checks per unattended run, about one minute and a few minutes after launch. | H3 Fire, then poll | Low | Low | (d), as for B9 |
+| A6 | `AGENTS.md:93` (`template/AGENTS.md:69`) | New with plan 036: "after 4 hours of activity" asks the model to hand off at a session age it is never shown. Nothing in the audited files tells it when the session started, and "activity", meaning hours with at least one call, is defined only in plan 036's Decision 1. So the rule may not fire in the long sessions it was written for. | H3 A time limit the model is never shown | Medium: the mechanism applies, and no audited file shows the time | Medium: it targets the 41 % share of sessions active over 8 or more hours | Open. First check whether the tool shows the model a session's age. If not, say how to read it, such as a start time written into the task file that Long runs already keeps, compared with `date` at each stage boundary. |
+| A7 | `skills/improve/SKILL.md:47`; `skills/scope/references/estimates.md:44`, `:76-78` | New with plans 036 and 039: `/improve` takes its audit helpers' model "from the effort table", but the table has no helper row. Its Deep row lists repo audits, with Opus 5.5 High to execute. The helper line below the role table sends a helper that reads or searches to Haiku 5.5. The same launch can get either model. | H2 Delegation | Low: an audit helper reads, searches and judges, so either reading holds | Low | Open. Point `:47` at the helper line, and say whether an audit helper counts as reading and searching. |
+
+### Prompt audit findings
+
+| # | File:line | What is wrong | Category | Confidence | Severity | Outcome |
+|---|---|---|---|---|---|---|
+| A8 | `skills/improve/SKILL.md:66` | Unchanged from B18: the `quick` level presents only the top ~6 high-confidence findings. | Re-baseline | Low | Low | (d), as for B18 |
+
+The capital letters, the bold "Never" lines without a reason, the duplicated search order, the
+severity filter in reviews and the two sizes for a fresh session are gone. A search for the
+Group 1a words in capitals, `grep -nE '\b(MUST|NEVER|ALWAYS|CRITICAL|IMPORTANT|ONLY|NOT|WHOLE|FILES|ONE|STOP)\b'`
+over the audited files, finds only a phrase quoted from the plan template at
+`skills/improve/SKILL.md:113`, and "ONE" at `skills/drive/SKILL.md:43`, which carries its reason;
+the baseline kept both. The
+user-level rules file has no finding, as in the baseline: its git rules repeat `AGENTS.md` and
+agree, and its Writing section is now a short pointer, as plan 036's Decision 2 asked.
+
+### Counts by category
+
+| Audit | Category | Baseline | Second |
+|---|---|---|---|
+| Harness | H1 Guards the model no longer needs | 3 (B5, B6, B11) | 2 (A1, A2) |
+| Harness | H2 Delegation | 3 (B1, B2, B3) | 1 (A7) |
+| Harness | H2 Verification | 1 (B4) | 0 |
+| Harness | H3 Mechanics that break on newer models | 4 (B7, B8, B9, B12) | 4 (A3, A4, A5, A6) |
+| Harness | H4 Problems on any model | 0 | 0 |
+| Harness | Worth adding | 1 (B10) | 0 |
+| Prompt | 1a Pressure language | 3 (B13, B14, B15) | 0 |
+| Prompt | 1b to 1g Scaffolds, over-specification, fossils | 0 | 0 |
+| Prompt | 2 Instruction files | 2 (B16, B19) | 0 |
+| Prompt | 3 Tool descriptions | 0 | 0 |
+| Prompt | 4 Request settings | not applicable | not applicable |
+| Prompt | Re-baseline from the target's notes | 2 (B17, B18) | 1 (A8) |
+
+Harness audit: 12 before, 7 after. Prompt audit: 7 before, 1 after. In all: 19 before, 8 after.
+
+## Comparison
+
+Thirteen of the 19 baseline findings are gone, four stay by the baseline's own reasoning, two are
+still open in a narrower form, and two are new. None got worse. The four open findings, A3, A4,
+A6 and A7, become rows H1 to H4 in `plans/README.md`. The always-loaded rules fell by 6 tokens in
+every profile, all in wave 1. The audited files grew by 264 words, almost all in files that load
+only when a skill runs.
+
+### What each status means
+
+- **Gone:** the second audit no longer finds it, and the check in the last column shows why.
+- **Still open:** the second audit finds it again, in a narrower form. It gets a row.
+- **Kept:** the second audit finds it again, but the baseline recorded why the audit does not fit
+  this harness ("Where the audit does not fit this harness"). Nothing changed that reasoning, so it
+  gets no row.
+- **New:** the baseline did not have it. Both new findings are in files that plans 036 and 039
+  changed, so under Decision 1 each becomes an open row and the change stays in place.
+
+### Size before and after
+
+| Profile | Baseline tokens | Second tokens | Change |
+|---|---|---|---|
+| core | 5,828 | 5,822 | −6 |
+| web | 6,504 | 6,498 | −6 |
+| motion | 6,665 | 6,659 | −6 |
+| cli | 5,827 | 5,821 | −6 |
+| mobile | 6,139 | 6,133 | −6 |
+| swift | 6,018 | 6,012 | −6 |
+
+All six profiles lost the same 6 tokens, all in the `AGENTS.md` part (5,163 to 5,157). Routing and
+descriptions did not change.
+
+| File | Baseline words | Second words | Change |
+|---|---|---|---|
+| `AGENTS.md` | 2,921 | 2,925 | +4 |
+| `skills/scope/SKILL.md` | 2,575 | 2,583 | +8 |
+| `skills/scope/references/estimates.md` | 2,210 | 2,358 | +148 |
+| `skills/scope/references/handoff.md` | 362 | 374 | +12 |
+| `skills/scope/references/prompts.md` | 392 | 396 | +4 |
+| `skills/explore/SKILL.md` | 1,236 | 1,264 | +28 |
+| `skills/improve/SKILL.md` | 2,388 | 2,448 | +60 |
+| `skills/correct/SKILL.md` | 905 | 905 | 0 |
+| `skills/drive/SKILL.md` | 1,396 | 1,396 | 0 |
+| `skills/plain-english/SKILL.md` | 986 | 986 | 0 |
+| All | 15,371 | 15,635 | +264 |
+
+`AGENTS.md` gained 4 words but became 19 bytes shorter (`wc -c`: 17,444 to 17,425), so its token
+count fell.
+
+### Finding by finding
+
+| Baseline | Second | Status | Plan that changed it | What shows it |
+|---|---|---|---|---|
+| B1 | — | gone | 036, step 2 | `AGENTS.md:93` says when a helper pays and names its model; no line tells every session to fan out. |
+| B2 | — | gone | 036, step 5 | `skills/scope/references/prompts.md:14-17`: the printed line no longer starts the work in a subagent. |
+| B3 | — | gone | 039, step 4 | `skills/improve/SKILL.md:47` starts helpers only when the level table allows them, and names their model. A7 is a new, narrower problem in the same line. |
+| B4 | — | gone | 039, step 2 | `skills/scope/references/handoff.md:43-45`: an `ls` and `command -v` check replaces the self-check pass. |
+| B5 | A1 | kept | none | The line is unchanged, and so is the reason it stays. |
+| B6 | A2 | kept | 036, step 2 | The baseline already counted the hours limit; the reason it stays is unchanged. |
+| B7 | A3 | still open | 038, step 6 | `skills/scope/SKILL.md:249-251` points at the table, but no test at medium is recorded. |
+| B8 | A4 | still open | 038, steps 2 to 5 | `estimates.md:136-140` times executors apart, but STAGE REPORTS at `:147-153` still uses one factor. |
+| B9 | A5 | kept | none | The line is unchanged, and so is the reason it stays. |
+| B10 | — | gone | 036, step 3 | `AGENTS.md:168`: Found asks for one line on any rule that was unclear or cost a step. |
+| B11 | — | gone | 037, steps 2 to 4 | `skills-setup rules` counts a project's own rules (`bin/cli.mjs:1173-1174`), and `init` and `update` warn past 3,000 tokens (`bin/cli.mjs:1120`, `bin/project-rules.mjs:10`). |
+| B12 | — | gone | 038, step 7 | `skills/explore/SKILL.md:43-48` sizes the default budget from the log's median measured cost. |
+| B13 | — | gone | 039, step 3 | `skills/improve/SKILL.md:18-21` give reasons, and no rule is written in capitals; the Group 1a search above finds only the quoted phrase at `:113` in this file. |
+| B14 | — | gone | 039, step 3 | `skills/scope/SKILL.md:3` has no capitals. |
+| B15 | — | gone | 039, step 5 | `skills/explore/SKILL.md:3` has no capitals. |
+| B16 | — | gone | 036, step 3 | The search order is only at `skills/scope/references/estimates.md:119-121`. |
+| B17 | — | gone | 036, step 3 | `AGENTS.md:209`: "A review lists every problem, blocking ones first". |
+| B18 | A8 | kept | none | The line is unchanged, and so is the reason it stays. |
+| B19 | — | gone | 038, step 8 | `skills/scope/SKILL.md:148-150` and `:226-229` both follow Long runs, which gives one size at `AGENTS.md:93`. |
+| — | A6 | new | 036, step 2 | `AGENTS.md:93` sets a 4-hour limit that no audited file shows the model how to measure. |
+| — | A7 | new | 036, step 4; 039, step 4 | `skills/improve/SKILL.md:47` and `estimates.md:76-78` can give one helper two different models. |
+
+Gone: 13. Kept: 4. Still open: 2. New: 2. Open rows for step 8: 4.
+
+### The two kept-back changes
+
+- **A fresh review at every stage boundary in `/scope`:** the second audit does not support it. Its
+  reviewer row counts a review on every step as added cost. It found no problem that a review per
+  stage would have caught, and the one review per change found blocking problems in plans 036 and
+  037 in wave 1 (`plans/README.md:184-194`).
+- **Goal-first plans for Opus executors:** the second audit cannot say. The plan template,
+  `skills/improve/references/plan-template.md`, was outside both audits' scope. A third audit that
+  adds it would answer the question.
+
+### What the usage tool shows
+
+The 7-day shares barely moved: 63 % to 63 % for sessions that should have started fresh, 40 % to
+41 % for sessions active over 8 or more hours, 25 % to 25 % for the consumer project's rules file,
+and 24 % to 25 % for helpers whose model nobody chose. Plans 036 to 039 landed on 2026-12-10 from
+11:26, so these 7-day shares still mostly count sessions from before them. They cannot show an
+effect yet. Read them again a week after the changes, on 2026-12-17.
+
 ## Decision for the author
 
 Record the answer here, with the date, before step 7.
@@ -338,21 +534,21 @@ Set this plan's row to `IN PROGRESS, steps 1–4 verified`.
 
 **Verify**: `grep -c "^## Harness audit findings" plans/README.md` → `1`.
 
-### Step 5: Run the second audits (wave 3)
+### Step 5: Run the second audits (wave 3) — done 2026-12-10
 
 Confirm `grep -cE "^\| 03[6-9] .*\| DONE \|$" plans/README.md` prints `4`. Then repeat step 2
 items 1 to 3 on the current tree, with the same invocations.
 
 **Verify**: each audit finished and printed its findings.
 
-### Step 6: Record the second audit (wave 3)
+### Step 6: Record the second audit (wave 3) — done 2026-12-10
 
 Add `## Second audit` after the baseline section, in the same form, numbering findings A1, A2 and
 so on.
 
 **Verify**: `grep -c "^## Second audit" plans/040-measure-the-harness.md` → `1`.
 
-### Step 7: Compare (wave 3)
+### Step 7: Compare (wave 3) — done 2026-12-10
 
 Add `## Comparison` after it, with:
 
@@ -367,7 +563,7 @@ Add `## Comparison` after it, with:
 
 **Verify**: `grep -c "^## Comparison" plans/040-measure-the-harness.md` → `1`.
 
-### Step 8: Turn each open finding into a row (wave 3)
+### Step 8: Turn each open finding into a row (wave 3) — done 2026-12-10
 
 For every finding marked still open or new in the Comparison, add one row to the "Harness audit
 findings" table in `plans/README.md`, numbered H1, H2 and so on, with status `open`. Set this

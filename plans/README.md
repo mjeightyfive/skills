@@ -46,7 +46,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 037 | [Warn when a project's own rules pass a token budget](037-budget-for-a-projects-own-rules.md) | P1 | M | 2 / 4 / 6 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | DONE |
 | 038 | [Time unattended executor runs apart from interactive stages](038-time-unattended-executors-apart.md) | P2 | M | 2 / 3 / 5 on Max 5x (scaled from waves 1 to 4) | 036 (same `estimates.md`), 039 (same `skills/scope/SKILL.md` and `skills/explore/SKILL.md`); two decisions, recorded 2026-12-10 | DONE |
 | 039 | [Replace the handoff's self-check pass with a path check, and the capital-letter rules in `/improve` with their reasons](039-remove-the-self-check-ritual-and-shouting.md) | P2 | S | 1 / 1 / 2 on Max 5x (scaled from waves 1 to 4) | 040's first audit; one decision, recorded 2026-12-10 | DONE |
-| 040 | [Measure the harness before and after plans 036 to 039](040-measure-the-harness.md) | P1 | M | 2 / 4 / 8 on Max 5x, two audits (scaled from waves 1 to 4) | none for the first audit; 036 to 039 for the second; one decision, recorded 2026-12-10 | IN PROGRESS, steps 1–4 verified |
+| 040 | [Measure the harness before and after plans 036 to 039](040-measure-the-harness.md) | P1 | M | 2 / 4 / 8 on Max 5x, two audits (scaled from waves 1 to 4) | none for the first audit; 036 to 039 for the second; one decision, recorded 2026-12-10 | DONE |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 
@@ -215,6 +215,10 @@ Plan 040 keeps this table: one row per finding that its second audit still finds
 
 | # | Finding | File:line | First seen | Status |
 |---|---|---|---|---|
+| H1 | The `/scope` session runs as the Deep planner, Fable 5.2 High, and no test of that role at medium is recorded. Fable 5.2's notes start at high; the Opus 5.5 notes the audit uses start at medium. Plan 040, A3. | `skills/scope/SKILL.md:249-251`; `skills/scope/references/estimates.md:44` | 2026-12-10, baseline B7 | open |
+| H2 | STAGE REPORTS scales the time left of every remaining stage by one factor, from a command without `--run`, so executor stages get the interactive factor. Plan 040, A4. | `skills/scope/references/estimates.md:147-153` | 2026-12-10, baseline B8 | open |
+| H3 | Long runs hands a session off "after 4 hours of activity", but nothing shows the model a session's age, and "activity" is defined only in plan 036. Plan 040, A6. | `AGENTS.md:93` (`template/AGENTS.md:69`) | 2026-12-10, second audit A6 | open |
+| H4 | `/improve` takes its audit helpers' model "from the effort table", which has no helper row. Its Deep row and the helper line below the role table give two different models. Plan 040, A7. | `skills/improve/SKILL.md:47`; `skills/scope/references/estimates.md:44`, `:76-78` | 2026-12-10, second audit A7 | open |
 
 ## Older plans without a number
 
