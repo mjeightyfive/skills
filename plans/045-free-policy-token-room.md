@@ -25,8 +25,8 @@
 
 | Stage | Status | Done when | Runs as | Model, effort, tool and plan | Estimate, % of window (low / likely / high) | Actual % | Run time, estimated / actual | Basis |
 |---|---|---|---|---|---|---|---|---|
-| Steps 1 to 6 | TODO | Done criteria pass | executor | gpt-6.1-terra Low (Codex, Plus) | 1 / 2 / 4 | | 0.5 to 6 min / | guess: 1 of 3 Codex samples |
-| Review | TODO | a fresh review finds nothing blocking | interactive | Opus 5.5 High (Claude Code, Max 5x) | 1 / 2 / 3 | | 6 to 13 min / | guess scaled by 0.98 and 0.42, measured |
+| Steps 1 to 6 | done 2026-12-11, 13:21:22 to 13:22:58 UTC, in one try. The gate failed only on three tests the sandbox blocks, and passed outside it, 389 of 389 | Done criteria pass | executor | gpt-6.1-terra Low (Codex, Plus) | 1 / 2 / 4 | 1 | 0.5 to 6 min / 2 min | guess: 1 of 3 Codex samples. Actual: Plus 5-hour window 7 % to 8 %; weekly 1 % to 1 % |
+| Review | done 2026-12-11: both checks bite; two blocking and three other problems in the moved text, all fixed as the revision note under step 2 says | a fresh review finds nothing blocking | interactive | Opus 5.5 High (Claude Code, Max 5x) | 1 / 2 / 3 | unknown | 6 to 13 min / 3 min | guess scaled by 0.98 and 0.42, measured. The Max 5x window was not read around it |
 
 ## Goal
 
@@ -164,6 +164,25 @@ line:
 `node scripts/session-cost.mjs` → core 5595, web 6271, motion 6432, cli 5594, mobile 5906,
 swift 5785 tokens.
 
+**Revised 2026-12-11, after the review.** The fresh review found that the bullet above, with the
+reference as step 1 wrote it, changed what three rules mean, and that the pointer named only
+the model. The bullet now ends:
+
+```
+It tries to break the change by running it on real inputs. Read `.agents/skills/drive/references/fresh-review.md` to pick its model and write its brief, and to see when a mechanical change may skip it. When two agents disagree about whether something works, settle it by a run — a test, a benchmark, a screenshot — whose expected result is written down first, never by a third opinion.
+```
+
+- "Each such run states what it expects before it runs" bound whoever settles a disagreement.
+  The step 1 text moved it into the reviewer's brief only. It is back in the policy.
+- "On another model family where the tool offers one" followed the strong-agent sentence in
+  the old bullet. In the policy it would cover every reviewer, against the Haiku 5.5 rule for
+  text reviews. It now sits on the strong-agent line of the reference.
+- The duty to run every command example in a text-only diff was not in the brief list, so a
+  reviewer might never hear of it. The list now holds it.
+
+The counts after this revision are core 5598, web 6274, motion 6435, cli 5597, mobile 5909
+and swift 5788: 101 to 106 tokens of room under the budgets of step 4.
+
 ### Step 3: Sync this repository's AGENTS.md
 
 Run `node scripts/sync-agents-md.mjs`.
@@ -211,11 +230,13 @@ left, and fill in this plan's stage table row and Done boxes.
 
 Check a box only after that command was run and its result recorded:
 
-- [ ] `grep -c 'drive/references/fresh-review.md' template/AGENTS.md AGENTS.md` → `1` for each file
-- [ ] `node --test test/session-cost.test.mjs` → `fail 0` with the lowered budgets
-- [ ] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` → `PASS`
-- [ ] `git -c core.fsmonitor=false status --short` shows only the in-scope paths
-- [ ] `plans/README.md` row 045 updated
+- [x] `grep -c 'drive/references/fresh-review.md' template/AGENTS.md AGENTS.md` → `1` for each file
+- [x] `node --test test/session-cost.test.mjs` → `fail 0` with the lowered budgets
+- [x] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` → `PASS`, 389 of 389, outside the Codex sandbox
+- [x] `git -c core.fsmonitor=false status --short` shows only the in-scope paths
+- [x] `plans/README.md` row 045 updated
+
+Results: reference counts 1 and 2; template counts 1, 1 and 0; token counts matched. Sync updated verifying; links, names, sync and budget tests passed. Full gate: 386 passed, three sandbox failures (two process lookup, one localhost EPERM). Status showed only in-scope paths; index row updated.
 
 ## STOP conditions
 
