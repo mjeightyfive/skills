@@ -136,3 +136,9 @@ test('the policy shows the branch, commit and pull request blocks, each line cha
   assert.match(pr, /^cd .* &&\ngh pr create /);
   for (const lines of blocks) for (const line of lines.slice(0, -1)) assert.match(line, /&&$/);
 });
+
+test('the policy starts a plan step whose executor runs in another tool from chat, as executors.md says', () => {
+  const policy = readFileSync(join(ROOT, 'template/AGENTS.md'), 'utf8');
+  const section = policy.slice(policy.indexOf('## Working by task size'), policy.indexOf('<!-- skills:policy:task-size:end -->'));
+  assert.match(section, /executor runs in another tool, start it from this chat[^\n]*`\.agents\/skills\/scope\/references\/executors\.md`/);
+});

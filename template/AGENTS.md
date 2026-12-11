@@ -30,8 +30,7 @@ that reads this file — Claude Code, Cursor, Codex and anything else pointed at
 
 ## Working by task size
 
-Match the path to the size of the request. Plan mode asks the questions, this file holds the
-rules, skills hold the procedures, and `plans/` holds the record agents can be pointed at.
+Match the path to the size of the request.
 
 | Size | Path |
 |---|---|
@@ -44,6 +43,8 @@ rules, skills hold the procedures, and `plans/` holds the record agents can be p
 | An audit or a backlog | Propose `/improve`. |
 
 Every path ends at the gate, at the app driver when the change shows in the running app, and at the fresh review that Verifying asks for.
+
+When a plan step's executor runs in another tool, start it from this chat as `.agents/skills/scope/references/executors.md` says.
 
 Past a few steps, write the first reply as `estimates.md` says.
 

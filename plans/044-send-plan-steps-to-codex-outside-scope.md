@@ -29,8 +29,9 @@
 | Stage | Status | Done when | Runs as | Model, effort, tool and plan | Estimate, % of window (low / likely / high) | Actual % | Run time, estimated / actual | Basis |
 |---|---|---|---|---|---|---|---|---|
 | Planning | done 2026-12-11 | this file and its row exist | executor | Opus 5.5 at its default effort, on a second account's Team seat (Claude Code) | not estimated | unknown | not estimated / 6 min | written in one unattended run with the fixes to `executors.md` and `prompts.md`; 24,130 output tokens |
-| Steps 1 to 4 | TODO | Done criteria pass | executor | gpt-6.1-terra Low (Codex, Plus) | 1 / 3 / 6 | | 0.5 to 6 min / | guess: 0 of 3 Codex samples |
-| Review | TODO | a fresh review finds nothing blocking | interactive | Opus 5.5 High (Claude Code, Max 5x) | 1 / 2 / 3 | | 6 to 13 min / | guess scaled by 0.98 and 0.42, measured |
+| Steps 1 to 4 | steps 1 to 3 done, step 4 failed, 2026-12-11: two tries, 12:57:00 to 12:57:13 and 12:57:36 to 12:59:09 UTC. The first stopped at the drift check on a git monitor error from the sandbox; the second passed steps 1 to 3, and the gate failed six session-cost budgets by about 70 tokens each | Done criteria pass | executor | gpt-6.1-terra Low (Codex, Plus) | 1 / 3 / 6 | 1 | 0.5 to 6 min / 2 min | guess: 0 of 3 Codex samples. Actual: Plus 5-hour window 6 % to 7 %, both tries; weekly 1 % to 1 % |
+| Budget fix: shorten the sentence, trim the section's opening, tighten the test | done 2026-12-11, 13:00 to 13:06 UTC, 389 of 389 tests | the gate passes and the test fails on the rejected option | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | not estimated | unknown | not estimated / 6 min | added after step 4 failed; the Max 5x window was not read around it |
+| Review | done 2026-12-11: one blocking problem (index row and Done boxes not yet updated) and three others, all fixed | a fresh review finds nothing blocking | interactive | Opus 5.5 High (Claude Code, Max 5x) | 1 / 2 / 3 | unknown | 6 to 13 min / 2 min | guess scaled by 0.98 and 0.42, measured. The Max 5x window was not read around it |
 
 ## Decision for the author
 
@@ -158,6 +159,24 @@ line, as the paragraphs around it are:
 **Verify**: the step 1 command → `fail 0`;
 `git diff --stat -- template/AGENTS.md` → `1 file changed, 2 insertions(+)`.
 
+**Revised 2026-12-11, after the first run.** The sentence above put every profile 67 to 72
+tokens over its session-cost budget in `test/session-cost.test.mjs`. The author chose to
+shorten it and trim elsewhere rather than raise the budgets. The paragraph is now:
+
+```
+When a plan step's executor runs in another tool, start it from this chat as `.agents/skills/scope/references/executors.md` says.
+```
+
+The section's opening also lost its second sentence, which only described where things live:
+"Plan mode asks the questions, this file holds the rules, skills hold the procedures, and
+`plans/` holds the record agents can be pointed at." Every profile then has 4 to 9 tokens
+left, so the next policy sentence of any length needs a trim of its own.
+
+The review found that step 1's test also passed on the rejected option and on a negated
+sentence. Its pattern now needs `executor runs in another tool, start it from this chat`
+before the path, and fails on both. With these changes the diff stats read
+`template/AGENTS.md` 3 insertions and 2 deletions, and `AGENTS.md` 4 insertions and 3 deletions.
+
 ### Step 3: Sync this repository's AGENTS.md
 
 Run `node scripts/sync-agents-md.mjs`.
@@ -185,11 +204,11 @@ paragraph, its blank line, and the new hash on the begin marker);
 
 Check a box only after that command was run and its result recorded:
 
-- [ ] The new test failed before step 2, and passes after it
-- [ ] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` → `PASS`
-- [ ] `grep -c 'references/executors.md' template/AGENTS.md AGENTS.md` → `1` for each file
-- [ ] `git status --short` shows only the in-scope paths beside the ones dirty before the run
-- [ ] `plans/README.md` row 044 updated
+- [x] The new test failed before step 2, and passes after it. Also fails on the rejected option, a negated sentence and no paragraph, 2026-12-11
+- [x] `node .agents/skills/drive/scripts/run-log.mjs -- npm test` → `PASS`, 389 of 389, outside the Codex sandbox
+- [x] `grep -c 'references/executors.md' template/AGENTS.md AGENTS.md` → `1` for each file
+- [x] `git status --short` shows only the in-scope paths: `AGENTS.md`, `template/AGENTS.md`, `test/skill-commands.test.mjs`, this plan and `plans/README.md`
+- [x] `plans/README.md` row 044 updated
 
 ## STOP conditions
 
