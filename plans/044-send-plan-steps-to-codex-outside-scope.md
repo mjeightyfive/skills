@@ -43,7 +43,7 @@ Step 2 waits on this; the executor uses the sentence for the option chosen.
 - **Print the Codex prompt and wait** — pro: the author sees and starts each Codex run.
   Con: every plan run needs a paste, so steps drift back to Claude when the author is away.
 
-Answer: _(the author fills this in; with no answer, stop before step 2)_
+Answer: **Start Codex on its own**, recorded 2026-12-11.
 
 ## Why this matters
 
