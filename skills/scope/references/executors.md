@@ -1,0 +1,97 @@
+EXECUTORS IN OTHER TOOLS
+This file says how a session starts an executor that runs in another tool,
+such as a Codex model on ChatGPT Plus, and how it checks the work. Read it
+before such a step. <scope> is this skill's folder: .agents/skills/scope in
+a project that skills-setup set up. <drive> is the drive skill's folder.
+
+WHEN
+Hand a step over when the executor that fits it in the role table in
+estimates.md runs in another tool.
+- Never put a model of this tool in its place just because it is easier to
+  start. Do that only when the other tool is missing, or its limits have run
+  out as LIMITS says. Then take the next row that fits, and say so in one
+  line.
+- A step that needs the network, such as an install or a download, runs
+  here: Codex runs with no network.
+
+LIMITS
+ChatGPT Plus has two windows, 5-hour and weekly, shared with ChatGPT's
+other agent features.
+- Read both with `node <scope>/scripts/codex-usage.mjs`. It asks Codex for
+  the used share and reset time of each, and costs no tokens.
+- Plus has run out when the line ends with "limit reached", or when a
+  window's used share, plus the step's high estimate for that window, plus
+  the reserve from WINDOW in estimates.md, reaches 100%.
+- A Codex step's estimate is a share of the 5-hour window. Until three
+  measured rows exist, it is a guess, as CALIBRATION ROWS in estimates.md says.
+
+BEFORE THE RUN
+Check the tool and the limits from this session, the context that will
+start the run.
+- Run preflight as UNATTENDED RUNS in SKILL.md says, with a needs file that
+  lists, besides the step's own needs:
+  ```json
+  {
+    "tools": [{ "name": "codex", "install": "npm install -g @openai/codex" }],
+    "run": { "unattended": true, "deadlineMinutes": 30, "idleExitMinutes": 3 },
+    "usage": [
+      { "name": "Codex 5-hour window", "estimateHigh": 10,
+        "command": "node <scope>/scripts/codex-usage.mjs",
+        "pattern": "5-hour window ([0-9.]+)% used" },
+      { "name": "Codex weekly window", "estimateHigh": 3,
+        "command": "node <scope>/scripts/codex-usage.mjs",
+        "pattern": "weekly window ([0-9.]+)% used" }
+    ]
+  }
+  ```
+  Put the step's own high estimate for each window in estimateHigh, and
+  the run's time limit in deadlineMinutes. Keep the Codex 5-hour window
+  first, so the --usage-used that UNATTENDED RUNS passes is the Codex
+  5-hour reading you have just taken. A `codex` that the shell knows only
+  as an alias fails the tools check.
+- Write the 5-hour reading into the stage row as its before value, and note
+  `git status --short` and `git rev-parse --short HEAD`.
+- Write the prompt to prompt.md in the task's temp folder, as PROMPTS FOR
+  OTHER SESSIONS says: the tier line, the plan file and the steps to run,
+  the files it may touch, its done check, when to stop, and "Do not commit,
+  stage, switch branches or push."
+
+THE RUN
+Start Codex from this chat, by the first route this session has. Take the
+model from the table, and the effort in lower case: low, medium or high.
+- The Codex plugin for Claude Code. When the agent list has
+  codex:codex-rescue, start that agent with this prompt:
+  `--write --wait --model gpt-6.2-sol --effort medium Read <temp>/prompt.md and follow it.`
+  --write gives Codex write access in this repository; without it the run
+  is read-only. --wait keeps the agent until Codex ends, so its answer is
+  Codex's final report. If it answers that the job started in the
+  background, wait as AFTER THE RUN says before checking anything. Leave the plugin's
+  review gate off: it spends the Plus limits on every stop.
+- The Codex CLI. Without the plugin, start Codex through the runner, with
+  the tool's background feature:
+  ```bash
+  node <drive>/scripts/run-log.mjs --timeout 1800 --name codex-step-3 -- codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium -c approval_policy=never -s workspace-write -C <repo> -o <temp>/codex-step-3.md "Read <temp>/prompt.md and follow it."
+  ```
+  Set --timeout to twice the likely run time, and to 1800 until the
+  executor's run time is measured. Check on it as long-commands.md in the
+  drive skill says. Codex's report is in the -o file.
+- Never add --dangerously-bypass-approvals-and-sandbox, and never ask for a
+  sandbox wider than workspace-write.
+
+AFTER THE RUN
+Check the work here as if a stranger wrote it.
+- First make sure Codex has ended: the run's log, the newest file under
+  ~/.codex/sessions, has an event_msg line of type task_complete. Until
+  it has, Codex may still be editing files.
+- The same log has a turn_context line naming the model, effort and sandbox_policy Codex
+  really used. A run on any other model is reported, and its work is
+  checked as that model's.
+- `git rev-parse --short HEAD` is unchanged, and `git status --short` shows
+  only the step's paths beside the ones dirty before the run.
+- Run the gate, then the fresh review that Verifying in AGENTS.md asks for,
+  on a model of another family than the executor's.
+- Read the limits again. Fill in the stage row: actual % of the 5-hour
+  window, run time, tool Codex, the model, plan Plus, runs as executor.
+- A step that fails its check goes back once to the same executor, with the
+  failure. After two failed tries it goes to the retry row of the role
+  table.

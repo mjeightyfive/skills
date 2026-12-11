@@ -144,6 +144,8 @@ Every session watches the usage window, not only a scoped one.
   "Runs as" column, and read it with `calibration advise --run executor`.
   Until that prints a measured factor, give its run time as 0.5 to 6 min,
   the range ten executors took on 2026-12-09, not a scaled guess.
+- Codex on ChatGPT Plus has windows of its own, 5-hour and weekly. Read
+  them as LIMITS in executors.md says, before and after each Codex run.
 
 STAGE REPORTS
 The author sees progress without asking for it.

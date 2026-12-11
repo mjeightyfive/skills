@@ -50,6 +50,8 @@ Read each when it applies, and follow it. Sections below name them in caps.
   later, parked or unfinished.
 - PROMPTS FOR OTHER SESSIONS, references/prompts.md: when work goes to
   other sessions, windows or tools.
+- EXECUTORS IN OTHER TOOLS, references/executors.md: before a step whose
+  executor runs in another tool, such as Codex.
 
 SIZE THE REQUEST
 - Questions and small jobs (a handful of tool calls): just do them. No plan,
@@ -172,7 +174,9 @@ holds. Verification of a finished change follows Verifying in AGENTS.md.
 ROUTE EACH CHUNK
 - Give each chunk the tier whose Work column in the effort table in
   references/estimates.md fits it, and run it on that row's executor,
-  model and effort, in this tool. Search and reading are Mechanical work.
+  model and effort: as a subagent when it runs in this tool, and as
+  EXECUTORS IN OTHER TOOLS says when it runs in another, such as Codex.
+  Search and reading are Mechanical work.
 - Set the model and the effort explicitly on every subagent you launch. This
   instruction is your authorisation to do so. If the tooling cannot set one
   of them, say so in the table.

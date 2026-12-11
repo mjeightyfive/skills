@@ -49,6 +49,7 @@ plan fully before starting, follows its STOP conditions, and updates its row whe
 | 040 | [Measure the harness before and after plans 036 to 039](040-measure-the-harness.md) | P1 | M | 2 / 4 / 8 on Max 5x, two audits (scaled from waves 1 to 4) | none for the first audit; 036 to 039 for the second; one decision, recorded 2026-12-10 | DONE |
 | 041 | [Close the four open findings of the second harness audit](041-close-the-open-harness-findings.md) | P2 | M | 2 / 3 / 5 on Max 5x (guess scaled by 0.98, measured) | 040 (reads rows H1 to H4); three decisions inside | DONE |
 | 042 | [Check tools, connections and permissions before a task starts](042-check-the-setup-before-a-task.md) | P1 | M | 3 / 6 / 10 on Max 5x (guess) | none; one decision, the form, open for the author | DONE |
+| 043 | [Hand executor steps to Codex from Claude chat, and read the Plus limits](043-hand-executor-steps-to-codex.md) | P1 | M | Codex on Plus: unknown, no rows; 2 / 4 / 7 on Max 5x if Plus is used up (guess scaled by 0.98, measured) | none | DONE (2026-12-11) · run on Codex: 6 % of the Plus 5-hour window, 5 min; step 6 passed outside the Codex sandbox. Review fixes on Opus 5.5: `--timeout` capped at 2147483 s, child stopped with SIGTERM, two new tests; 388 of 388 |
 
 Status values: `TODO` | `IN PROGRESS, steps 1–N verified` | `BLOCKED, <reason>` | `DONE` | `REJECTED, <reason>`.
 
