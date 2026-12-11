@@ -56,6 +56,12 @@ start the run.
   OTHER SESSIONS says: the tier line, the plan file and the steps to run,
   the files it may touch, its done check, when to stop, and "Do not commit,
   stage, switch branches or push."
+- Add two lines for Codex's sandbox, which can block git's file system
+  monitor, process lookup and servers on localhost:
+  "Run every git command as git -c core.fsmonitor=false, so a monitor
+  error does not read as a change." and "When the full test suite fails
+  only on tests the sandbox blocks, such as process lookup or localhost,
+  list them and go on: the session that started you runs it again."
 
 THE RUN
 Start Codex from this chat, by the first route this session has. Take the
@@ -101,8 +107,9 @@ Check the work here as if a stranger wrote it.
   checked as that model's.
 - `git rev-parse --short HEAD` is unchanged, and `git status --short` shows
   only the step's paths beside the ones dirty before the run.
-- Run the gate, then the fresh review that Verifying in AGENTS.md asks for,
-  on a model of another family than the executor's.
+- Run the gate here, outside Codex's sandbox, then the fresh review that
+  Verifying in AGENTS.md asks for, on a model of another family than the
+  executor's.
 - Read the limits again. Fill in the stage row: actual % of the 5-hour
   window, run time, tool Codex, the model, plan Plus, runs as executor.
 - A step that fails its check goes back once to the same executor, with the
