@@ -217,6 +217,26 @@ test('advise: executor run times are timed apart from interactive ones, in the l
   ]);
 });
 
+test('stage tables: an estimated run time given as the advised range counts, at its middle', () => {
+  const row = (time) => `| 1 | gpt-6.1-terra Low (Codex, Plus) | 1 / 2 / 4 | 1 | ${time} | executor |`;
+  const table = [
+    '| Stage | Model | Estimate, % of window | Actual % | Run time, estimated / actual | Runs as |',
+    '|---|---|---|---|---|---|',
+    row('0.5 to 6 min / 2 min'),
+    row('6 to 13 min / 3 min'),
+    row('0.5 min / 1.5 min'),
+    row('1 to 2 h / 1 h 30 min'),
+    row('6 to 0.5 min / 2 min'),
+    row('0.5 to 6 min / 1 to 2 min'),
+    row('0.5to6min / 2 min'),
+  ].join('\n');
+  const found = stageSamples(table);
+  assert.deepEqual(found.timeSamples.map(({ likely, actual }) => [likely, actual]), [[3.25, 2], [9.5, 3], [0.5, 1.5], [90, 90]]);
+  const advise = { timeSamples: found.timeSamples };
+  assert.equal(adviseTime(advise, { tool: 'Codex', model: 'gpt-6.1-terra', run: 'executor' }),
+    'scale executor time estimates by 0.93 (4 samples, measured)');
+});
+
 test('advise: too few executor samples gives the measured range, not a scaled guess', () => {
   const lines = readFileSync(fixture('executor.jsonl'), 'utf8').split('\n');
   const oneExecutor = checkLog(lines.filter((line) => /"(i\d|e1)"/.test(line)).join('\n'), TODAY);

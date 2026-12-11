@@ -269,11 +269,23 @@ const MODEL_CELL = /^(.+?)\s+(low|medium|high|xhigh|max)\s*\((.+?),\s*(.+?)\)$/i
 const ESTIMATE_CELL = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/;
 const ONE_NUMBER = /^\d+(?:\.\d+)?$/;
 
-/** Minutes from "N min", "N h" or "N h N min"; null for anything else. */
+/** Minutes from "N min", "N h" or "N h N min", decimals allowed; null for anything else. */
 function minutesOf(text) {
-  const m = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+)\s*min)?$/.exec(text.trim());
+  const m = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*min)?$/.exec(text.trim());
   if (!m || (m[1] === undefined && m[2] === undefined)) return null;
   return Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0);
+}
+
+/**
+ * Likely minutes of an estimated run time: one value as minutesOf reads it, or the middle of a
+ * range "A to B min" or "A to B h", such as the "0.5 to 6 min" that adviseTime gives executors.
+ */
+function estimatedMinutesOf(text) {
+  const range = /^(\d+(?:\.\d+)?)\s+to\s+(\d+(?:\.\d+)?)\s*(min|h)$/.exec(text.trim());
+  if (!range) return minutesOf(text);
+  const [low, high] = [Number(range[1]), Number(range[2])];
+  if (low > high) return null;
+  return ((low + high) / 2) * (range[3] === 'h' ? 60 : 1);
 }
 
 /**
@@ -324,8 +336,9 @@ export function stageSamples(markdown) {
           out.samples.push({ line, tool, model: modelName, plan, actual: value, likely: Number(est[2]), inRatio: value > 0 });
           used = true;
         }
-        const times = (cells[runTime] ?? '').split('/').map(minutesOf);
-        const [planned, spent] = times;
+        const times = (cells[runTime] ?? '').split('/');
+        const planned = times.length === 2 ? estimatedMinutesOf(times[0]) : null;
+        const spent = times.length === 2 ? minutesOf(times[1]) : null;
         if (times.length === 2 && planned !== null && spent !== null) {
           const run = (cells[runsAs] ?? '').trim().toLowerCase() === 'executor' ? 'executor' : 'interactive';
           out.timeSamples.push({ line, tool, model: modelName, actual: spent, likely: planned, run });
@@ -733,7 +746,8 @@ COMMANDS
       N rows used, M skipped". A row is used when its model cell reads like "Opus 5.5
       High (Claude Code, Max 5x)" and it has an estimate "low / likely / high" with an
       actual that is one number, or run times "<estimated> / <actual>" in "N min",
-      "N h" or "N h N min". advise never needs the log file to exist.
+      "N h" or "N h N min". The estimated side may also be a range such as "0.5 to 6
+      min", counted at its middle. advise never needs the log file to exist.
   calibration savings
       Report whole-task results and matched studies, as WHOLE TASKS below says. Read-only.
 
