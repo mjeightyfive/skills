@@ -45,6 +45,13 @@ checks its high estimate against what is left of the window minus a reserve for 
 says up front when it will not fit. When the reserve is reached it finishes the change in hand,
 stops, and asks whether to write a handoff for a fresh session.
 
+`preflight`, also in the core profile, checks the setup before a task starts. `/preflight`
+reads a short list of what the task needs: tools and their versions, other machines, web
+addresses, mounted drives, secrets, disk space, git refs, the gate and usage. It checks each one
+from the context that will do the work, because macOS grants network and drive access per app.
+It prints one pass or fail line per check, with the fix for each failure. `/scope` runs it before
+every unattended run.
+
 The rules for this, for proposing work, and the effort table that maps each tier to a model and
 effort in every tool are in `skills/scope/references/estimates.md`. `AGENTS.md` keeps three short
 lines that send the agent there before its first estimate, so a request that needs no estimate

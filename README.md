@@ -152,6 +152,7 @@ Plan mode asks the questions, `AGENTS.md` holds the rules, skills hold the proce
 | A small fix | asks in plan mode only if unclear, does it, runs the gate | the diff and a report |
 | A new idea or feature | offers to refine it into `plans/NNN-slug.md`, then builds from the plan | a plan on record, the diff, a report |
 | Work across sessions | `/scope`: stages with estimates, a fresh verifier per stage, a handoff before the window runs out | progress in the plan file |
+| A check before a task or an unattended run | `/preflight`: checks tools, connections, permissions and usage from the context that will do the work | one pass or fail line per check, with the fix for each failure |
 | A choice between approaches | `/explore`: builds each in a local clone and measures it | measured options to pick from |
 | An audit or a backlog | `/improve`: audits and writes plan files | findings and plans |
 

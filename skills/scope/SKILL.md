@@ -38,7 +38,14 @@ Read each when it applies, and follow it. Sections below name them in caps.
   say so and give me the command to run myself. Its liveness checks, a
   minute after launch and a few minutes later, read the tool's status for
   the run and its latest output. That status and output are its heartbeat
-  and exit marker.
+  and exit marker. Before the launch, run the preflight check from the
+  context the run will use, and launch only when it exits 0. For a new or
+  changed needs file, follow .agents/skills/preflight/SKILL.md. For one
+  that passed from this context before, run only
+  `node .agents/skills/preflight/scripts/preflight.mjs <needs file> --mode unattended --usage-used <percent>`
+  where <percent> is the used share that you have just read for the first
+  usage window in the needs file. On exit 1, report the FAIL lines, and do
+  not retry without a fix.
 - HANDOFF, references/handoff.md: whenever the session ends with a stage
   later, parked or unfinished.
 - PROMPTS FOR OTHER SESSIONS, references/prompts.md: when work goes to

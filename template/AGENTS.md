@@ -68,6 +68,8 @@ Before a job of more than a few steps, its high estimate must fit what is left o
 
 One task per session: a long context is re-read on every call. On an unrelated request, past about 150k tokens, or after 4 hours of activity, write the state into the plan file and continue in a fresh session. Give a helper agent only a review or an independent chunk that is quick to brief and either large or cheaper on a smaller model, and name its model: Haiku 5.5 to read and search. Keep decisions and edits to shared files in one place.
 
+No unattended run before `/preflight` passes.
+
 Log your own work through `run-log.mjs` first, and report stalls and stages as `estimates.md` says. Propose a command for an ask that repeats.
 
 A request to pair reverses this for the session: pause at each step and wait.

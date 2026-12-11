@@ -1,0 +1,20 @@
+{
+  "_about": "What one task needs. Keys that start with _ are notes. Every key is optional; needs.md beside this file explains each.",
+  "tools": [
+    { "name": "node", "min": "22.15" },
+    { "name": "uv", "min": "0.5", "install": "brew install uv" },
+    { "name": "python 3.12", "command": ["uv", "python", "find", "3.12"], "install": "uv python install 3.12" },
+    { "name": "python3", "min": "3.12", "host": "build-mac" }
+  ],
+  "ssh": [{ "host": "build-mac", "lan": true }],
+  "urls": ["https://github.com"],
+  "volumes": ["/Volumes/shared"],
+  "secrets": [{ "path": "~/.config/example/token" }, { "env": "EXAMPLE_TOKEN" }],
+  "disk": [{ "path": ".", "minGB": 10 }],
+  "files": [{ "host": "build-mac", "path": "~/data/app.db" }],
+  "git": { "repo": ".", "branch": "main", "refs": ["origin/main"], "clean": true },
+  "gate": { "command": "npm test", "allowFail": false },
+  "usage": { "name": "5-hour window", "estimateHigh": 20, "reserve": 8 },
+  "run": { "unattended": true, "deadlineMinutes": 180, "idleExitMinutes": 3 },
+  "sleep": true
+}

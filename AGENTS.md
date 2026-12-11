@@ -82,7 +82,7 @@ The tiers are Deep, Standard and Mechanical. The rules, the effort table and the
 <!-- skills:policy:proposing-work:end -->
 
 
-<!-- skills:policy:long-runs:begin hash="ff97d88099bc730f" -->
+<!-- skills:policy:long-runs:begin hash="58dd437a1c810f4c" -->
 
 ## Long runs
 
@@ -91,6 +91,8 @@ Keep going until the named finish line. Stop only when blocked, at a stop the au
 Before a job of more than a few steps, its high estimate must fit what is left of the window minus the handoff reserve, as WINDOW in `.agents/skills/scope/references/estimates.md` says.
 
 One task per session: a long context is re-read on every call. On an unrelated request, past about 150k tokens, or after 4 hours of activity, write the state into the plan file and continue in a fresh session. Give a helper agent only a review or an independent chunk that is quick to brief and either large or cheaper on a smaller model, and name its model: Haiku 5.5 to read and search. Keep decisions and edits to shared files in one place.
+
+No unattended run before `/preflight` passes.
 
 Log your own work through `run-log.mjs` first, and report stalls and stages as `estimates.md` says. Propose a command for an ask that repeats.
 
@@ -221,6 +223,6 @@ Profile `core`. Generated from the skills manifest — edit there, not here.
 - **coding behaviour** — Coding guidelines. karpathy/karpathy-guidelines governs how a change is made: assumptions, size, what it may touch, how it is verified. Where the guidelines say stop and ask, Long runs still holds: ask before the first edit, and mid-run stop only for a question the code cannot answer.
 - **prose style** — mine (patched). mine/plain-english sets how prose a person reads is written, as Writing says, and adds the skim check. It fires on its own, because drafting happens inside other tasks. Its review fetches Vercel's writing rules, which hold wherever plain-english says nothing; a repository's docs/writing.md outranks both.
 
-7 skills installed. Run `skills-setup list` to see them and the ones left out on purpose, with the reason for each.
+8 skills installed. Run `skills-setup list` to see them and the ones left out on purpose, with the reason for each.
 
 <!-- skills:end -->

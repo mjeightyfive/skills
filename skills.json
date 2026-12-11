@@ -49,7 +49,7 @@
   "profiles": {
     "core": {
       "description": "Any repository, any stack.",
-      "skills": ["mine/improve", "mine/scope", "mine/explore", "mine/correct", "mine/drive", "mine/plain-english", "karpathy/karpathy-guidelines"]
+      "skills": ["mine/improve", "mine/scope", "mine/explore", "mine/correct", "mine/drive", "mine/preflight", "mine/plain-english", "karpathy/karpathy-guidelines"]
     },
     "web": {
       "description": "React, Next.js, Tailwind.",
