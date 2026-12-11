@@ -159,7 +159,7 @@ is about. Many readers read English as a second language.
 
 <!-- skills:policy:writing:end -->
 
-<!-- skills:policy:reporting-back:begin hash="a4dff2a1c0125cd2" -->
+<!-- skills:policy:reporting-back:begin hash="70bfe50eb198b822" -->
 
 ## Reporting back
 
@@ -170,7 +170,7 @@ End a run with these headings:
 - **Found** — anything learned that was not a change, and one line on any rule that was unclear or cost a step for nothing.
 - **Not verified** — checks that did not run, and why.
 
-Each decision under Needs you is written so it can be made without reading back through the run. State it as one question, and say what waits on the answer. List the options below it, the recommended one first and marked "(recommended)", each with one short pro and one short con. A decision needs two real options or more. With one, it is an action, such as a sign-in, a secret or a command only the author may run, and gives the exact step or command.
+Write out each decision under Needs you, as the example shows, not as a pointer to a plan file. Put it as one question in bold, and say what waits on it. List its options as bullets with bold names, recommended first, marked "(recommended)", each with one short pro and one short con. A decision needs two real options or more. With one, it is an action, such as a sign-in, a secret or a command only the author may run, and gives the exact step or command.
 
 ```markdown
 **Needs you**
