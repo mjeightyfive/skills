@@ -107,8 +107,9 @@ because a prompt cache serves only the model that wrote it.
   58.8 at extra high, for 2.8 times the tokens per task.
 - The plan reviewer reviews only a Deep plan the Deep planner wrote. Give
   it the plan file in a fresh Codex session at high effort, and ask for at
-  most five problems, each naming the step it breaks, not a rewrite. The
-  planning session decides what changes.
+  most five problems, each naming the step it breaks, not a rewrite. Print
+  the command for that session as PLAN REVIEW IN CODEX in prompts.md says.
+  The planning session decides what changes.
 
 FIRST REPLY
 The first reply to a task of more than a few steps asks everything at once.

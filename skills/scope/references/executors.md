@@ -19,9 +19,10 @@ ChatGPT Plus has two windows, 5-hour and weekly, shared with ChatGPT's
 other agent features.
 - Read both with `node <scope>/scripts/codex-usage.mjs`. It asks Codex for
   the used share and reset time of each, and costs no tokens.
-- Plus has run out when the line ends with "limit reached", or when a
-  window's used share, plus the step's high estimate for that window, plus
-  the reserve from WINDOW in estimates.md, reaches 100%.
+- Plus has run out when the line ends with "; limit reached: <type>",
+  such as "; limit reached: primary", or when a window's used share, plus
+  the step's high estimate for that window, plus the reserve from WINDOW
+  in estimates.md, reaches 100%.
 - A Codex step's estimate is a share of the 5-hour window. Until three
   measured rows exist, it is a guess, as CALIBRATION ROWS in estimates.md says.
 
@@ -61,12 +62,17 @@ Start Codex from this chat, by the first route this session has. Take the
 model from the table, and the effort in lower case: low, medium or high.
 - The Codex plugin for Claude Code. When the agent list has
   codex:codex-rescue, start that agent with this prompt:
-  `--write --wait --model gpt-6.2-sol --effort medium Read <temp>/prompt.md and follow it.`
-  --write gives Codex write access in this repository; without it the run
-  is read-only. --wait keeps the agent until Codex ends, so its answer is
-  Codex's final report. If it answers that the job started in the
-  background, wait as AFTER THE RUN says before checking anything. Leave the plugin's
-  review gate off: it spends the Plus limits on every stop.
+  `--write --wait --cwd <repo> --model gpt-6.2-sol --effort medium Read <temp>/prompt.md and follow it.`
+  --write gives Codex write access; without it the run is read-only.
+  --cwd is the absolute path of the repository the plan works in. Without
+  it Codex runs in this session's folder, and reads the wrong files when
+  the plan is in another repository.
+  --wait only asks for a run in the foreground. The agent's Bash call can
+  still move to the background after about three minutes. The agent then
+  answers before Codex ends, with words such as "not finished". That
+  answer is not Codex's report: wait for Codex as AFTER THE RUN says,
+  before checking anything. Leave the plugin's review gate off: it spends
+  the Plus limits on every stop.
 - The Codex CLI. Without the plugin, start Codex through the runner, with
   the tool's background feature:
   ```bash
@@ -81,8 +87,15 @@ model from the table, and the effort in lower case: low, medium or high.
 AFTER THE RUN
 Check the work here as if a stranger wrote it.
 - First make sure Codex has ended: the run's log, the newest file under
-  ~/.codex/sessions, has an event_msg line of type task_complete. Until
-  it has, Codex may still be editing files.
+  ~/.codex/sessions/YYYY/MM/DD/, has an event_msg line of type
+  task_complete. Until it has, Codex may still be editing files.
+- When the agent answered before that line was written, wait for it in a
+  shell command run in the background, with a deadline of 30 minutes or
+  the run's own. Past the deadline, report the run as unfinished and stop
+  there, since Codex may still be editing files.
+- Codex's final report is that line's payload.last_agent_message. Read it
+  there when the agent answered early; with codex exec it is also in the
+  -o file.
 - The same log has a turn_context line naming the model, effort and sandbox_policy Codex
   really used. A run on any other model is reported, and its work is
   checked as that model's.

@@ -31,3 +31,27 @@ work, in the order to run them.
   owns the plan file copies them into the stage rows.
 - Prefer the tool with limits to spare. Never route work to anything billed
   per use.
+
+PLAN REVIEW IN CODEX
+The planning session prints this command for the plan reviewer, once a Deep
+plan is written. I run it in a terminal, which starts a fresh Codex session.
+- Take the model and effort from the Planner row for Codex in the role
+  table in estimates.md. Fill in the parts in angle brackets.
+- Print it as one command that starts Codex with the model, the effort and
+  a read-only sandbox set. A model asked which model it is may name
+  another, so the command sets them, not the prompt:
+  ```
+  codex -m <model> -c model_reasoning_effort=<effort> -s read-only -C <absolute path of the repository> "<prompt>"
+  ```
+- The prompt:
+  ```
+  Read AGENTS.md first, then <plans/NNN-slug.md> and the files it names.
+  Change no file.
+  Review the plan, not the code. List at most five problems, most serious
+  first, each naming the step it breaks and why. Do not rewrite the plan.
+  End with your list under the heading Plan review, for me to paste back
+  into the planning session.
+  ```
+  The prompt holds no double quotes, so it fits inside the command's.
+- When I paste the list back, the planning session decides what changes,
+  as PLANNING in estimates.md says.
