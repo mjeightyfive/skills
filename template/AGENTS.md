@@ -156,7 +156,7 @@ Write out each decision under Needs you, as the example shows, not as a pointer 
 2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. See screenshots in `$TMPDIR/product-grid/`.
 ```
 
-When the run leaves a diff uncommitted, end with these three blocks, filled in, each pasted whole; `<repo>` is the repository's absolute path. All three make a branch and a pull request; the second alone commits on the current branch. One command per line, each but the last ending in ` &&` so a failure stops the rest, and no comments. Without a GitHub remote, skip the third.
+When the run leaves a diff uncommitted, end with these three blocks, filled in, each in its own fence; `<repo>` is the repository's absolute path. The second alone commits on the current branch. Files that belong there, such as a plan, get the second block first, then blocks 1 to 3 for the rest. One command per line, each but the last ending in ` &&` so a failure stops the rest, and no comments. Without a GitHub remote, skip the third.
 
 ```bash
 cd <repo> &&

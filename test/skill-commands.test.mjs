@@ -137,6 +137,13 @@ test('the policy shows the branch, commit and pull request blocks, each line cha
   for (const lines of blocks) for (const line of lines.slice(0, -1)) assert.match(line, /&&$/);
 });
 
+test('the policy says how to split a diff that is part branch, part current branch', () => {
+  const policy = readFileSync(join(ROOT, 'template/AGENTS.md'), 'utf8');
+  const section = policy.slice(policy.indexOf('## Reporting back'), policy.indexOf('<!-- skills:policy:reporting-back:end -->'));
+  assert.match(section, /three blocks, filled in, each in its own fence/);
+  assert.match(section, /The second alone commits on the current branch\. Files that belong there[^.]*, get the second block first, then blocks 1 to 3 for the rest\./);
+});
+
 test('the policy starts a plan step whose executor runs in another tool from chat, as executors.md says', () => {
   const policy = readFileSync(join(ROOT, 'template/AGENTS.md'), 'utf8');
   const section = policy.slice(policy.indexOf('## Working by task size'), policy.indexOf('<!-- skills:policy:task-size:end -->'));
