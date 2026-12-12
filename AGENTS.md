@@ -48,6 +48,15 @@ the version being edited.
   install a skill, the licence line in an `UPSTREAM.md`, and the author in `LICENSE`,
   `package.json` and `.claude-plugin/`. `test/generic.test.mjs` checks what a command can.
 
+## Corrections
+
+Each entry is a correction the author made twice that no check can catch, as Verifying says.
+It names the rule that now covers it.
+
+- **Print the three commit blocks in full, every time.** When a run leaves a diff
+  uncommitted, the final report repeats all three blocks from Reporting back, filled in. Never
+  point back to blocks in an earlier message: the author copies from the last one.
+
 <!-- skills:policy:task-size:begin hash="bde57c6a77d321f7" -->
 
 ## Working by task size
@@ -118,7 +127,7 @@ a pasted `#`; explain above it.
 
 <!-- skills:policy:command-prompts:end -->
 
-<!-- skills:policy:verifying:begin hash="cc07d4517d964fff" -->
+<!-- skills:policy:verifying:begin hash="9baa6d73115c3d29" -->
 
 ## Verifying
 
@@ -133,7 +142,7 @@ A check counts only if it could have failed. Spend tokens on checks that print a
 - A change never loosens the check that judges it to reach green: no changed expected value, disabled rule, grown baseline or relaxed gate config. A test rewritten or deleted under the lines above, or a baseline shrinking as fixes land, is named under Changed with the reason.
 - Every change is checked by a fresh agent given the diff of the task's own paths, new files included, and the criteria, never the worker's conclusion, whatever its size: one changed line of logic counts. It tries to break the change by running it on real inputs. Read `.agents/skills/drive/references/fresh-review.md` to pick its model and write its brief, and to see when a mechanical change may skip it. When two agents disagree about whether something works, settle it by a run — a test, a benchmark, a screenshot — whose expected result is written down first, never by a third opinion.
 - Use the repository's own checks, its `verify-<app>` skill included, before improvising one, and turn anything done by hand twice into a script. Before asking the author for output, rerun the command through the runner, or reproduce it with the driver, and read the log.
-- A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey — and keep prose, or a `REVIEW.md` item, for what needs judgement. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
+- A correction from the author fixes the case at hand. When the same correction comes a second time, turn it into a check in the same session — architecture, a type, a lint rule whose error names the fix, a test, or a driver journey. Record a judgement call in the repository, never only in a tool's own memory, which no other agent reads. A mistake a diff shows gets a `REVIEW.md` item. Any other, such as one in a chat reply, gets a line under `## Corrections` in this file, outside the generated blocks; add the heading if it is missing. New code takes the same order: a structure or a type before a rule. Propose `/correct` for a sweep across the repository.
 - An agent sees only the files it opened and copies the nearest example. Fixing a pattern means fixing the examples it would copy, too.
 - Never write a comment, doc or rule that justifies a workaround. Fix the cause, or report the workaround under Found.
 - Design or visual work — layout, styling, imagery, motion — is checked with the repository's visual tests where they exist, and otherwise screenshotted at the widths and themes the change can affect. Check 375, 768 and 1280 px for a layout change, and both themes at one width for a colour-only change where the site has both. Save screenshots in the task's temp folder. Without a browser, it goes under Not verified. Either way, how it looks is the author's call, and Needs you asks them to look, as its example shows. A design choice with real alternatives is a decision there, with its options.
