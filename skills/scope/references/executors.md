@@ -11,8 +11,14 @@ estimates.md runs in another tool.
   start. Do that only when the other tool is missing, or its limits have run
   out as LIMITS says. Then take the next row that fits, and say so in one
   line.
-- A step that needs the network, such as an install or a download, runs
-  here: Codex runs with no network.
+- The role table still decides who runs a step. Codex can reach the
+  network, so a step does not stay here only because it needs it. Codex
+  searches the web with its built-in search tool. A run started with
+  --write can also install and download, because its shell has network
+  access. Both need two settings in `~/.codex/config.toml`:
+  `web_search = "live"`, and `network_access = true` under
+  `[sandbox_workspace_write]`. Without them, a step that needs the
+  network runs here.
 
 LIMITS
 ChatGPT Plus has two windows, 5-hour and weekly, shared with ChatGPT's
