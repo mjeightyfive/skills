@@ -13,13 +13,14 @@ const { profiles } = JSON.parse(readFileSync(new URL('../skills.json', import.me
 // Every profile raised by 40 for the 100-character secret-scan line in the printed commit block.
 // Core and cli lowered by 30 when a routing line that names no installed skill was left out.
 // Every profile lowered by 140 when the fresh-review rules moved into the drive skill's reference.
+// Every profile raised by 60 for the description of check-links, a user-level skill the model invokes.
 const budgets = {
-  core: 5700,
-  web: 6380,
-  motion: 6540,
-  cli: 5700,
-  mobile: 6010,
-  swift: 5890,
+  core: 5760,
+  web: 6440,
+  motion: 6600,
+  cli: 5760,
+  mobile: 6070,
+  swift: 5950,
 };
 
 for (const profile of Object.keys(profiles)) {

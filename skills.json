@@ -109,7 +109,7 @@
   },
   "global": {
     "description": "Installed once at user level, not per project.",
-    "skills": ["find/find-skills", "mine/plain-english"]
+    "skills": ["find/find-skills", "mine/plain-english", "mine/check-links"]
   },
   "exclude": {
     "pstack/*": {

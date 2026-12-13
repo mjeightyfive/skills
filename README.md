@@ -55,8 +55,8 @@ memory index that load into every request.
 That fixed cost has three parts. The first is the whole `AGENTS.md` a new project receives,
 about 4,990 tokens. The second is the list of which skill owns what, about 350 tokens. The
 third is the skill list: the name and description of each installed skill, including the
-user-level ones, about 360 tokens. A skill that sets `disable-model-invocation: true` adds
-nothing, because Claude Code leaves it out of that list. Five of the six skills this
+user-level ones, about 410 tokens. A skill that sets `disable-model-invocation: true` adds
+nothing, because Claude Code leaves it out of that list. Six of the eight skills this
 repository owns set it.
 
 `node scripts/session-cost.mjs` measures each profile, and a test fails when a profile goes
