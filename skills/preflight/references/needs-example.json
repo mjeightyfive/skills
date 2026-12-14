@@ -14,7 +14,9 @@
   "files": [{ "host": "build-mac", "path": "~/data/app.db" }],
   "git": { "repo": ".", "branch": "main", "refs": ["origin/main"], "clean": true },
   "gate": { "command": "npm test", "allowFail": false },
-  "usage": { "name": "5-hour window", "estimateHigh": 20, "reserve": 8 },
+  "usage": { "name": "5-hour window", "tool": "Claude Code", "estimateHigh": 20, "reserve": 8 },
+  "model": { "tier": "standard", "role": "plan", "tool": "Claude Code", "attempt": 1, "name": "Opus 5.5", "effort": "high" },
+  "steps": 1,
   "run": { "unattended": true, "deadlineMinutes": 180, "idleExitMinutes": 3 },
   "sleep": true
 }

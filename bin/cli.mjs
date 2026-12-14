@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, posix, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parsePolicySections, syncAgentsMd, ROUTING_BEGIN, ROUTING_END } from './agents-md.mjs';
-import { isSkillsCheckout, refreshModels } from './models.mjs';
+import { isSkillsCheckout, loadLiveBench, loadPolicy, pickTable, refreshModels } from './models.mjs';
+import { runPick } from '../skills/scope/scripts/pick-model.mjs';
 import { runCalibration } from './calibration.mjs';
 import { readConsumers, updateProjects } from './consumers.mjs';
 import { deadlineFromEnv, isOwnSource, staleAuditReport } from './stale-audits.mjs';
@@ -967,6 +968,10 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           Fetch CursorBench and the newest LiveBench release, then rewrite model names,
           scores and quotas in this repo (source checkout only). --offline skips the
           fetch. --release <YYYYMMDD> names the LiveBench release instead of the newest.
+  ${c.cyan('models pick')} --tier <tier> --role plan|review|execute [--tool <tool>] [--attempt <n>] [--json]
+          Print the model, effort, tool and cost per step that the role tables give one
+          step, or refuse with exit 1 and name the table's answer. Attempt 3 is a step
+          that failed twice. Projects run .agents/skills/scope/scripts/pick-model.mjs.
   ${c.cyan('audit')}
           Report upstream skills the manifest has never ruled on.
   ${c.cyan('descriptions')}
@@ -994,6 +999,8 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
 
 Profiles: ${Object.keys(MANIFEST.profiles).join(', ')}
 `;
+
+const PICK_USAGE = 'usage: skills-setup models pick --tier deep|standard|mechanical --role plan|review|execute [--tool <tool>] [--attempt <n>] [--json]';
 
 // npm installs the command as a link, so compare real paths: resolve() does not follow links.
 const invokedDirectly = (() => {
@@ -1163,6 +1170,22 @@ if (invokedDirectly) {
       break;
     }
     case 'models': {
+      if (process.argv[3] === 'pick') {
+        if (!isSkillsCheckout()) {
+          die('models pick reads data/ in the skills checkout. In a project, run node .agents/skills/scope/scripts/pick-model.mjs with the same options.');
+        }
+        let table;
+        try {
+          table = pickTable(loadPolicy(), loadLiveBench());
+        } catch (err) {
+          die(err.message);
+        }
+        const { code, stdout, stderr } = runPick(table, process.argv.slice(4), PICK_USAGE);
+        if (stdout) console.log(stdout);
+        if (stderr) console.error(stderr);
+        process.exitCode = code;
+        break;
+      }
       try {
         const release = arg('--release');
         if (process.argv.includes('--release') && !/^\d{8}$/.test(release ?? '')) {

@@ -19,9 +19,11 @@ import {
   pickRow,
   renderEffortTable,
   renderImproveTable,
+  renderPickTable,
   renderProposingLine,
   renderRoleTable,
   rewriteFiles,
+  ROUTING_TABLE_FILE,
   routingCells,
   snapshotFromPage,
 } from '../bin/models.mjs';
@@ -235,6 +237,20 @@ test('the model table and the proposing line are written into the scope estimate
   assert.equal(readFileSync(join(root, ESTIMATES), 'utf8'), applyRegions(stale, scopeRegions()));
 });
 
+test('rewriteFiles writes the routing table the picker reads, and the committed one is current', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'models-routing-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const file of ['docs/improve.md', 'docs/agents.md', ESTIMATES]) {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    cpSync(join(ROOT, file), join(root, file));
+  }
+  writeFileSync(join(root, ROUTING_TABLE_FILE), '{"stale":true}\n');
+  const written = rewriteFiles(root, pair(loadSnapshot(ROOT), policy), policy, livebench);
+  assert.ok(written.includes(ROUTING_TABLE_FILE), `rewrote ${written.join(', ')}`);
+  assert.equal(readFileSync(join(root, ROUTING_TABLE_FILE), 'utf8'), renderPickTable(policy, livebench));
+  assert.equal(readFileSync(join(ROOT, ROUTING_TABLE_FILE), 'utf8'), renderPickTable(policy, livebench), 'run `node bin/cli.mjs models --offline`');
+});
+
 test('the scope estimates reference holds the model regions for the committed snapshot', () => {
   const text = readFileSync(join(ROOT, ESTIMATES), 'utf8');
   assert.equal(text, applyRegions(text, scopeRegions()), 'run `node bin/cli.mjs models --offline`');
@@ -243,7 +259,7 @@ test('the scope estimates reference holds the model regions for the committed sn
 test('every committed model region matches the committed snapshots', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'models-committed-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  for (const file of ['docs/improve.md', 'docs/agents.md', 'docs/models.md', ESTIMATES]) {
+  for (const file of ['docs/improve.md', 'docs/agents.md', 'docs/models.md', ESTIMATES, ROUTING_TABLE_FILE]) {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     cpSync(join(ROOT, file), join(root, file));
   }

@@ -664,3 +664,226 @@ test('wrong arguments are refused with exit 2', async () => {
     assert.equal(r.code, 2, args.join(' '));
   }
 });
+
+// ---------- model and steps ----------
+// The table the probe checks against is the one the scope skill's picker reads.
+
+const routing = JSON.parse(readFileSync(join(ROOT, 'skills/scope/references/routing.json'), 'utf8'));
+const retryCost = routing.tiers.deep.execute.find((c) => c.model === 'gpt-6-astra').costPerStep;
+const deepCodexRetry = { tier: 'deep', role: 'execute', tool: 'Codex', attempt: 3, name: 'gpt-6-astra', effort: 'high' };
+
+test('a model the role tables give the step passes, naming the table cell', async () => {
+  const r = await probe({ model: { tier: 'deep', role: 'execute', tool: 'Claude Code', attempt: 1, name: 'Opus 5.5', effort: 'high' } });
+  assert.match(line(r.out, 'model deep execute'), /^PASS model deep execute, attempt 1: Opus 5\.5 High \(Claude Code\)/);
+  assert.equal(r.code, 0);
+});
+
+test('a model or effort other than the table gives fails, with the table answer as the fix', async () => {
+  const r = await probe({ model: { ...deepCodexRetry, name: 'gpt-6.2-sol', effort: 'medium' } });
+  assert.match(line(r.out, 'model deep execute'), /^FAIL .*gpt-6\.2-sol medium on Codex differs from the role tables/);
+  assert.match(fixAfter(r.out, 'model deep execute'), /fix: run gpt-6-astra High \(Codex, after two failed tries\): set "name": "gpt-6-astra", "effort": "high"\./);
+  assert.equal(r.code, 1);
+  const name = await probe({ model: { ...deepCodexRetry, name: 'gpt-6.2-astra' } });
+  assert.match(line(name.out, 'model deep execute'), /^FAIL .*gpt-6\.2-astra high on Codex differs from the role tables/);
+  assert.equal(name.code, 1);
+  const effort = await probe({ model: { tier: 'deep', role: 'execute', tool: 'Claude Code', name: 'Opus 5.5', effort: 'medium' } });
+  assert.match(fixAfter(effort.out, 'model deep execute'), /fix: run Opus 5\.5 High \(Claude Code\)/);
+  assert.equal(effort.code, 1);
+});
+
+test('a step the tables give its tool no model for fails, with the refusal as the fix', async () => {
+  const r = await probe({ model: { ...deepCodexRetry, attempt: 1 } });
+  assert.match(line(r.out, 'model deep execute'), /^FAIL .*the role tables give no model for this step/);
+  assert.match(fixAfter(r.out, 'model deep execute'), /fix: Deep: Codex only after two failed tries; use Opus 5\.5 High \(Claude Code\)\./);
+  assert.equal(r.code, 1);
+});
+
+test('steps times the table cost per step fills the window of the model tool', async () => {
+  const steps = Math.ceil(50 / retryCost);
+  const r = await probe({
+    model: deepCodexRetry,
+    steps,
+    usage: [
+      { name: 'Codex 5-hour window', tool: 'codex', usedPercent: 42 },
+      { name: 'Claude window', tool: 'Claude Code', usedPercent: 42 },
+    ],
+  });
+  assert.match(line(r.out, 'usage Codex 5-hour window'), new RegExp(`^FAIL .*task needs up to [\\d.]+ % \\(${steps} steps × ${retryCost} % per step, from the role table\\)`));
+  assert.match(line(r.out, 'usage Claude window'), /^PASS .*no estimate to compare/);
+  assert.equal(r.code, 1);
+});
+
+test('one step that fits passes, and a larger estimateHigh wins over the table', async () => {
+  const fits = await probe({ model: deepCodexRetry, steps: 1, usage: [{ name: 'Codex window', tool: 'Codex', usedPercent: 0 }] });
+  assert.match(line(fits.out, 'usage Codex window'), new RegExp(`^PASS .*task needs up to ${retryCost} % \\(1 steps × ${retryCost} % per step`));
+  assert.equal(fits.code, 0);
+  const own = await probe({ model: deepCodexRetry, steps: 1, usage: [{ name: 'Codex window', tool: 'Codex', usedPercent: 0, estimateHigh: 95 }] });
+  assert.match(line(own.out, 'usage Codex window'), /^FAIL .*task needs up to 95 %, /);
+  assert.equal(own.code, 1);
+});
+
+test('a model or steps key that cannot be checked is refused with exit 2', async () => {
+  const cases = [
+    [{ steps: 3 }, /steps needs a model key/],
+    [{ model: deepCodexRetry, steps: 3, usage: [{ name: 'w', usedPercent: 1 }] }, /steps needs a usage window with "tool": "Codex"/],
+    [{ model: deepCodexRetry, steps: 0, usage: [{ name: 'w', tool: 'Codex', usedPercent: 1 }] }, /steps must be a whole number from 1/],
+    [{ model: { ...deepCodexRetry, tier: 'huge' } }, /model\.tier must be deep, standard or mechanical/],
+    [{ model: { ...deepCodexRetry, role: 'run' } }, /model\.role must be plan, review or execute/],
+    [{ model: { ...deepCodexRetry, attempt: 1.5 } }, /model\.attempt must be a whole number from 1/],
+    [{ model: { tier: 'deep', role: 'execute', tool: 'Codex' } }, /model needs name/],
+  ];
+  for (const [needs, message] of cases) {
+    const r = await probe(needs);
+    assert.match(r.out, message, JSON.stringify(needs));
+    assert.equal(r.code, 2, JSON.stringify(needs));
+  }
+});
+
+test('the usage sum is compared unrounded: 99.99 % passes, 100 % and 100.01 % fail', async () => {
+  const at = (used, estimateHigh) => probe({ usage: [{ name: 'w', usedPercent: used, estimateHigh }] });
+  assert.equal((await at(49.99, 42)).code, 0);
+  assert.equal((await at(50, 42)).code, 1);
+  assert.equal((await at(50.04, 41.97)).code, 1);
+});
+
+test('a model with no table effort passes only with no effort, never with a junk one', async () => {
+  const haiku = { tier: 'mechanical', role: 'execute', tool: 'Claude Code', name: 'Haiku 5.5' };
+  assert.equal((await probe({ model: haiku })).code, 0);
+  const junk = await probe({ model: { ...haiku, effort: ' - ' } });
+  assert.match(fixAfter(junk.out, 'model mechanical execute'), /set "name": "Haiku 5\.5" and no "effort"/);
+  assert.equal(junk.code, 1);
+  const spaced = await probe({ model: { tier: 'deep', role: 'execute', tool: 'Claude Code', name: 'Opus 5.5', effort: 'h!i!g!h' } });
+  assert.equal(spaced.code, 1);
+});
+
+const fallback = { tier: 'standard', role: 'execute', tool: 'Claude Code', name: 'Opus 5.5', effort: 'medium' };
+
+test('a fallback the tables give only once another tool runs out fails when no window of that tool is checked', async () => {
+  const r = await probe({ model: fallback });
+  assert.match(line(r.out, 'model standard execute'), /^FAIL .*only once Codex has run out/);
+  assert.equal(r.code, 1);
+  assert.match(fixAfter(r.out, 'model standard execute'), /while it has room, run gpt-6\.2-sol Medium \(Codex\)/);
+});
+
+test('a fallback fails while its tool has room, and passes once that tool is full', async () => {
+  const room = await probe({ model: fallback, usage: [{ name: 'Codex window', tool: 'Codex', usedPercent: 0 }] });
+  assert.match(line(room.out, 'fallback Opus 5.5'), /^FAIL .*Codex has room/);
+  assert.match(fixAfter(room.out, 'fallback Opus 5.5'), /fix: run gpt-6\.2-sol Medium \(Codex\)\./);
+  assert.equal(room.code, 1);
+  const full = await probe({ model: fallback, usage: [{ name: 'Codex window', tool: 'Codex', usedPercent: 95 }] });
+  assert.match(line(full.out, 'fallback Opus 5.5'), /^PASS .*Codex has run out/);
+  assert.match(line(full.out, 'model standard execute'), /^PASS /);
+  assert.equal(full.code, 0);
+});
+
+test('one full window of the tool is enough for a fallback, and a window with no reading blocks it', async () => {
+  const mixed = await probe({ model: fallback, usage: [{ name: 'Codex 5-hour', tool: 'Codex', usedPercent: 95 }, { name: 'Codex weekly', tool: 'Codex', usedPercent: 10 }] });
+  assert.match(line(mixed.out, 'fallback Opus 5.5'), /^PASS .*Codex has run out/);
+  assert.equal(mixed.code, 0);
+  const unread = await probe({ model: fallback, usage: [{ name: 'Codex weekly', tool: 'Codex', command: 'exit 3' }] });
+  assert.match(line(unread.out, 'fallback Opus 5.5'), /^FAIL .*cannot tell whether Codex has run out/);
+  assert.equal(unread.code, 1);
+});
+
+test('a window whose command says the limit was reached is full, whatever share it prints', async () => {
+  const said = { name: 'Codex 5-hour', tool: 'Codex', command: "echo '5-hour window 10% used; limit reached: primary'", pattern: '5-hour window ([0-9.]+)% used', fullPattern: 'limit reached' };
+  const run = await probe({ model: deepCodexRetry, steps: 1, usage: [said] });
+  assert.match(line(run.out, 'usage Codex 5-hour'), /^FAIL .*limit reached/);
+  assert.equal(run.code, 1);
+  const back = await probe({ model: fallback, usage: [said] });
+  assert.match(line(back.out, 'fallback Opus 5.5'), /^PASS /);
+  assert.equal(back.code, 0);
+});
+
+test('the limit signal is read from the command even when --usage-used gives the share', async () => {
+  const said = { name: 'Codex 5-hour', tool: 'Codex', command: "echo 'codex usage plan plus: 5-hour window 10% used; limit reached: primary'", fullPattern: '^codex usage( plan \\S+)?: .*; limit reached: \\S+$' };
+  const r = await probe({ model: deepCodexRetry, steps: 1, usage: [said] }, ['--usage-used', '10']);
+  assert.match(line(r.out, 'usage Codex 5-hour'), /^FAIL .*limit reached/);
+  assert.equal(r.code, 1);
+});
+
+test('the usage patterns in executors.md read a Codex reading line, never an unknown one', () => {
+  const text = readFileSync(join(ROOT, 'skills/scope/references/executors.md'), 'utf8');
+  const found = (key) => [...text.matchAll(new RegExp(`"${key}": ("(?:[^"\\\\]|\\\\.)*")`, 'g'))].map((m) => new RegExp(JSON.parse(m[1]), 'm'));
+  const reached = 'codex usage plan plus: 5-hour window 100% used, resets 2026-12-14T12:26Z; weekly window 40% used; limit reached: primary';
+  const unknown = 'codex usage unknown: could not verify 5-hour window 100% used, weekly window 100% used, limit reached: primary';
+  const full = found('fullPattern');
+  assert.equal(full.length, 2);
+  for (const re of full) {
+    assert.ok(re.test(reached));
+    assert.ok(!re.test(unknown));
+    assert.ok(!re.test('codex usage plan plus: 5-hour window 10% used; weekly window 4% used'));
+  }
+  const shares = found('pattern');
+  assert.deepEqual(shares.map((re) => reached.match(re)?.[1]), ['100', '40']);
+  for (const re of shares) assert.equal(unknown.match(re), null);
+});
+
+test('a failed limit command keeps the share --usage-used gives, and fullPattern needs a command', async () => {
+  const failing = { name: 'Codex 5-hour', tool: 'Codex', command: 'exit 3', fullPattern: 'limit reached' };
+  const r = await probe({ model: deepCodexRetry, steps: 1, usage: [failing] }, ['--usage-used', '99']);
+  assert.match(line(r.out, 'usage Codex 5-hour'), /^FAIL .*99 % used/);
+  assert.equal(r.code, 1);
+  const alone = await probe({ usage: [{ name: 'w', fullPattern: 'limit reached' }] });
+  assert.match(alone.out, /usage\[0\] has fullPattern, which needs command/);
+  assert.equal(alone.code, 2);
+});
+
+test('with --usage-used, output the pattern does not match is no reading, so the run cannot start unattended', async () => {
+  const unknown = { name: 'Codex 5-hour', tool: 'Codex', command: "echo 'codex usage unknown: no answer'", pattern: '^codex usage(?: plan \\S+)?: .*5-hour window ([0-9.]+)% used', fullPattern: 'limit reached' };
+  const r = await probe({ model: deepCodexRetry, steps: 1, usage: [unknown] }, ['--usage-used', '10', '--mode', 'unattended']);
+  assert.match(line(r.out, 'usage Codex 5-hour'), /^FAIL .*unknown: no match/);
+  assert.equal(r.code, 1);
+});
+
+test('with --usage-used, a captured share that is no valid reading blocks an unattended run', async () => {
+  for (const shown of ['1..2', '101']) {
+    const window = { name: 'Codex 5-hour', tool: 'Codex', command: `echo '5-hour window ${shown}% used'`, pattern: '5-hour window ([0-9.]+)% used', fullPattern: 'limit reached' };
+    const r = await probe({ model: deepCodexRetry, steps: 1, usage: [window] }, ['--usage-used', '10', '--mode', 'unattended']);
+    assert.match(line(r.out, 'usage Codex 5-hour'), /^FAIL .*unknown/, shown);
+    assert.equal(r.code, 1, shown);
+  }
+});
+
+test('a share from the flag with no reading behind it is no proof that the tool ran out', async () => {
+  const unknown = { name: 'Codex 5-hour', tool: 'Codex', command: "echo 'codex usage unknown: no answer'", pattern: '5-hour window ([0-9.]+)% used', fullPattern: 'limit reached' };
+  const r = await probe({ model: fallback, usage: [unknown] }, ['--usage-used', '95']);
+  assert.match(line(r.out, 'fallback Opus 5.5'), /^FAIL .*cannot tell whether Codex has run out/);
+  assert.equal(r.code, 1);
+});
+
+test('a fallback waits only while one step of the first choice still fits, whatever the step count', async () => {
+  const sol = routing.tiers.standard.execute.find((c) => c.model === 'gpt-6.2-sol').costPerStep;
+  const used = Number((100 - 8 - sol - 0.5).toFixed(1));
+  const r = await probe({ model: fallback, steps: 20, usage: [{ name: 'Claude window', tool: 'Claude Code', usedPercent: 0 }, { name: 'Codex 5-hour', tool: 'Codex', usedPercent: used }] });
+  assert.match(line(r.out, 'fallback Opus 5.5'), /^FAIL .*Codex has room/);
+  assert.equal(r.code, 1);
+  const own = await probe({ model: fallback, usage: [{ name: 'Codex 5-hour', tool: 'Codex', usedPercent: used, estimateHigh: 50 }] });
+  assert.match(line(own.out, 'fallback Opus 5.5'), /^FAIL .*Codex has room/);
+  assert.equal(own.code, 1);
+});
+
+test('a count too large to hold exactly is refused with exit 2', async () => {
+  for (const needs of [{ model: { ...deepCodexRetry, attempt: 2 ** 53 } }, { model: deepCodexRetry, steps: 2 ** 53, usage: [{ name: 'w', tool: 'Codex', usedPercent: 1 }] }]) {
+    assert.equal((await probe(needs)).code, 2, JSON.stringify(needs));
+  }
+});
+
+test('an unknown model tool is refused with exit 2, like an unknown usage tool', async () => {
+  const r = await probe({ model: { ...deepCodexRetry, tool: 'Co!dex' } });
+  assert.match(r.out, /unknown tool Co!dex/);
+  assert.equal(r.code, 2);
+});
+
+test('a tier or role given as a list, or a usage tool the tables do not list, is refused with exit 2', async () => {
+  const cases = [
+    [{ model: { ...deepCodexRetry, tier: ['deep'] } }, /model\.tier must be deep, standard or mechanical/],
+    [{ model: { ...deepCodexRetry, role: ['execute'] } }, /model\.role must be plan, review or execute/],
+    [{ model: deepCodexRetry, steps: 1, usage: [{ name: 'a', tool: 'Codex', usedPercent: 1 }, { name: 'b', tool: 'Codxe', usedPercent: 99 }] }, /unknown tool Codxe/],
+  ];
+  for (const [needs, message] of cases) {
+    const r = await probe(needs);
+    assert.match(r.out, message, JSON.stringify(needs));
+    assert.equal(r.code, 2, JSON.stringify(needs));
+  }
+});

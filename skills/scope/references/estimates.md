@@ -47,7 +47,9 @@ The effort table. `skills-setup models` rewrites it and the line above.
 <!-- skills:models:effort-table:end -->
 
 The role table: every planner and executor, in the order to try them.
-`skills-setup models` rewrites it too. Its quota is a share of the week,
+`skills-setup models` rewrites it too, with references/routing.json, which
+`node <scope skill folder>/scripts/pick-model.mjs` reads to pick the model
+for one step. Its quota is a share of the week,
 for choosing a model; an estimate is a share of the usage window, from the
 calibration rows.
 

@@ -35,19 +35,31 @@ other agent features.
 BEFORE THE RUN
 Check the tool and the limits from this session, the context that will
 start the run.
+- Run the picker for each step:
+  `node <scope>/scripts/pick-model.mjs --tier <tier> --role execute --tool <tool> --attempt <n>`.
+  Put its answer in the needs file's `model` key, and the number of steps in
+  `steps`. When the author's tool order and the picker disagree, the conflict
+  goes under Needs you before the run starts. Never settle it by guessing.
+  For a fallback given only once Plus runs out, preflight counts one step
+  of the first choice at the role table's cost, not estimateHigh.
 - Run preflight as UNATTENDED RUNS in SKILL.md says, with a needs file that
   lists, besides the step's own needs:
   ```json
   {
     "tools": [{ "name": "codex", "install": "npm install -g @openai/codex" }],
     "run": { "unattended": true, "deadlineMinutes": 30, "idleExitMinutes": 3 },
+    "model": { "tier": "standard", "role": "execute", "tool": "Codex",
+               "attempt": 1, "name": "gpt-6.2-sol", "effort": "medium" },
+    "steps": 1,
     "usage": [
-      { "name": "Codex 5-hour window", "estimateHigh": 10,
+      { "name": "Codex 5-hour window", "tool": "Codex", "estimateHigh": 10,
         "command": "node <scope>/scripts/codex-usage.mjs",
-        "pattern": "5-hour window ([0-9.]+)% used" },
-      { "name": "Codex weekly window", "estimateHigh": 3,
+        "pattern": "^codex usage(?: plan \\S+)?: .*5-hour window ([0-9.]+)% used",
+        "fullPattern": "^codex usage(?: plan \\S+)?: .*; limit reached: \\S+$" },
+      { "name": "Codex weekly window", "tool": "Codex", "estimateHigh": 3,
         "command": "node <scope>/scripts/codex-usage.mjs",
-        "pattern": "weekly window ([0-9.]+)% used" }
+        "pattern": "^codex usage(?: plan \\S+)?: .*weekly window ([0-9.]+)% used",
+        "fullPattern": "^codex usage(?: plan \\S+)?: .*; limit reached: \\S+$" }
     ]
   }
   ```
@@ -71,10 +83,11 @@ start the run.
 
 THE RUN
 Start Codex from this chat, by the first route this session has. Take the
-model from the table, and the effort in lower case: low, medium or high.
+model and the effort from the picker, the effort in lower case: low, medium
+or high.
 - The Codex plugin for Claude Code. When the agent list has
   codex:codex-rescue, start that agent with this prompt:
-  `--write --wait --cwd <repo> --model gpt-6.2-sol --effort medium Read <temp>/prompt.md and follow it.`
+  `--write --wait --cwd <repo> --model <model> --effort <effort> Read <temp>/prompt.md and follow it.`
   --write gives Codex write access; without it the run is read-only.
   --cwd is the absolute path of the repository the plan works in. Without
   it Codex runs in this session's folder, and reads the wrong files when
@@ -88,7 +101,7 @@ model from the table, and the effort in lower case: low, medium or high.
 - The Codex CLI. Without the plugin, start Codex through the runner, with
   the tool's background feature:
   ```bash
-  node <drive>/scripts/run-log.mjs --timeout 1800 --name codex-step-3 -- codex exec -m gpt-6.2-sol -c model_reasoning_effort=medium -c approval_policy=never -s workspace-write -C <repo> -o <temp>/codex-step-3.md "Read <temp>/prompt.md and follow it."
+  node <drive>/scripts/run-log.mjs --timeout 1800 --name codex-step-3 -- codex exec -m <model> -c model_reasoning_effort=<effort> -c approval_policy=never -s workspace-write -C <repo> -o <temp>/codex-step-3.md "Read <temp>/prompt.md and follow it."
   ```
   Set --timeout to twice the likely run time, and to 1800 until the
   executor's run time is measured. Check on it as long-commands.md in the

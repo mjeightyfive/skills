@@ -13,16 +13,18 @@
 // Exit codes: 0 nothing blocks, 1 at least one check failed, 2 the needs file or arguments are wrong.
 
 import { spawnSync } from 'node:child_process';
-import { accessSync, constants, openSync, readdirSync, readFileSync, readSync, closeSync, statSync, statfsSync } from 'node:fs';
+import { accessSync, constants, existsSync, openSync, readdirSync, readFileSync, readSync, closeSync, statSync, statfsSync } from 'node:fs';
 import { homedir, platform, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TIMED_OUT } from './run-in-own-group.mjs';
 
 const RUN_IN_OWN_GROUP = join(dirname(fileURLToPath(import.meta.url)), 'run-in-own-group.mjs');
+// The model picker and its table belong to the scope skill, installed beside this one.
+const PICKER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'scope', 'scripts', 'pick-model.mjs');
 
 const USAGE = 'usage: node preflight.mjs <needs.json> [--mode attended|unattended] [--list] [--usage-used <percent>]';
-const KEYS = ['tools', 'ssh', 'urls', 'volumes', 'secrets', 'disk', 'files', 'git', 'gate', 'usage', 'run', 'sleep'];
+const KEYS = ['tools', 'ssh', 'urls', 'volumes', 'secrets', 'disk', 'files', 'git', 'gate', 'usage', 'run', 'sleep', 'model', 'steps'];
 const SSH_OPTIONS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5'];
 const MAC = platform() === 'darwin';
 const GUARDED_HOME_FOLDERS = ['Desktop', 'Documents', 'Downloads', 'Library/Mobile Documents'];
@@ -405,10 +407,10 @@ function gate(entry) {
   return fail(`fails before the task, ${why}`, 'fix it before the task, or record it in the plan as a known failure and set "allowFail": true');
 }
 
-function usageWindow(entry, usedOverride, unattended, first) {
+function usageWindow(entry, usedOverride, unattended, first, fromTable) {
   const name = entry.name ?? 'window';
   // --usage-used sets only the first window, so the fix for a later one names "command" alone.
-  const orFlag = first ? ', or pass --usage-used <percent> with the used share just read' : '';
+  const orFlag = first && usedOverride === undefined ? ', or pass --usage-used <percent> with the used share just read' : '';
   const patternFix = `fix "pattern" so it matches the command's output${orFlag}`;
   const commandFix = `make "command" exit 0 when run from this context${orFlag}`;
   const fix = first
@@ -417,33 +419,119 @@ function usageWindow(entry, usedOverride, unattended, first) {
   // Unattended, nobody can read usage by hand, so a window with no reading blocks the run.
   const unknown = (detail, why = fix) => (unattended ? fail : warn)(`${name} unknown${detail}`, why);
   let used = usedOverride ?? entry.usedPercent;
-  if (used === undefined && entry.command) {
+  // A command that only had to show the limit signal and gave no reading: a share from the flag
+  // that fills the window still blocks the run, but it is no proof the limit was reached, so
+  // `full` stays unknown for a fallback that waits on this window.
+  const unread = (detail, why) => {
+    const budget = used === undefined ? null : usageBudget(entry, name, used, fromTable);
+    return budget?.full ? { ...budget, detail: `${budget.detail}; the command gave no reading`, full: undefined } : unknown(detail, why);
+  };
+  // A fullPattern is read from the command even when --usage-used gives the share: only the
+  // command can say that a limit was reached.
+  if ((used === undefined || entry.fullPattern) && entry.command) {
     const limitSeconds = entry.timeoutSeconds ?? 120;
     const r = execInOwnGroup(entry.command, limitSeconds * 1000);
     // A command that failed gives no reading, even when its output holds a number.
-    if (r.timedOut) return unknown(`: command still running after ${limitSeconds} s`, `make "command" finish sooner, or raise "timeoutSeconds"${orFlag}`);
+    if (r.timedOut) return unread(`: command still running after ${limitSeconds} s`, `make "command" finish sooner, or raise "timeoutSeconds"${orFlag}`);
     // The command runs in a shell, and a shell exits 127 when it cannot find the command.
-    if (r.missing || r.status === 127) return unknown(': command not found', commandFix);
+    if (r.missing || r.status === 127) return unread(': command not found', commandFix);
     if (r.status !== 0) {
       const how = r.killed ? `did not finish (${r.killed})` : r.status !== null ? `exited ${r.status}` : `did not finish (${r.error ?? 'no exit code'})`;
-      return unknown(`: command ${how}`, commandFix);
+      return unread(`: command ${how}`, commandFix);
+    }
+    // A tool that says outright that a limit was reached is full, whatever share it prints.
+    if (entry.fullPattern && new RegExp(entry.fullPattern, 'm').test(r.out)) {
+      return { ...fail(`${name} limit reached: the command's output matches "fullPattern"`, 'wait for the window to reset, split the task, or hand it over to another account'), full: true };
     }
     const match = r.out.match(new RegExp(entry.pattern ?? '(\\d+(?:\\.\\d+)?)\\s*%', 'm'));
     // Only a plain decimal counts: Number() reads '' as 0 and '0x10' as 16. A minus sign is let
     // through so that a negative reading is named out of range below.
     const captured = match?.[1]?.trim() ?? '';
-    if (!/^-?\d+(\.\d+)?$/.test(captured)) return unknown(": no match in the command's output", patternFix);
-    used = Number(captured);
-    if (used < 0 || used > 100) return unknown(': reading out of range', `fix "pattern" so its group captures the used share, a number from 0 to 100${orFlag}`);
+    // With --usage-used the share comes from the flag, but output that holds no valid reading
+    // cannot show that the limit was not reached either.
+    if (!/^-?\d+(\.\d+)?$/.test(captured)) return unread(": no match in the command's output", patternFix);
+    const read = Number(captured);
+    if (read < 0 || read > 100) return unread(': reading out of range', `fix "pattern" so its group captures the used share, a number from 0 to 100${orFlag}`);
+    used ??= read;
   }
   if (used === undefined) return unknown('');
+  return usageBudget(entry, name, used, fromTable);
+}
+
+/** Whether used + estimate + reserve stays under 100, with `full` set when it does not. */
+function usageBudget(entry, name, used, fromTable) {
   const reserve = entry.reserve ?? 8;
-  if (entry.estimateHigh === undefined) return pass(`${name} ${used} % used; no estimate to compare`);
+  // The role table's figure is a floor: a larger estimateHigh, from measured rows, wins.
+  const useTable = fromTable && !(entry.estimateHigh >= fromTable.percent);
+  const estimate = useTable ? fromTable.percent : entry.estimateHigh;
+  if (estimate === undefined) return pass(`${name} ${used} % used; no estimate to compare`);
   const left = 100 - used - reserve;
-  const text = `${name} ${used} % used, task needs up to ${entry.estimateHigh} %, ${Math.max(0, left)} % left after the reserve of ${reserve} %`;
-  // Passes only when used + estimate + reserve stays under 100.
-  if (entry.estimateHigh >= left) return fail(text, 'wait for the window to reset, split the task, or hand it over to another account');
-  return pass(text);
+  const basis = useTable ? ` (${fromTable.basis})` : '';
+  const text = `${name} ${used} % used, task needs up to ${estimate} %${basis}, ${Math.max(0, Number(left.toFixed(2)))} % left after the reserve of ${reserve} %`;
+  // Passes only when used + estimate + reserve stays under 100. The sum is not rounded, and the
+  // margin only absorbs floating-point error, so 99.99 passes and 100 or 100.01 fails.
+  if (used + estimate + reserve >= 100 - 1e-12) return { ...fail(text, 'wait for the window to reset, split the task, or hand it over to another account'), full: true };
+  return { ...pass(text), full: false };
+}
+
+/**
+ * A window of the tool a fallback waits on. It only records whether the window is full: the
+ * fallback check after all windows decides, since one full window is enough to stop that tool.
+ */
+function outWindow(entry, usedOverride, unattended, first, condition) {
+  // Only one step of the first choice decides, so the task's own estimateHigh does not count here.
+  const r = usageWindow({ ...entry, estimateHigh: undefined }, usedOverride, unattended, first, condition.estimate);
+  condition.readings.push(r.full);
+  if (r.full === true) return pass(`${r.detail}: ${condition.tool} has run out here`);
+  if (r.full === false) return pass(`${r.detail}: ${condition.tool} has room here`);
+  return warn(r.detail, r.fix);
+}
+
+/** The fallback may run once one window of the tool it waits on is full, and never on a guess. */
+function fallbackCheck(condition) {
+  const { tool, first, readings } = condition;
+  if (readings.includes(true)) return pass(`${tool} has run out, so the role tables give this fallback`);
+  if (readings.includes(undefined)) return fail(`cannot tell whether ${tool} has run out: a window has no reading`, `fix that window's reading, or run ${first}`);
+  return fail(`${tool} has room in every window, and the role tables give the fallback only once it runs out`, `run ${first}`);
+}
+
+/** Loads the scope skill's picker and its table, or says why it cannot. */
+async function loadPicker() {
+  if (!existsSync(PICKER)) return { error: `no model picker at ${PICKER}` };
+  try {
+    const picker = await import(pathToFileURL(PICKER).href);
+    return { picker, table: picker.loadRoutingTable() };
+  } catch (e) {
+    return { error: `the model picker did not load: ${e.message}` };
+  }
+}
+
+/** What the role tables give the step, as { choice } or { refusal }, or { error } without a picker. */
+function tableAnswer(entry, loaded) {
+  if (loaded.error) return { error: loaded.error };
+  try {
+    return loaded.picker.pick(loaded.table, { tier: entry.tier, role: entry.role, tool: entry.tool, attempt: entry.attempt ?? 1 });
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+function modelCheck(entry, answer, loaded, watched) {
+  const picker = loaded.picker;
+  const given = `${entry.name}${entry.effort ? ` ${entry.effort}` : ''} on ${entry.tool}`;
+  if (answer.error) return fail(`${given}: not checked, ${answer.error}`, 'install the scope skill beside preflight (skills-setup init), or fix the model key as references/needs.md says');
+  if (answer.refusal) return fail(`${given}: the role tables give no model for this step`, answer.refusal);
+  const c = answer.choice;
+  const named = c.model.toLowerCase() === entry.name.trim().toLowerCase();
+  const effortOk = picker.sameEffort(entry.effort, c.effort);
+  const want = `"name": "${c.model}"${c.effort ? `, "effort": "${c.effort}"` : ' and no "effort"'}`;
+  if (!named || !effortOk) return fail(`${given} differs from the role tables`, `run ${picker.describe(c)}: set ${want}`);
+  if (c.onlyWhenOut && !watched) {
+    const first = picker.pick(loaded.table, { tier: entry.tier, role: entry.role, attempt: entry.attempt ?? 1 }).choice;
+    return fail(`${picker.describe(c)}: the role tables give it only once ${c.onlyWhenOut} has run out`, `add a usage window with "tool": "${c.onlyWhenOut}", so this probe checks it; while it has room, run ${picker.describe(first)}`);
+  }
+  const once = c.onlyWhenOut ? `; only once ${c.onlyWhenOut} has run out, which the fallback check decides` : '';
+  return pass(`${picker.describe(c)}, ${c.costPerStep} % of a week per step${once}`);
 }
 
 function runLimits(entry) {
@@ -473,7 +561,7 @@ function sleepSettings() {
 
 // ---------- plan and run ----------
 
-function planChecks(needs, mode, ctx, state, usedOverride) {
+function planChecks(needs, mode, ctx, state, usedOverride, loaded) {
   const present = [];
   const rest = [];
   const last = [];
@@ -514,11 +602,35 @@ function planChecks(needs, mode, ctx, state, usedOverride) {
     add(rest, `file ${e.host ? `${e.host}:` : ''}${e.path}`, () => busyFile(e, state), !e.host && isGuardedPath(home(e.path)));
   }
   if (needs.git) for (const c of gitChecks(needs.git)) add(rest, c.label, c.run);
+  const m = needs.model;
+  const answer = m ? tableAnswer(m, loaded) : null;
+  const toolOf = (e) => (e.tool && loaded?.picker ? loaded.picker.toolName(loaded.table, e.tool) : null);
+  // A fallback the tables give only once another tool runs out: that tool's windows decide.
+  const outTool = answer?.choice?.onlyWhenOut ?? null;
+  const watched = outTool !== null && list(needs.usage).some((e) => toolOf(e) === outTool);
   const unattended = mode === 'unattended' || needs.run?.unattended === true;
+  if (m) add(rest, `model ${m.tier} ${m.role}, attempt ${m.attempt ?? 1}`, () => modelCheck(m, answer, loaded, watched));
+  // The steps of a run cost at least the table's cost per step each, in the model's tool's windows.
+  const cost = answer?.choice?.costPerStep;
+  const fromTable = needs.steps && cost !== undefined
+    ? { tool: answer.choice.tool, percent: Number((cost * needs.steps).toFixed(1)), basis: `${needs.steps} steps × ${cost} % per step, from the role table` }
+    : null;
+  let condition = null;
   for (const e of list(needs.usage)) {
     const first = list(needs.usage).indexOf(e) === 0;
-    add(rest, `usage ${e.name ?? 'window'}`, () => usageWindow(e, first ? usedOverride : undefined, unattended, first));
+    const own = fromTable && toolOf(e) === fromTable.tool ? fromTable : null;
+    if (outTool && toolOf(e) === outTool) {
+      // The tool has run out when one more step of the first choice no longer fits, as LIMITS
+      // in executors.md says: while one fits, that step goes to the first choice.
+      const firstChoice = loaded.picker.pick(loaded.table, { tier: m.tier, role: m.role, attempt: m.attempt ?? 1 }).choice;
+      const estimate = { tool: outTool, percent: firstChoice.costPerStep, basis: `one step of ${loaded.picker.describe(firstChoice)}, from the role table` };
+      condition ??= { tool: outTool, first: loaded.picker.describe(firstChoice), estimate, readings: [] };
+      add(rest, `usage ${e.name ?? 'window'}`, () => outWindow(e, first ? usedOverride : undefined, unattended, first, condition));
+      continue;
+    }
+    add(rest, `usage ${e.name ?? 'window'}`, () => usageWindow(e, first ? usedOverride : undefined, unattended, first, own));
   }
+  if (condition) add(rest, `fallback ${m.name}`, () => fallbackCheck(condition));
   if (unattended) add(rest, 'run limits', () => runLimits(needs.run ?? {}));
   if (needs.sleep === true || unattended) add(rest, 'sleep', () => sleepSettings());
   if (needs.gate) {
@@ -579,9 +691,12 @@ const SHAPES = {
   files: { list: true, short: 'path', fields: { path: 'string', host: 'host' }, required: ['path'] },
   git: { fields: { repo: 'string', branch: 'string', refs: 'strings', clean: 'boolean' }, anyOf: ['branch', 'refs', 'clean'] },
   gate: { short: 'command', fields: { command: 'string', cwd: 'string', timeoutMinutes: 'positive', allowFail: 'boolean' }, required: ['command'] },
-  usage: { list: true, fields: { name: 'string', usedPercent: 'percent', command: 'string', pattern: 'pattern', timeoutSeconds: 'positive', estimateHigh: 'number', reserve: 'number' }, without: { usedPercent: ['command', 'timeoutSeconds'] } },
+  usage: { list: true, fields: { name: 'string', tool: 'string', usedPercent: 'percent', command: 'string', pattern: 'pattern', fullPattern: 'regex', timeoutSeconds: 'positive', estimateHigh: 'number', reserve: 'number' }, without: { usedPercent: ['command', 'timeoutSeconds', 'fullPattern'] }, needs: { fullPattern: 'command' } },
   run: { fields: { unattended: 'boolean', deadlineMinutes: 'number', idleExitMinutes: 'number' } },
+  model: { fields: { tier: 'tier', role: 'role', tool: 'string', attempt: 'count', name: 'string', effort: 'string' }, required: ['tier', 'role', 'tool', 'name'] },
 };
+
+const squash = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
 
 function fieldProblem(type, value) {
   const isString = (v) => typeof v === 'string' && v !== '';
@@ -592,6 +707,12 @@ function fieldProblem(type, value) {
       return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? null : 'a number of 0 or more';
     case 'percent':
       return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100 ? null : 'a number from 0 to 100';
+    case 'count':
+      return Number.isSafeInteger(value) && value >= 1 ? null : 'a whole number from 1';
+    case 'tier':
+      return typeof value === 'string' && ['deep', 'standard', 'mechanical'].includes(value.toLowerCase()) ? null : 'deep, standard or mechanical';
+    case 'role':
+      return typeof value === 'string' && ['plan', 'review', 'execute'].includes(value.toLowerCase()) ? null : 'plan, review or execute';
     case 'positive':
       return typeof value === 'number' && Number.isFinite(value) && value > 0 ? null : 'a number above 0';
     case 'words':
@@ -606,6 +727,13 @@ function fieldProblem(type, value) {
     case 'host':
       // A name that starts with - would reach ssh as an option.
       return typeof value === 'string' && /^[\w.@%:+[\]][\w.@%:+[\]-]*$/.test(value) ? null : 'a host name of letters, digits and . _ - @ that does not start with -';
+    case 'regex':
+      try {
+        new RegExp(value);
+        return isString(value) ? null : 'a non-empty regular expression';
+      } catch {
+        return 'a valid regular expression';
+      }
     case 'pattern':
       try {
         return isString(value) && new RegExp(`${value}|`).exec('').length > 1 ? null : 'a regular expression with a (group) around the number';
@@ -620,6 +748,15 @@ function fieldProblem(type, value) {
 function validate(needs) {
   const problems = [];
   if ('sleep' in needs && typeof needs.sleep !== 'boolean') problems.push('sleep must be true or false');
+  if ('steps' in needs) {
+    const tool = needs.model?.tool;
+    if (fieldProblem('count', needs.steps)) problems.push('steps must be a whole number from 1');
+    else if (!needs.model) problems.push('steps needs a model key, whose cost per step it counts');
+    // Without a window for the model's tool, the step count would check nothing.
+    else if (!list(needs.usage).some((u) => u && typeof u.tool === 'string' && squash(u.tool) === squash(tool))) {
+      problems.push(`steps needs a usage window with "tool": "${tool}", the model's tool`);
+    }
+  }
   for (const [key, shape] of Object.entries(SHAPES)) {
     if (!(key in needs)) continue;
     const entries = shape.list ? list(needs[key]) : [needs[key]];
@@ -642,6 +779,9 @@ function validate(needs) {
         if (wanted) problems.push(`${where}.${field} must be ${wanted}`);
       }
       for (const field of shape.required ?? []) if (!(field in entry)) problems.push(`${where} needs ${field}`);
+      for (const [field, needed] of Object.entries(shape.needs ?? {})) {
+        if (field in entry && !(needed in entry)) problems.push(`${where} has ${field}, which needs ${needed}`);
+      }
       if (shape.oneOf && shape.oneOf.filter((f) => f in entry).length !== 1) problems.push(`${where} needs exactly one of ${shape.oneOf.join(', ')}`);
       if (shape.anyOf && !shape.anyOf.some((f) => f in entry)) problems.push(`${where} checks nothing: add ${shape.anyOf.join(', or ')}`);
       for (const [field, others] of Object.entries(shape.without ?? {})) {
@@ -653,7 +793,7 @@ function validate(needs) {
   return problems;
 }
 
-function main() {
+async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.help) {
     console.log(USAGE);
@@ -671,7 +811,17 @@ function main() {
   // A needs file's relative paths are relative to the folder the task runs in: the current one.
   const ctx = context();
   const state = { hosts: new Map() };
-  const checks = planChecks(needs, opts.mode, ctx, state, opts.usedOverride);
+  const loaded = needs.model ? await loadPicker() : null;
+  if (loaded?.table) {
+    // A misspelled tool would leave its window without the steps estimate, so it is refused.
+    const unknown = list(needs.usage).map((u) => u.tool).filter((t) => t !== undefined && !loaded.picker.toolName(loaded.table, t));
+    if (!loaded.picker.toolName(loaded.table, needs.model.tool)) unknown.unshift(needs.model.tool);
+    if (unknown.length) {
+      console.error(`preflight: ${opts.file}: unknown tool ${unknown.join(', ')}; tools are ${Object.keys(loaded.table.tools).join(', ')}`);
+      return 2;
+    }
+  }
+  const checks = planChecks(needs, opts.mode, ctx, state, opts.usedOverride, loaded);
   console.log(`context: user ${ctx.user}, app ${ctx.app ?? 'none (a launcher, SSH or a scheduler)'}, mode ${opts.mode}, parents ${ctx.chain.join(' < ') || 'unknown'}`);
 
   if (opts.list) {
@@ -705,4 +855,4 @@ function main() {
   return 0;
 }
 
-process.exitCode = main();
+process.exitCode = await main();
