@@ -1,9 +1,8 @@
 # Runbook: small, mid-sized and large tasks
 
 This page shows how to run a task with this skill set, from the first message to the commit, at
-three sizes. It follows the routing in `skills/scope/references/estimates.md`: GPT-6.3 Astra drafts plans
-in Codex, Claude Code relays the questions, and the executors carry out the
-steps. The role table in that file is the source for every model named here.
+three sizes. The picker in `skills/scope/scripts/pick-model.mjs` gives the current model
+and effort. Claude Code announces every Codex handoff and every model change.
 
 ## What do I type first?
 
@@ -37,10 +36,8 @@ Desktop and Documents alone unless the task needs them.
 A small task touches one file or one behaviour. It needs no plan file: give the brief straight
 to an executor and let it run the gate.
 
-1. Pick the executor:
-   - **gpt-6.1-terra** at low effort, in Codex: one file, with exact requirements.
-   - **Haiku 5.5**, in Claude Code: a rename, a file move or a config edit.
-   - **Opus 5.5** at medium effort, in Claude Code: once the Pro week has run out.
+1. For exact work, use the Mechanical row in the [generated effort table](models.md#planners-and-executors).
+   Omit the effort when the table gives none.
 2. Use the session you are in only when the task belongs to its work. Otherwise start a new one.
 3. Paste the brief:
 
@@ -56,16 +53,15 @@ to an executor and let it run the gate.
 
 ## How do I run a mid-sized task?
 
-A mid-sized task is a feature or a fix across a few files. Astra writes a plan file,
-and an executor builds it from that file in a fresh session.
+A mid-sized task is a feature or a fix across a few files.
 
-1. Start Claude Code on Opus 5.5 Medium. It launches Astra High in Codex for the draft.
+1. Ask Claude Code to pick the Standard planner. Use Codex if it has room,
+   or Opus 5.5 High if Codex is missing or full. Start with a read-only draft.
 2. Paste the brief, for example "Goal: the orders page can export the current filter as CSV".
    The agent asks its questions in one round. Answer them all in one numbered message.
-3. Claude resumes the same Codex thread to write `plans/NNN-slug.md`, with the tier, the estimate and the done criteria. Read
-   its Status and its Done criteria; the rest is written for the executor.
-4. Build it in a fresh session: in Codex on gpt-6.3-astra at medium effort, or in Claude Code on
-   Opus 5.5 at medium effort when the Pro week has run out.
+3. Return the answers to the same planner. Resume the same Codex thread
+   with writes limited to `plans/`. The planner writes only the plan and index.
+4. Build in a fresh session using the Standard executor from the picker.
 
    ```text
    Build plans/NNN-slug.md.
@@ -80,17 +76,18 @@ and an executor builds it from that file in a fresh session.
 
 A large task spans several sessions or usage windows, or is hard to undo.
 
-1. Give the brief to Claude Code on Opus 5.5 Medium. Claude starts Astra in Codex
-   read-only, at High for Standard plans or Extra High for Deep plans.
-2. Answer up to four questions in one round. Claude resumes the same thread with your
-   answers. Astra writes the plan and index under `plans/`.
-3. For a Deep plan, a fresh Opus 5.5 High helper reviews it once. Claude sends up to five
-   findings back to Astra, which decides what to change. Claude checks the final plan.
+1. Give the brief to Claude Code. Start the selected planner read-only.
+   When Codex is missing or full, Deep planning uses Fable 5.2 High only
+   with confirmed included capacity. Otherwise use Opus 5.5 Extra High in Claude Code.
+2. Answer up to four questions in one round. The same planner writes the plan
+   and index under `plans/`. After two rounds without a new decision, it records
+   the remaining options.
+3. A fresh Opus 5.5 High reviewer checks a Deep plan once. Return up to five
+   findings to the original planner, which decides what to change.
 4. For several plans, ask for `/scope` to estimate which stages fit this window.
-
-5. Run one stage per session. Opus 5.5 at high effort takes the hard steps of Deep work,
-   gpt-6.3-astra at medium effort long steps and those with several parts, and gpt-6.1-terra the small, exact
-   ones. A short, hard step that failed twice goes to gpt-6.3-astra at high effort.
+5. Run one stage per session. Keep the initial route for two attempts.
+   From attempt 3 use the selected retry for Standard and Deep. Deep execution
+   stays in Claude Code. Mechanical keeps the same route.
 
    ```text
    Continue plans/NNN-slug.md from the first step its status row does not list as verified.

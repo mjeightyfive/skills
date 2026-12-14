@@ -105,14 +105,20 @@ export function snapshotFromFiles({ tableCsv, costCsv, breakdown, release, fetch
   return { release, fetchedAt, models };
 }
 
+export function validScore(value) {
+  return Number.isFinite(value) && value >= 0 && value <= 100;
+}
+
 /**
  * The mean of a role's LiveBench parts and the BenchLM instruction-following score, or of the
  * parts alone when the model has no instruction-following score. A missing part throws, naming
  * the model and the part, so a renamed part on LiveBench fails here and not in a table.
  */
 export function roleScore(parts, instructionFollowing, { model = 'a model', role } = {}) {
+  if (!Array.isArray(parts) || (role && parts.length !== PARTS[role].length)) throw new Error('Incomplete LiveBench scores for ' + model);
+  if (instructionFollowing != null && !validScore(instructionFollowing)) throw new Error('Invalid instruction-following score for ' + model);
   parts.forEach((value, i) => {
-    if (typeof value !== 'number') {
+    if (!validScore(value)) {
       const name = role ? partLabel(PARTS[role][i]) : `part ${i + 1}`;
       throw new Error(`LiveBench has no "${name}" score for ${model}`);
     }

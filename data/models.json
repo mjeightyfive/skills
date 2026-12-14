@@ -79,7 +79,7 @@
     "haiku": "Haiku 4.5"
   },
   "routing": {
-    "plan": "plans/047-astra-plans-on-chatgpt-pro.md",
+    "plan": "plans/048-choose-models-by-quality-per-token.md",
     "sources": [
       "LiveBench, the release in data/livebench.json (https://livebench.ai)",
       "BenchLM instruction following, December 2026 (https://benchlm.ai/instruction-following)",
@@ -158,66 +158,12 @@
       "Grok 4.7": {
         "livebench": "grok-4.7",
         "instructionFollowing": null
+      },
+      "Sonnet 5.5": {
+        "livebench": "claude-sonnet-5.5",
+        "instructionFollowing": null
       }
     },
-    "planners": [
-      {
-        "model": "gpt-6.3-astra",
-        "tool": "Codex",
-        "effort": "high",
-        "use": "Standard plans, and every planning discussion"
-      },
-      {
-        "model": "gpt-6.3-astra",
-        "tool": "Codex",
-        "effort": "extra-high",
-        "use": "Deep plans, which include any plan that is hard to undo or that an executor follows without judgement"
-      },
-      {
-        "model": "Opus 5.5",
-        "tool": "Claude Code",
-        "effort": "high",
-        "use": "A review, once, of a Deep plan Astra wrote: at most five problems"
-      }
-    ],
-    "executors": [
-      {
-        "model": "Opus 5.5",
-        "tool": "Claude Code",
-        "effort": "high",
-        "use": "Deep steps: work that is hard to undo"
-      },
-      {
-        "model": "gpt-6.1-terra",
-        "tool": "Codex",
-        "effort": "low",
-        "use": "Small, exact steps: one file, or a clear list of requirements"
-      },
-      {
-        "model": "gpt-6.3-astra",
-        "tool": "Codex",
-        "effort": "medium",
-        "use": "Steps with several parts, and long steps"
-      },
-      {
-        "model": "Opus 5.5",
-        "tool": "Claude Code",
-        "effort": "medium",
-        "use": "Every step once the Pro week runs out"
-      },
-      {
-        "model": "Haiku 5.5",
-        "tool": "Claude Code",
-        "effort": null,
-        "use": "Mechanical edits: renames, file moves, config"
-      },
-      {
-        "model": "gpt-6.3-astra",
-        "tool": "Codex",
-        "effort": "high",
-        "use": "Retry a short, hard step that failed twice"
-      }
-    ],
     "comparison": [
       {
         "model": "Gemini 4 Neon",
@@ -232,49 +178,155 @@
         "subscription": "xAI"
       }
     ],
+    "qualityFloor": 0.9,
+    "minimumVersions": {
+      "astra": "6.2",
+      "sol": "6.2",
+      "terra": "6.1",
+      "opus": "5.5",
+      "sonnet": "5.5",
+      "haiku": "5.5"
+    },
     "tiers": {
       "deep": {
         "plan": [
           {
-            "model": "gpt-6.3-astra",
-            "effort": "extra-high"
+            "tool": "Codex",
+            "families": [
+              "astra",
+              "sol"
+            ],
+            "efforts": [
+              "high",
+              "extra-high"
+            ]
           },
           {
+            "tool": "Claude Code",
+            "model": "Fable 5.2",
+            "effort": "high",
+            "when": "when Codex is missing or full and included Fable has room",
+            "onlyWhenOut": "Codex",
+            "requiresFable": true
+          },
+          {
+            "tool": "Claude Code",
             "model": "Opus 5.5",
-            "role": "review",
+            "effort": "extra-high",
+            "when": "when Codex is missing or full without confirmed Fable capacity",
+            "onlyWhenOut": "Codex"
+          },
+          {
+            "tool": "Claude Code",
+            "model": "Opus 5.5",
+            "effort": "high",
             "when": "to review once",
-            "effort": "high"
+            "role": "review"
           }
         ],
         "execute": [
           {
-            "model": "Opus 5.5",
-            "effort": "high"
+            "tool": "Claude Code",
+            "families": [
+              "opus",
+              "sonnet",
+              "haiku"
+            ],
+            "efforts": [
+              "high",
+              "extra-high"
+            ]
           },
           {
-            "model": "gpt-6.3-astra",
-            "effort": "high",
-            "when": "after two failed tries",
-            "fromAttempt": 3
+            "tool": "Claude Code",
+            "families": [
+              "opus",
+              "sonnet",
+              "haiku"
+            ],
+            "efforts": [
+              "extra-high"
+            ],
+            "fromAttempt": 3,
+            "when": "after two failed tries"
           }
         ]
       },
       "standard": {
         "plan": [
           {
-            "model": "gpt-6.3-astra",
-            "effort": "high"
+            "tool": "Codex",
+            "families": [
+              "astra",
+              "sol"
+            ],
+            "efforts": [
+              "high",
+              "extra-high"
+            ]
+          },
+          {
+            "tool": "Claude Code",
+            "model": "Opus 5.5",
+            "effort": "high",
+            "when": "when Codex is missing or full",
+            "onlyWhenOut": "Codex"
           }
         ],
         "execute": [
           {
-            "model": "gpt-6.3-astra",
-            "effort": "medium"
+            "tool": "Codex",
+            "families": [
+              "astra",
+              "sol"
+            ],
+            "efforts": [
+              "medium",
+              "high",
+              "extra-high"
+            ]
           },
           {
-            "model": "Opus 5.5",
-            "effort": "medium",
-            "when": "when the Pro week runs out",
+            "tool": "Claude Code",
+            "families": [
+              "opus",
+              "sonnet",
+              "haiku"
+            ],
+            "efforts": [
+              "medium",
+              "high",
+              "extra-high"
+            ],
+            "onlyWhenOut": "Codex",
+            "when": "when Codex is missing or full"
+          },
+          {
+            "tool": "Codex",
+            "families": [
+              "astra",
+              "sol"
+            ],
+            "efforts": [
+              "high",
+              "extra-high"
+            ],
+            "fromAttempt": 3,
+            "when": "after two failed tries"
+          },
+          {
+            "tool": "Claude Code",
+            "families": [
+              "opus",
+              "sonnet",
+              "haiku"
+            ],
+            "efforts": [
+              "high",
+              "extra-high"
+            ],
+            "fromAttempt": 3,
+            "when": "after two failed tries when Codex is missing or full",
             "onlyWhenOut": "Codex"
           }
         ]
@@ -283,10 +335,26 @@
         "plan": [],
         "execute": [
           {
-            "model": "gpt-6.1-terra"
+            "tool": "Codex",
+            "families": [
+              "astra",
+              "sol",
+              "terra"
+            ],
+            "efforts": [
+              "low"
+            ]
           },
           {
-            "model": "Haiku 5.5"
+            "tool": "Claude Code",
+            "families": [
+              "opus",
+              "sonnet"
+            ],
+            "efforts": [
+              "low"
+            ],
+            "defaultFamily": "haiku"
           }
         ]
       }

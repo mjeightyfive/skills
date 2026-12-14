@@ -102,55 +102,50 @@ test('a routed model missing from the snapshot throws, naming it', () => {
 // A routing whose only Codex executor has no LiveBench row of its own, so it borrows one.
 function standInPolicy(meta = {}) {
   const routing = structuredClone(policy.routing);
-  routing.models['Test Astra'] = {
+  routing.models['gpt-6.3-astra'] = {
     livebench: 'test-astra',
     standIn: { livebench: 'gpt-6.2-astra', costScale: 0.5 },
     allowanceScale: 2,
     instructionFollowing: 90,
     ...meta,
   };
-  routing.executors = routing.executors.map((e) => (e.tool === 'Codex' ? { ...e, model: 'Test Astra' } : e));
-  routing.planners = routing.planners.map((e) => (e.tool === 'Codex' ? { ...e, model: 'Test Astra' } : e));
-  for (const tier of Object.values(routing.tiers)) {
-    for (const list of [tier.plan, tier.execute]) for (const cell of list) if (/^gpt-/.test(cell.model)) cell.model = 'Test Astra';
-  }
   return { ...policy, routing };
 }
 
 test('a model with no LiveBench row is scored from its stand-in row, and its quota scaled', () => {
   const p = standInPolicy();
   const row = snapshot.models['gpt-6.2-astra'];
-  const got = roleNumbers(p, snapshot, 'Test Astra', 'executor', 'Codex');
+  const got = roleNumbers(p, snapshot, 'gpt-6.3-astra', 'executor', 'Codex');
   assert.equal(got.standIn, 'gpt-6.2-astra');
   assert.equal(got.score.toFixed(3), roleScore(row.executor, 90).toFixed(3));
   assert.equal(got.quota.toFixed(3), quota(row.perSuccess.coding * 0.5, 265 * 2).toFixed(3));
   const table = renderRoleTable(p, snapshot);
-  assert.match(table, /\| Test Astra Medium \| Codex \(ChatGPT Pro 5x\) \| [^|]+ \| [\d.]+, provisional \|/);
-  assert.match(table, /Test Astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6\.2-astra row/);
-  assert.match(table, /ChatGPT Pro 5x gives Test Astra 2 times the usage its API price buys, so its quota is divided by 2\./);
+  assert.match(table, /\| gpt-6.3-astra Medium \| Codex \(ChatGPT Pro 5x\) \| [^|]+ \| [\d.]+, provisional \|/);
+  assert.match(table, /gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6\.2-astra row/);
+  assert.match(table, /ChatGPT Pro 5x gives gpt-6.3-astra 2 times the usage its API price buys, so its quota is divided by 2\./);
 });
 
 test('once LiveBench has the model own row, that row wins and the refresh says to drop the stand-in', () => {
   const p = standInPolicy();
   const withOwn = structuredClone(snapshot);
   withOwn.models['test-astra'] = structuredClone(snapshot.models['gpt-6.1-terra']);
-  const got = roleNumbers(p, withOwn, 'Test Astra', 'executor', 'Codex');
+  const got = roleNumbers(p, withOwn, 'gpt-6.3-astra', 'executor', 'Codex');
   assert.equal(got.standIn, null);
   assert.equal(got.score.toFixed(3), roleScore(withOwn.models['test-astra'].executor, 90).toFixed(3));
   assert.equal(got.quota.toFixed(3), quota(withOwn.models['test-astra'].perSuccess.coding, 265 * 2).toFixed(3));
   assert.doesNotMatch(renderRoleTable(p, withOwn), /provisional/);
   assert.deepEqual(standInsReplaced(p, snapshot), []);
-  assert.match(standInsReplaced(p, withOwn).join('\n'), /^Test Astra now has its own LiveBench row "test-astra": remove its standIn/);
+  assert.match(standInsReplaced(p, withOwn).join('\n'), /^gpt-6.3-astra now has its own LiveBench row "test-astra": remove its standIn/);
 });
 
 test('a missing stand-in row or a scale that is not above 0 fails loudly', () => {
   const missing = standInPolicy({ standIn: { livebench: 'gpt-0', costScale: 1 } });
   assert.throws(() => renderRoleTable(missing, snapshot), /no LiveBench row "test-astra", nor its stand-in row "gpt-0" in release 20261106/);
   for (const bad of [0, -1, '3', Infinity, Number.NaN]) {
-    assert.throws(() => roleNumbers(standInPolicy({ allowanceScale: bad }), snapshot, 'Test Astra', 'executor', 'Codex'), /routing\.models "Test Astra" allowanceScale must be a finite number above 0/);
+    assert.throws(() => roleNumbers(standInPolicy({ allowanceScale: bad }), snapshot, 'gpt-6.3-astra', 'executor', 'Codex'), /routing\.models "gpt-6.3-astra" allowanceScale must be a finite number above 0/);
     assert.throws(
-      () => roleNumbers(standInPolicy({ standIn: { livebench: 'gpt-6.2-astra', costScale: bad } }), snapshot, 'Test Astra', 'executor', 'Codex'),
-      /routing\.models "Test Astra" standIn\.costScale must be a finite number above 0/,
+      () => roleNumbers(standInPolicy({ standIn: { livebench: 'gpt-6.2-astra', costScale: bad } }), snapshot, 'gpt-6.3-astra', 'executor', 'Codex'),
+      /routing\.models "gpt-6.3-astra" standIn\.costScale must be a finite number above 0/,
     );
   }
 });
@@ -170,8 +165,9 @@ const response = (body, status = 200) => ({ ok: status < 400, status, text: asyn
 
 // The committed CursorBench board as the page would show it, so the CursorBench half of the
 // refresh finds nothing new and these tests see only LiveBench.
-function committedCursorBench() {
+function committedCursorBench(astraMedium = {}) {
   const board = JSON.parse(readFileSync(join(ROOT, 'data', 'benchmarks.json'), 'utf8'));
+  Object.assign(board.rows.find(row => row.name === 'GPT-6.3 Astra Medium'), astraMedium);
   const version = board.bench.replace('cursorbench-', '');
   const rows = board.rows.map((r) => `| ${r.rank} | ${r.name} | ${r.score}% | $${r.cost} | ${r.tokens} | ${r.steps} |`);
   return [`CursorBench ${version}`, '', ...rows].join('\n');
@@ -296,7 +292,7 @@ test('a new release is written, and each routed model prints how it moved', asyn
   assert.equal(loadLiveBench(root).release, '20261120');
   assert.ok(out.includes('✓ LiveBench 20261120 (46 models)'), out.join('\n'));
   assert.ok(out.includes('  Opus 5.5 planner 69.7 → 70.7, quota 1.3% → 1.2%'), out.join('\n'));
-  assert.equal(out.filter((line) => / (planner|executor) .* → /.test(line)).length, 9);
+  assert.equal(out.filter((line) => / (planner|executor) .* → /.test(line)).length, 14);
 });
 
 test('a new release that drops a routed model is not written, and the error names it', async (t) => {
@@ -348,4 +344,43 @@ test('hand-entered numbers older than 60 days warn, naming the source', () => {
 
 test('hand-entered numbers 60 days old or less do not warn', () => {
   assert.deepEqual(staleHandEntered(handEnteredRouting, '2026-12-20'), []);
+});
+
+test('invalid effort cost keeps both snapshots and generated files on a new release', async t => {
+  const root = checkoutCopy(t);
+  const read = () => ['data/livebench.json', 'data/benchmarks.json', 'docs/models.md', ESTIMATES].map(path => readFileSync(join(root, path)));
+  const before = read();
+  const site = fakeSite({ script: 'x=["20261120"]' });
+  const fetcher = url => url.includes('cursor.com') ? response(committedCursorBench({ cost: 0 })) : site.fetcher(url);
+  const { log, err } = captureLog();
+  assert.equal((await refreshModels({ root, fetcher, log })).failed, true);
+  assert.match(err.join(' '), /cost.*keeping/i);
+  assert.deepEqual(read(), before);
+});
+
+test('score alone changes execution on a cached release', async t => {
+  const root = checkoutCopy(t);
+  const site = fakeSite();
+  const fetcher = url => url.includes('cursor.com') ? response(committedCursorBench({ score: 1 })) : site.fetcher(url);
+  const { log, out } = captureLog();
+  assert.equal((await refreshModels({ root, fetcher, log })).failed, false);
+  assert.match(out.join('\n'), /astra.*medium.*→.*astra.*high/i);
+  assert.ok(!site.requests.some(url => url.includes('/data/')));
+});
+
+test('a new supported LiveBench version without matching efforts is reported', async t => {
+  const root = checkoutCopy(t);
+  const data = loadLiveBench(root);
+  data.models['gpt-6.10-sol'] = data.models['gpt-6.2-sol'];
+  writeFileSync(join(root, 'data/livebench.json'), JSON.stringify(data));
+  const { log, err } = captureLog();
+  await refreshModels({ root, fetchPage: false, log });
+  assert.match(err.join(' '), /Incomplete candidate gpt-6\.10-sol.*CursorBench/);
+});
+
+test('LiveBench and instruction-following scores must be percentages', () => {
+  for (const score of [-1, 101]) {
+    assert.throws(() => roleScore([score], 50), /score/);
+    assert.throws(() => roleScore([50], score), /score/);
+  }
 });

@@ -102,12 +102,12 @@ test('pairs pinned families with the newest Astra, and ignores Fable', () => {
 
 test('tier cells name the planner and executors with their tool and effort', () => {
   const cells = routingCells(policy);
-  assert.equal(cells.deep.plan, 'gpt-6.3-astra Extra High (Codex) · Opus 5.5 High (Claude Code, to review once)');
-  assert.equal(cells.deep.execute, 'Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)');
-  assert.equal(cells.standard.plan, 'gpt-6.3-astra High (Codex)');
-  assert.equal(cells.standard.execute, 'gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when the Pro week runs out)');
+  assert.equal(cells.deep.plan, 'gpt-6.3-astra High (Codex) · Fable 5.2 High (Claude Code, when Codex is missing or full and included Fable has room) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full without confirmed Fable capacity) · Opus 5.5 High (Claude Code, to review once)');
+  assert.equal(cells.deep.execute, 'Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries)');
+  assert.equal(cells.standard.plan, 'gpt-6.3-astra High (Codex) · Opus 5.5 High (Claude Code, when Codex is missing or full)');
+  assert.equal(cells.standard.execute, 'gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Codex is missing or full) · gpt-6.3-astra High (Codex, after two failed tries) · Opus 5.5 High (Claude Code, after two failed tries when Codex is missing or full)');
   assert.equal(cells.mechanical.plan, 'none: the plan is already written');
-  assert.equal(cells.mechanical.execute, 'gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code)');
+  assert.equal(cells.mechanical.execute, 'gpt-6.3-astra Low (Codex) · Haiku 5.5 (Claude Code)');
 });
 
 test('the routing offers no Cursor, Gemini or Grok choice', () => {
@@ -129,15 +129,15 @@ test('an unknown routing model, tool or effort fails loudly', () => {
   );
   assert.throws(() => routingCells(withTier({ mechanical: { plan: [], execute: [] } })), /has no executor/);
   const badTool = structuredClone(routing);
-  badTool.executors[0].tool = 'Cursor';
+  badTool.tiers.deep.execute[0].tool = 'Cursor';
   assert.throws(() => routingCells({ ...policy, routing: badTool }), /unknown tool "Cursor"/);
 });
 
-test('the role table lists three planners, six executors and the comparison rows', () => {
+test('the role table lists five planning routes, one review, eight executors and the comparison rows', () => {
   const table = renderRoleTable(policy, livebench);
-  assert.equal(table.split('\n').filter((l) => l.startsWith('| Planner |')).length, 3);
-  assert.equal(table.split('\n').filter((l) => l.startsWith('| Executor |')).length, 6);
-  assert.match(table, /\| Executor \| 2 \| gpt-6\.1-terra Low \| Codex \(ChatGPT Pro 5x\) \|/);
+  assert.equal(table.split('\n').filter((l) => l.startsWith('| Planner |')).length, 6);
+  assert.equal(table.split('\n').filter((l) => l.startsWith('| Executor |')).length, 8);
+  assert.match(table, /\| Executor \| 7 \| gpt-6\.3-astra Low \| Codex \(ChatGPT Pro 5x\) \|/);
   assert.match(table, /a week of Max 5x is worth about \$785/);
   assert.match(table, /for comparison only: Gemini 4 Neon/);
 });
@@ -154,7 +154,7 @@ test('every executor the effort table names is an executor in the role table, at
     .split('\n')
     .filter((l) => l.startsWith('| Executor |'))
     .map((l) => l.split(' | ')[2]);
-  assert.equal(tierExecutors.length, 6);
+  assert.equal(tierExecutors.length, 8);
   for (const { tier, model } of tierExecutors) {
     assert.ok(roleExecutors.includes(model), `${tier} executes on ${model}, which the role table does not list`);
   }
@@ -224,7 +224,7 @@ test('snapshotFromPage rejects a thin parse', () => {
 
 test('proposing line names the planner and the executors', () => {
   const line = renderProposingLine(policy);
-  assert.equal(line, 'Deep — plan: gpt-6.3-astra Extra High (Codex) · Opus 5.5 High (Claude Code, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)');
+  assert.equal(line, 'Deep — plan: gpt-6.3-astra High (Codex) · Fable 5.2 High (Claude Code, when Codex is missing or full and included Fable has room) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full without confirmed Fable capacity) · Opus 5.5 High (Claude Code, to review once) · execute: Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries)');
 });
 
 const ESTIMATES = 'skills/scope/references/estimates.md';
@@ -309,7 +309,27 @@ test('a fetch that moves no row keeps the stored snapshot and its fetch time', a
   assert.deepEqual(nextSnapshot(null, same), { snapshot: same, changed: true });
 });
 
-test('the Deep planner row shows Extra High on ChatGPT Pro 5x', () => {
+test('the Deep planner row shows High on ChatGPT Pro 5x', () => {
   const table = renderRoleTable(policy, livebench);
-  assert.ok(table.includes('| Planner | 2 | gpt-6.3-astra Extra High | Codex (ChatGPT Pro 5x) | Deep plans'));
+  assert.ok(table.includes('| Planner | 1 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Deep plans'));
+});
+
+test('planning and retry examples follow both cost fixtures', () => {
+  for (const [effort, cost, plan, execute] of [['High', 8, 'Extra High', 'Medium'], ['Medium', 6, 'High', 'High']]) {
+    const board = loadSnapshot();
+    board.rows.find(r => r.name === 'GPT-6.3 Astra ' + effort).cost = cost;
+    const cells = routingCells(policy, livebench, board);
+    for (const tier of ['deep', 'standard']) assert.ok(cells[tier].plan.startsWith('gpt-6.3-astra ' + plan + ' (Codex)'));
+    assert.ok(cells.standard.execute.startsWith('gpt-6.3-astra ' + execute));
+    assert.doesNotMatch(cells.deep.execute, /Codex/);
+    assert.match(cells.deep.execute, /Opus 5\.5 Extra High/);
+  }
+});
+
+test('planner and retry instructions defer to the selected model and effort', () => {
+  const text = ['docs/runbook.md', 'skills/scope/references/executors.md', 'skills/scope/references/estimates.md']
+    .map(path => readFileSync(join(ROOT, path), 'utf8').replace(/\s+/g, ' ')).join(' ');
+  assert.doesNotMatch(text, /Extra High for Deep plans|deep \(xhigh\)|failed twice goes to gpt|resume -m gpt/);
+  assert.match(text, /resume -m <model> -c model_reasoning_effort=<effort>/);
+  assert.match(text, /Deep execution always stays in Claude Code/);
 });

@@ -10,6 +10,7 @@ import {
   latestRelease,
   quota,
   roleScore,
+  validScore,
 } from './livebench.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -207,58 +208,158 @@ export function joinNames(names) {
   return names.filter(Boolean).join(' · ');
 }
 
-function routingModel(routing, role, model) {
-  const list = role === 'plan' ? routing.planners : routing.executors;
-  const entry = list.find((e) => e.model === model);
-  if (!entry) throw new Error(`routing ${role} model "${model}" is not a listed ${role === 'plan' ? 'planner' : 'executor'}`);
-  return entry;
+const effortOrder = [null, 'low', 'medium', 'high', 'extra-high'];
+
+function positive(value, where) {
+  if (!Number.isFinite(value) || value <= 0) throw new Error(where + ' must be positive and finite');
+  return value;
 }
 
-function effortLabel(effort, where) {
-  if (effort == null) return '';
-  const label = EFFORT_LABELS[effort];
-  if (!label) throw new Error(`${where} effort "${effort}" is not a known effort`);
-  return ` ${label}`;
-}
-
-/**
- * The planner and executor cells for each tier, from `routing` in the policy.
- * A cell may name only a listed planner or executor, on a listed tool, at a known effort,
- * so a typo fails here rather than in a table.
- */
-export function routingCells(policy) {
-  const routing = policy.routing;
-  if (!routing) throw new Error('no routing in policy');
-  for (const entry of [...routing.planners, ...routing.executors]) {
-    if (!routing.tools[entry.tool]) throw new Error(`routing model "${entry.model}" uses unknown tool "${entry.tool}"`);
-    effortLabel(entry.effort, `routing ${entry.model}`);
+// Match the entire versioned base. A suffix such as "None" is a different row.
+function candidates(policy, livebench, board, warn) {
+  const { minimumVersions, models } = policy.routing;
+  const entries = new Map();
+  for (const row of board.rows) {
+    const { base, effort } = parseModelName(row.name);
+    const family = classifyFamily(base, policy) ?? (base === 'Fable 5.2' ? 'fable' : null);
+    if (!family || !effortOrder.includes(effort) || !effort) continue;
+    const version = base.match(/\d+(?:\.\d+)*/)?.[0];
+    const gpt = base.startsWith('GPT-');
+    const label = family[0].toUpperCase() + family.slice(1);
+    if (!version || base !== (gpt ? 'GPT-' + version + ' ' + label : label + ' ' + version)) continue;
+    if (family !== 'fable' && (!minimumVersions[family] || compareVersions(modelVersion(base), modelVersion(minimumVersions[family])) < 0)) continue;
+    const model = gpt ? base.toLowerCase().replace(' ', '-') : base;
+    if (!entries.has(model)) entries.set(model, { model, family, rows: new Map() });
+    const { rows } = entries.get(model);
+    if (rows.has(effort)) throw new Error('Duplicate effort for ' + row.name);
+    rows.set(effort, row);
   }
-  const cells = {};
+  for (const [family, version] of Object.entries(minimumVersions)) {
+    const base = family[0].toUpperCase() + family.slice(1) + ' ' + version;
+    const id = ['opus', 'sonnet', 'haiku'].includes(family) ? base : 'gpt-' + version + '-' + family;
+    if (!models[id]) throw new Error(`routing model "${id}" has no entry in routing.models`);
+  }
+  function supported(id) {
+    const match = /^(?:gpt-([\d.]+)-([a-z]+)|claude-([a-z]+)-([\d.]+))$/.exec(id);
+    if (!match) return false;
+    const minimum = minimumVersions[match[2] ?? match[3]];
+    return minimum && compareVersions(modelVersion(match[1] ?? match[4]), modelVersion(minimum)) >= 0;
+  }
+  for (const [model, meta] of Object.entries(models)) {
+    if ((supported(meta.livebench) || meta.livebench === 'claude-fable-5.2') && !entries.has(model)) {
+      throw new Error('Missing CursorBench rows for ' + model);
+    }
+  }
+  const liveId = model => model.startsWith('gpt-') ? model : 'claude-' + model.toLowerCase().replace(' ', '-');
+  const matched = new Set([...entries.keys()].map(liveId));
+  for (const id of Object.keys(livebench.models)) {
+    if (supported(id) && !matched.has(id)) warn('Incomplete candidate ' + id + ' needs CursorBench rows');
+  }
+  for (const [model, entry] of entries) {
+    const id = liveId(model);
+    if (!models[model]) {
+      if (!livebench.models[id] || !entry.rows.has('high')) {
+        warn('Incomplete candidate ' + model + ' needs LiveBench and CursorBench High');
+        entries.delete(model);
+        continue;
+      }
+      models[model] = { livebench: id, instructionFollowing: null };
+      entry.discovered = true;
+    }
+    for (const row of entry.rows.values()) {
+      if (!validScore(row.score)) throw new Error('Invalid score for ' + row.name);
+      positive(row.cost, 'CursorBench cost for ' + row.name);
+    }
+  }
+  return [...entries.values()];
+}
+
+function rank(a, b) {
+  return b.score / b.quota - a.score / a.quota ||
+    Number(Boolean(a.standIn)) - Number(Boolean(b.standIn)) ||
+    b.score - a.score || a.quota - b.quota ||
+    effortOrder.indexOf(a.effort) - effortOrder.indexOf(b.effort) ||
+    (a.model < b.model ? -1 : a.model > b.model ? 1 : 0);
+}
+
+function choose(policy, livebench, entries, tier, list, rule, warn) {
+  const { tool, fromAttempt, onlyWhenOut, role, model } = rule;
+  const { tools, qualityFloor } = policy.routing;
+  if (list !== 'plan' && rule.requiresFable !== undefined) throw new Error('only a plan cell may set requiresFable');
+  if (role !== undefined && (list !== 'plan' || role !== 'review')) throw new Error('only a plan cell may say "review"');
+  if (fromAttempt !== undefined && (list !== 'execute' || !Number.isSafeInteger(fromAttempt) || fromAttempt < 2)) throw new Error('invalid fromAttempt ' + fromAttempt);
+  if (onlyWhenOut !== undefined && !Object.hasOwn(tools, onlyWhenOut)) throw new Error(`invalid onlyWhenOut "${onlyWhenOut}"`);
+  if (rule.effort && !effortOrder.includes(rule.effort)) throw new Error(`"${rule.effort}" is not a known effort`);
+  const basis = list === 'plan' ? 'planner' : 'executor';
+  if (model && (list !== 'plan' || !entries.some(e => e.model === model))) throw new Error(model + ' is not a listed ' + basis);
+  if (!Object.hasOwn(tools, tool)) throw new Error(`unknown tool "${tool}"`);
+  const pool = [];
+  for (const entry of entries) {
+    if (entry.family === 'fable' && !rule.requiresFable) continue;
+    const isDefault = entry.family === rule.defaultFamily;
+    if (model ? entry.model !== model : !isDefault && !rule.families.includes(entry.family)) continue;
+    const base = roleNumbers(policy, livebench, entry.model, basis, tool);
+    for (const effort of model ? [rule.effort] : isDefault ? [null] : rule.efforts) {
+      if (!effortOrder.includes(effort) || (!effort && !isDefault)) throw new Error('Unknown effort ' + effort);
+      let { score, quota } = base;
+      if (effort) {
+        const row = entry.rows.get(effort);
+        const high = entry.rows.get('high');
+        if (!row || !high) {
+          const message = 'Missing CursorBench ' + (!high ? 'high' : effort) + ' row for ' + entry.model;
+          if (!entry.discovered) throw new Error(message);
+          warn(message);
+          continue;
+        }
+        score = (score + row.score) / 2;
+        quota *= row.cost / high.cost;
+      }
+      positive(quota, entry.model + ' quota');
+      if (!Number.isFinite(score / quota)) throw new Error('Invalid score for ' + entry.model);
+      pool.push({ model: entry.model, tool, effort, score, quota, standIn: base.standIn });
+    }
+  }
+  if (!pool.length) throw new Error('No eligible ' + basis + ' for ' + tier + ' in ' + tool);
+  const floor = tier === 'mechanical' || model ? -Infinity : qualityFloor * Math.max(...pool.map(c => c.score));
+  const winner = pool.filter(c => c.score >= floor).sort(rank)[0];
+  const use = tier[0].toUpperCase() + tier.slice(1) + (role ? ' plan review' : list === 'plan' ? ' plans' : ' steps');
+  return { ...winner, role, fromAttempt, onlyWhenOut, requiresFable: rule.requiresFable, when: rule.when,
+    use: use + (rule.when ? ', ' + rule.when : '') };
+}
+
+// Renderers share this resolved copy. The input policy stays reusable across refreshes.
+const resolved = Symbol('resolved routing');
+function resolvePolicy(policy, livebench, board, warn = () => {}) {
+  if (policy[resolved]) return policy;
+  livebench ??= loadLiveBench();
+  board ??= loadSnapshot();
+  const copy = structuredClone(policy);
+  const routing = copy.routing;
+  if (!routing || positive(routing.qualityFloor, 'qualityFloor') > 1) throw new Error('Invalid qualityFloor');
+  const entries = candidates(copy, livebench, board, warn);
+  routing.planners = [];
+  routing.executors = [];
   for (const tier of TIERS) {
-    const spec = routing.tiers?.[tier];
-    if (!spec) throw new Error(`no routing for tier ${tier}`);
-    const render = (role) =>
-      (spec[role] ?? []).map((cell) => {
-        const entry = routingModel(routing, role, cell.model);
-        if (cell.role !== undefined && (role !== 'plan' || cell.role !== 'review')) {
-          throw new Error(`routing ${tier} ${cell.model} has role "${cell.role}": only a plan cell may say "review"`);
-        }
-        if (cell.onlyWhenOut !== undefined && (role !== 'execute' || !routing.tools[cell.onlyWhenOut])) {
-          throw new Error(`routing ${tier} ${cell.model} has onlyWhenOut "${cell.onlyWhenOut}": only an execute cell may have one, naming a listed tool`);
-        }
-        if (cell.fromAttempt !== undefined && (role !== 'execute' || !Number.isInteger(cell.fromAttempt) || cell.fromAttempt < 2)) {
-          throw new Error(`routing ${tier} ${cell.model} has fromAttempt ${cell.fromAttempt}: only an execute cell may have one, a whole number from 2`);
-        }
-        const effort = effortLabel(cell.effort ?? entry.effort, `routing ${tier} ${cell.model}`);
-        const note = cell.when ? `, ${cell.when}` : '';
-        return `${entry.model}${effort} (${entry.tool}${note})`;
-      });
-    const plan = render('plan');
-    const execute = render('execute');
-    if (!execute.length) throw new Error(`routing tier ${tier} has no executor`);
-    cells[tier] = { plan: plan.length ? joinNames(plan) : 'none: the plan is already written', execute: joinNames(execute) };
+    const spec = routing.tiers[tier];
+    if (!spec) throw new Error('no routing for tier ' + tier);
+    for (const list of ['plan', 'execute']) {
+      spec[list] = spec[list].map(rule => choose(copy, livebench, entries, tier, list, rule, warn));
+      (list === 'plan' ? routing.planners : routing.executors).push(...spec[list]);
+    }
+    if (!spec.execute.length) throw new Error('routing tier ' + tier + ' has no executor');
   }
-  return cells;
+  copy[resolved] = true;
+  return copy;
+}
+
+export function routingCells(policy, livebench, board) {
+  const { routing } = resolvePolicy(policy, livebench, board);
+  const render = entries => joinNames(entries.map(e =>
+    e.model + (e.effort ? ' ' + EFFORT_LABELS[e.effort] : '') + ' (' + e.tool + (e.when ? ', ' + e.when : '') + ')'));
+  return Object.fromEntries(TIERS.map(tier => {
+    const { plan, execute } = routing.tiers[tier];
+    return [tier, { plan: render(plan) || 'none: the plan is already written', execute: render(execute) }];
+  }));
 }
 
 /** A hand-entered multiplier: 1 when left out, otherwise a finite number above 0, or it throws. */
@@ -292,13 +393,16 @@ export function roleNumbers(policy, livebench, model, role, tool) {
     const alsoMissing = standIn ? `, nor its stand-in row "${standIn.livebench}"` : '';
     throw new Error(`routing model "${model}" has no LiveBench row "${meta.livebench}"${alsoMissing} in release ${livebench.release}`);
   }
-  const costScale = standIn ? scale(standIn.costScale, `routing.models "${model}" standIn.costScale`) : 1;
+  const configuredScale = scale(meta.standIn?.costScale, `routing.models "${model}" standIn.costScale`);
+  const costScale = standIn ? configuredScale : 1;
   const allowance = scale(meta.allowanceScale, `routing.models "${model}" allowanceScale`);
   const score = roleScore(row[role], meta.instructionFollowing, { model, role });
   const used = standIn ? standIn.livebench : null;
   if (!tool) return { score, standIn: used };
   const dollars = row.perSuccess?.[QUOTA_CATEGORY[role]];
   if (dollars == null) throw new Error(`LiveBench has no ${QUOTA_CATEGORY[role]} cost for ${model}`);
+  positive(dollars, 'LiveBench cost for ' + model);
+  positive(routing.tools[tool].weeklyApiDollars, 'weekly allowance for ' + tool);
   return { score, standIn: used, quota: quota(dollars * costScale, routing.tools[tool].weeklyApiDollars * allowance) };
 }
 
@@ -307,6 +411,7 @@ export function roleNumbers(policy, livebench, model, role, tool) {
  * allowance scale, so a reader of the role table knows which numbers are provisional and why.
  */
 export function routingNotes(policy, livebench, { comparison = true } = {}) {
+  policy = resolvePolicy(policy, livebench);
   const routing = policy.routing;
   const seen = new Set();
   const notes = [];
@@ -337,7 +442,7 @@ export function standInsReplaced(policy, livebench) {
     .map(([model, meta]) => `${model} now has its own LiveBench row "${meta.livebench}": remove its standIn from routing.models in data/models.json, and check its place in the order.`);
 }
 
-const round1 = (n) => Number(n.toFixed(1));
+const percent = n => Number(n.toFixed(4)) || n;
 
 export const ROUTING_TABLE_FILE = 'skills/scope/references/routing.json';
 
@@ -347,26 +452,26 @@ export const ROUTING_TABLE_FILE = 'skills/scope/references/routing.json';
  * and its cost per step from the role table. Built from the same cells as the tables, so the
  * picker can never name a model the tables do not.
  */
-export function pickTable(policy, livebench) {
-  routingCells(policy);
-  const routing = policy.routing;
+export function pickTable(policy, livebench, board) {
+  const { routing } = resolvePolicy(policy, livebench, board);
   const tiers = {};
   for (const tier of TIERS) {
     const slots = { plan: [], review: [], execute: [] };
     for (const list of ['plan', 'execute']) {
       for (const cell of routing.tiers[tier][list] ?? []) {
-        const entry = routingModel(routing, list, cell.model);
-        const effort = cell.effort ?? entry.effort ?? null;
-        const { quota: share } = roleNumbers(policy, livebench, entry.model, list === 'plan' ? 'planner' : 'executor', entry.tool);
+        const { effort } = cell;
         slots[list === 'plan' ? (cell.role ?? 'plan') : 'execute'].push({
-          model: entry.model,
-          effort: entry.tool === 'Codex' && effort === 'extra-high' ? 'xhigh' : effort,
+          model: cell.model,
+          effort: cell.tool === 'Codex' && effort === 'extra-high' ? 'xhigh' : effort,
           effortLabel: effort == null ? null : EFFORT_LABELS[effort],
-          tool: entry.tool,
+          tool: cell.tool,
           when: cell.when ?? null,
           fromAttempt: cell.fromAttempt ?? 1,
           onlyWhenOut: cell.onlyWhenOut ?? null,
-          costPerStep: round1(share),
+          requiresFable: cell.requiresFable,
+          provisional: Boolean(cell.standIn),
+          score: cell.score,
+          costPerStep: cell.quota,
         });
       }
     }
@@ -374,33 +479,34 @@ export function pickTable(policy, livebench) {
   }
   const tools = Object.fromEntries(Object.entries(routing.tools).map(([name, t]) => [name, { subscription: t.subscription }]));
   return {
-    _about: 'Generated by `skills-setup models` from data/models.json and the LiveBench snapshot, like the tables in estimates.md. Do not edit. scripts/pick-model.mjs reads it. costPerStep is the role table quota: a share of one week of the tool subscription.',
+    _about: 'Generated by `skills-setup models` from data/models.json and both benchmark snapshots, like the tables in estimates.md. Do not edit. scripts/pick-model.mjs reads it. costPerStep is the role table quota: a share of one week of the tool subscription.',
     livebench: livebench.release,
     tools,
     tiers,
   };
 }
 
-export function renderPickTable(policy, livebench) {
-  return `${JSON.stringify(pickTable(policy, livebench), null, 2)}\n`;
+export function renderPickTable(policy, livebench, board) {
+  return `${JSON.stringify(pickTable(policy, livebench, board), null, 2)}\n`;
 }
 
-function roleRows(policy, livebench, role) {
+function roleRows(policy, role) {
   const routing = policy.routing;
   const list = role === 'Planner' ? routing.planners : routing.executors;
   const unit = role === 'Planner' ? 'per plan' : 'per coding step';
   return list.map((entry, i) => {
     const tool = `${entry.tool} (${routing.tools[entry.tool].subscription})`;
-    const name = `${entry.model}${effortLabel(entry.effort, `routing ${entry.model}`)}`;
-    const { score, quota: share, standIn } = roleNumbers(policy, livebench, entry.model, role.toLowerCase(), entry.tool);
-    const mark = standIn ? ', provisional' : '';
-    return `| ${role} | ${i + 1} | ${name} | ${tool} | ${entry.use} | ${score.toFixed(1)}${mark} | ${round1(share)}% ${unit} |`;
+    const name = entry.model + (entry.effort ? ' ' + EFFORT_LABELS[entry.effort] : '');
+    const { score, quota: share, standIn } = entry;
+    const mark = (standIn ? ', provisional' : '') +
+      (routing.models[entry.model].instructionFollowing == null ? ', without instruction following' : '');
+    return `| ${role} | ${i + 1} | ${name} | ${tool} | ${entry.use} | ${score.toFixed(2)}${mark} | ${percent(share)}% ${unit} |`;
   });
 }
 
 export function renderRoleTable(policy, livebench, { comparison: withComparison = true } = {}) {
+  policy = resolvePolicy(policy, livebench);
   const routing = policy.routing;
-  routingCells(policy);
   const weekly = Object.values(routing.tools)
     .map((t) => `a week of ${t.subscription} is worth about $${t.weeklyApiDollars}`)
     .join(', and ');
@@ -414,12 +520,12 @@ export function renderRoleTable(policy, livebench, { comparison: withComparison 
     .join('; ');
   const notes = routingNotes(policy, livebench, { comparison: withComparison });
   return [
-    `Snapshot of ${livebench.fetchedAt}. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, ${weekly}.`,
+    `Snapshot of ${livebench.fetchedAt}. Score averages the LiveBench role score and CursorBench at the selected effort. We estimate cost using the ratio of that effort’s price to High on the same model. Default effort uses the LiveBench score and cost directly. Quota is the share of one week's allowance that one successful task uses: at API prices, ${weekly}.`,
     '',
     '| Role | # | Model | Tool | Use when | Score | Quota |',
     '|---|---|---|---|---|---|---|',
-    ...roleRows(policy, livebench, 'Planner'),
-    ...roleRows(policy, livebench, 'Executor'),
+    ...roleRows(policy, 'Planner'),
+    ...roleRows(policy, 'Executor'),
     ...(notes.length ? ['', notes.join(' ')] : []),
     ...(withComparison ? ['', `Not on these subscriptions, for comparison only: ${comparison}.`] : []),
   ].join('\n');
@@ -452,6 +558,7 @@ export function renderProposingLine(policy) {
 }
 
 export function renderModelsDoc(snapshot, picks, policy, livebench) {
+  policy = resolvePolicy(policy, livebench, snapshot);
   const slice = (snapshot.rows ?? []).filter((r) => SLICE_FAMILIES.has(r.family));
   const lines = [
     '<!-- Generated by `skills-setup models`. Do not edit. -->',
@@ -459,7 +566,7 @@ export function renderModelsDoc(snapshot, picks, policy, livebench) {
     '# Model scores',
     '',
     `CursorBench snapshot from ${snapshot.source}, fetched ${snapshot.fetchedAt}, bench \`${snapshot.bench}\`.`,
-    'CursorBench feeds only the `/improve` pairing below. Refresh with `node bin/cli.mjs models`.',
+    'CursorBench informs routing and the separate `/improve` pairing. Refresh with `node bin/cli.mjs models`.',
     '',
     '## Pairing used in the repo',
     '',
@@ -471,7 +578,7 @@ export function renderModelsDoc(snapshot, picks, policy, livebench) {
     '',
     '## Planners and executors',
     '',
-    `Ordered by hand under \`routing\` in [\`data/models.json\`](../data/models.json), not from CursorBench. The scores and quotas are computed from LiveBench release \`${livebench.release}\` in [\`data/livebench.json\`](../data/livebench.json), which \`models\` refreshes, and from the BenchLM instruction-following scores entered by hand in \`routing.models\`. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: \`${policy.routing.plan}\`.`,
+    `The picker ranks eligible models by quality per percentage point of the week. Standard and Deep choices need at least ${policy.routing.qualityFloor * 100}% of the best quality in their pool. Mechanical work has no minimum. Claude planning and review use fixed routes. See [the policy](../data/models.json) and [LiveBench release ${livebench.release}](../data/livebench.json). The LiveBench planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The LiveBench executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. See \`${policy.routing.plan}\`.`,
     '',
     renderRoleTable(policy, livebench),
     '',
@@ -524,16 +631,14 @@ function jsonField(value) {
   return value == null ? 'null' : JSON.stringify(value);
 }
 
-function writeSnapshot(path, snapshot) {
+function formatCursorSnapshot(snapshot) {
   const rows = snapshot.rows
     .map(
       (row) =>
         `    { "rank": ${row.rank}, "name": ${jsonField(row.name)}, "family": ${jsonField(row.family)}, "effort": ${jsonField(row.effort)}, "score": ${jsonField(row.score)}, "cost": ${jsonField(row.cost)}, "tokens": ${jsonField(row.tokens)}, "steps": ${jsonField(row.steps)} }`,
     )
     .join(',\n');
-  writeFileSync(
-    path,
-    `{
+  return `{
   "source": ${JSON.stringify(snapshot.source)},
   "fetchedAt": ${JSON.stringify(snapshot.fetchedAt)},
   "bench": ${JSON.stringify(snapshot.bench)},
@@ -541,8 +646,7 @@ function writeSnapshot(path, snapshot) {
 ${rows}
   ]
 }
-`,
-  );
+`;
 }
 
 export async function fetchCursorBench(fetcher = fetch) {
@@ -605,23 +709,40 @@ const FILE_REGIONS = [
   },
 ];
 
-export function rewriteFiles(root, picks, policy, livebench) {
+function writeFiles(pending) {
+  const previous = new Map();
+  try {
+    for (const [path, text] of pending) {
+      if (existsSync(path)) previous.set(path, readFileSync(path));
+      writeFileSync(path, text);
+    }
+  } catch (error) {
+    for (const [path, bytes] of previous) {
+      if (!readFileSync(path).equals(bytes)) writeFileSync(path, bytes);
+    }
+    throw error;
+  }
+}
+
+export function rewriteFiles(root, picks, policy, livebench, board, pending = new Map()) {
+  policy = resolvePolicy(policy, livebench, board);
   const notes = [];
   for (const spec of FILE_REGIONS) {
     const path = join(root, spec.file);
     const previous = readFileSync(path, 'utf8');
     const next = applyRegions(previous, spec.regions(picks, policy, livebench));
     if (next !== previous) {
-      writeFileSync(path, next);
+      pending.set(path, next);
       notes.push(spec.file);
     }
   }
   const tablePath = join(root, ROUTING_TABLE_FILE);
   const table = renderPickTable(policy, livebench);
   if (!existsSync(tablePath) || readFileSync(tablePath, 'utf8') !== table) {
-    writeFileSync(tablePath, table);
+    pending.set(tablePath, table);
     notes.push(ROUTING_TABLE_FILE);
   }
+  writeFiles(pending);
   return notes;
 }
 
@@ -654,10 +775,11 @@ function tryNumbers(policy, livebench, model, role, tool) {
 
 /**
  * One line per routed model and role, saying how its score and quota moved between two
- * LiveBench snapshots. The order of the table does not change: the author decides that.
+ * LiveBench snapshots. These are the role scores before effort adjustments.
  */
 export function liveBenchMoves(policy, before, after) {
-  const show = (n, unit = '') => (n == null ? 'none' : `${n.toFixed(1)}${unit}`);
+  policy = resolvePolicy(policy, after);
+  const show = (n, unit = '') => n == null ? 'none' : (n > 0 && n < 0.05 ? percent(n) : n.toFixed(1)) + unit;
   return routedRoles(policy.routing).map(({ entry, role }) => {
     const old = tryNumbers(policy, before, entry.model, role, entry.tool);
     const now = tryNumbers(policy, after, entry.model, role, entry.tool);
@@ -671,6 +793,7 @@ export function liveBenchMoves(policy, before, after) {
  * the mean is without instruction following.
  */
 export function liveBenchContenders(policy, livebench) {
+  policy = resolvePolicy(policy, livebench);
   const routing = policy.routing;
   const known = new Set(Object.values(routing.models ?? {}).map((m) => m.livebench));
   const lines = [];
@@ -708,21 +831,13 @@ export function staleHandEntered(routing, today) {
   return warnings;
 }
 
-async function refreshLiveBench({ root, policy, stored, fetcher, release, today, log }) {
+async function refreshLiveBench({ stored, fetcher, release, today, log }) {
   const chosen = release ?? (await latestRelease(fetcher, today));
   if (stored && stored.release === chosen) {
     log.log(`· LiveBench ${chosen} unchanged since ${stored.fetchedAt}`);
     return stored;
   }
-  const fresh = await fetchLiveBench(fetcher, chosen, today);
-  // Score every routed model before writing, so a release that drops or renames one stops
-  // here, naming it, and the committed snapshot stays beside the tables made from it.
-  renderRoleTable(policy, fresh);
-  writeFileSync(join(root, 'data', 'livebench.json'), formatSnapshot(fresh));
-  log.log(`✓ LiveBench ${fresh.release} (${Object.keys(fresh.models).length} models)`);
-  for (const line of liveBenchMoves(policy, stored, fresh)) log.log(`  ${line}`);
-  for (const line of liveBenchContenders(policy, fresh)) log.log(`  new: ${line}`);
-  return fresh;
+  return fetchLiveBench(fetcher, chosen, today);
 }
 
 export async function refreshModels({
@@ -739,12 +854,14 @@ export async function refreshModels({
   const policy = loadPolicy(root);
   let snapshot = loadSnapshot(root);
   let livebench = loadLiveBench(root);
+  const oldBoard = snapshot;
+  const oldLive = livebench;
   let fetched = false;
   let failed = false;
 
   if (fetchPage) {
     try {
-      livebench = await refreshLiveBench({ root, policy, stored: livebench, fetcher, release, today, log });
+      livebench = await refreshLiveBench({ stored: livebench, fetcher, release, today, log });
     } catch (err) {
       if (!livebench) throw err;
       log.error(`error fetching LiveBench: ${err.message}`);
@@ -762,8 +879,7 @@ export async function refreshModels({
       const next = nextSnapshot(snapshot, snapshotFromPage(text, policy));
       fetched = true;
       if (next.changed) {
-        writeSnapshot(join(root, 'data', 'benchmarks.json'), next.snapshot);
-        log.log(`✓ CursorBench ${next.snapshot.bench} (${next.snapshot.rows.length} rows)`);
+        log.log(`· fetched CursorBench ${next.snapshot.bench} (${next.snapshot.rows.length} rows)`);
       } else {
         log.log(`· CursorBench ${next.snapshot.bench} unchanged since ${next.snapshot.fetchedAt}`);
       }
@@ -778,12 +894,43 @@ export async function refreshModels({
 
   if (!snapshot) throw new Error('no benchmarks.json snapshot');
   if (!livebench) throw new Error('no livebench.json snapshot');
-  // Regenerated even after a failed fetch, so a LiveBench release written above never sits
-  // beside tables computed from the one before it.
-  const picks = pair(snapshot, policy);
-  writeFileSync(join(root, 'docs', 'models.md'), renderModelsDoc(snapshot, picks, policy, livebench));
-  const rewritten = rewriteFiles(root, picks, policy, livebench);
-  for (const file of rewritten) log.log(`✓ ${file} model regions`);
-  if (!rewritten.length) log.log('· model regions already current');
-  return { snapshot, livebench, picks, fetched, failed };
+  const previous = { snapshot: oldBoard, livebench: oldLive, fetched, failed: true };
+  if (failed) return previous;
+  try {
+    const warnings = new Set();
+    const resolvedPolicy = resolvePolicy(policy, livebench, snapshot, message => warnings.add(message));
+    for (const message of warnings) log.error('warning: ' + message);
+    const picks = pair(snapshot, policy);
+    const doc = renderModelsDoc(snapshot, picks, resolvedPolicy, livebench);
+    const table = pickTable(resolvedPolicy, livebench);
+    const path = join(root, ROUTING_TABLE_FILE);
+    const before = existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) :
+      oldLive && oldBoard ? pickTable(policy, oldLive, oldBoard) : null;
+    const show = c => c ? c.model + ' ' + (c.effort ?? 'default') + ', score ' + (c.score?.toFixed(2) ?? 'unknown') + ', quota ' + percent(c.costPerStep) + '%' : 'none';
+    for (const [tier, slots] of Object.entries(table.tiers)) {
+      for (const [role, choices] of Object.entries(slots)) {
+        for (const choice of choices) {
+          const old = before?.tiers?.[tier]?.[role]?.find(c => c.tool === choice.tool && c.fromAttempt === choice.fromAttempt && c.requiresFable === choice.requiresFable);
+          if (show(old) !== show(choice) || old?.score !== choice.score || old?.costPerStep !== choice.costPerStep) log.log(`  ${tier} ${role} ${choice.tool} attempt ${choice.fromAttempt}: ${show(old)} → ${show(choice)}`);
+        }
+      }
+    }
+    const pending = new Map([[join(root, 'docs', 'models.md'), doc]]);
+    if (livebench !== oldLive) pending.set(join(root, 'data', 'livebench.json'), formatSnapshot(livebench));
+    if (snapshot !== oldBoard) pending.set(join(root, 'data', 'benchmarks.json'), formatCursorSnapshot(snapshot));
+    const releaseLines = livebench === oldLive ? [] : [
+      `✓ LiveBench ${livebench.release} (${Object.keys(livebench.models).length} models)`,
+      ...liveBenchMoves(resolvedPolicy, oldLive, livebench).map(line => '  ' + line),
+      ...liveBenchContenders(resolvedPolicy, livebench).map(line => '  new: ' + line),
+    ];
+    const rewritten = rewriteFiles(root, picks, resolvedPolicy, livebench, snapshot, pending);
+    for (const line of releaseLines) log.log(line);
+    for (const file of rewritten) log.log(`✓ ${file} model regions`);
+    if (!rewritten.length) log.log('· model regions already current');
+    return { snapshot, livebench, picks, fetched, failed };
+  } catch (err) {
+    if (!fetchPage || !oldBoard || !oldLive) throw err;
+    log.error(err.message + '. keeping last committed snapshots');
+    return previous;
+  }
 }

@@ -20,12 +20,14 @@ cd ~/Dev/skills &&
 node bin/cli.mjs models
 ```
 
-LiveBench publishes a release about every two weeks. `models` finds the newest release, downloads
-it into `data/livebench.json`, and recomputes every planner and executor score and quota. For
-each routed model it prints the old and new numbers, such as
-`Opus 5.5 planner 69.7 → 71.2, quota 1.3% → 1.2%`. It also names any LiveBench model that is not
-routed yet but beats the lowest routed model in a role. A new score never changes the order of
-the table: you decide that in `routing` in `data/models.json`.
+Every refresh ranks the eligible models again, even when the LiveBench release
+is unchanged. The command reuses that release and prints changes in winner,
+effort, quality and weekly quota. Use `node bin/cli.mjs models --offline` to
+recompute from both saved snapshots. Invalid data leaves the previous files in place.
+
+Standard and Deep choices need 90% of the best quality in their pool.
+Mechanical has no minimum. The highest quality per percentage point of
+the week wins. Check the new routes and warnings before updating projects.
 
 When the newest release cannot be found, name it yourself. The release is the folder date under
 `https://livebench.ai/data/`:
@@ -41,8 +43,8 @@ Two numbers are still entered by hand, because their sources are web pages with 
 - **The Wokey weekly quota** goes in `weeklyApiDollars` under `routing.tools`.
 
 After you enter them, set the date in `routing.handEntered`. `models` warns when either date is
-more than 60 days old. A new routed model needs a `routing.models` entry with its LiveBench row
-name, or `models` stops and names it.
+more than 60 days old. New supported versions compete when both sources match the exact version.
+Check warnings for missing rows and supply instruction-following scores when available.
 
 Check for skills no one has ruled on yet:
 

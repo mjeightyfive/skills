@@ -349,3 +349,29 @@ test("this repository's own AGENTS.md carries the template's policy sections unc
   assert.deepEqual(notes, [], 'resync AGENTS.md from template/AGENTS.md');
   assert.equal(body, own);
 });
+
+test('synced policy announces each Codex handoff and local model change', () => {
+  const { body } = syncAgentsMd('', { sections: parsePolicySections(TEMPLATE), routing: routingBlock('core') });
+  const rule = body.split('## Proposing work')[1].split('<!--')[0].replace(/\s+/g, ' ');
+  assert.match(rule, /every handoff to Codex and every model change.*step, model, effort and tool.*reason/);
+});
+
+test('the synced proposal keeps the tiers and points to the effort table', () => {
+  const { body } = syncAgentsMd('', { sections: parsePolicySections(TEMPLATE), routing: routingBlock('core') });
+  const rule = body.split('## Proposing work')[1].split('<!--')[0].replace(/\s+/g, ' ');
+  assert.match(rule, /The tiers are Deep, Standard and Mechanical/);
+  assert.match(rule, /effort table.*estimates\.md/);
+  assert.doesNotMatch(rule, /[‘’]/);
+});
+
+test('the example repeats a Codex handoff and leaves unchanged local review to the status line', () => {
+  const guide = readFileSync(join(ROOT, 'skills/scope/references/executors.md'), 'utf8');
+  const transcript = guide.split('ANNOUNCEMENTS\n')[1].split('\nLIMITS')[0];
+  const lines = transcript.match(/^Step .*$/gm);
+  assert.deepEqual(lines, [
+    'Step 1 — gpt-6.3-astra Medium in Codex will check the inputs.',
+    'Step 2 — gpt-6.3-astra Medium in Codex will generate the model tables.',
+    'Step 3 — Opus 5.5 Extra High in Claude Code will plan because Codex is unavailable and Fable has no included allowance.',
+  ]);
+  assert.match(transcript, /status line.*unchanged local steps.*local review on the same model needs no announcement/s);
+});

@@ -124,17 +124,19 @@ each step. The table names both for each tier; it comes from `routing` in
 <!-- skills:models:effort-table:begin -->
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo | gpt-6.3-astra Extra High (Codex) · Opus 5.5 High (Claude Code, to review once) | Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries) |
-| Standard | Feature work against a clear spec, a contained bug fix, a review | gpt-6.3-astra High (Codex) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when the Pro week runs out) |
-| Mechanical | Renames, file moves, config edits, boilerplate, anything where the answer is already decided | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo | gpt-6.3-astra High (Codex) · Fable 5.2 High (Claude Code, when Codex is missing or full and included Fable has room) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full without confirmed Fable capacity) · Opus 5.5 High (Claude Code, to review once) | Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries) |
+| Standard | Feature work against a clear spec, a contained bug fix, a review | gpt-6.3-astra High (Codex) · Opus 5.5 High (Claude Code, when Codex is missing or full) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Codex is missing or full) · gpt-6.3-astra High (Codex, after two failed tries) · Opus 5.5 High (Claude Code, after two failed tries when Codex is missing or full) |
+| Mechanical | Renames, file moves, config edits, boilerplate, anything where the answer is already decided | none: the plan is already written | gpt-6.3-astra Low (Codex) · Haiku 5.5 (Claude Code) |
 <!-- skills:models:effort-table:end -->
 
 Notes that bite in practice:
 
-- The routing assumes Claude Max 5x and ChatGPT Pro 5x. Astra plans in Codex and handles
-  long Standard steps. Pro has a weekly limit, so a five-hour reset cannot interrupt a step.
-- The scores and quota figures are a snapshot. Plans 021, 046 and 047 in `plans/` record the sources and
-  reasons. Edit `routing` in [`data/models.json`](../data/models.json) when they change.
+- Run the picker before each step. Codex plans when it has room. Claude Code
+  handles planning when Codex is missing or full, and always handles Deep execution.
+- Plan 048 explains how each refresh ranks eligible models by quality per percentage
+  point of the week. The policy lives in [data/models.json](../data/models.json).
+- Announce every Codex handoff and each local model change with the step, model,
+  effort and tool. Explain changes. The status line covers unchanged local work.
 - The `improve` skill is explicit-invoke and read-only. Advisor commands use the High knobs
   (`/improve deep` uses Opus High, with the newest GPT Astra at Max in Codex). That split — expensive model writes `plans/`, cheaper one
   executes them — is the whole point. Plan mode is an optional harness in the

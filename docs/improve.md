@@ -43,7 +43,7 @@ A written plan runs on the Mechanical row of the effort table in [agents.md](age
    <!-- skills:models:role-medium:begin -->Opus 5.5 Medium · GPT-6.3 Astra Medium<!-- skills:models:role-medium:end -->.
    `/improve review-plan plans/001-json-list-flag.md`. Skip if the file already looks tight.
 4. **Implement** — **new session**, Agent (not Plan mode),
-   <!-- skills:models:role-mechanical:begin -->gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code)<!-- skills:models:role-mechanical:end -->.
+   <!-- skills:models:role-mechanical:begin -->gpt-6.3-astra Low (Codex) · Haiku 5.5 (Claude Code)<!-- skills:models:role-mechanical:end -->.
    `implement plans/001-json-list-flag.md`. Plan mode here would re-plan a spec that is
    already written.
 5. **(optional) Reconcile** — later, same models as review. `/improve reconcile`. Skip

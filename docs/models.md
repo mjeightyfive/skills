@@ -3,7 +3,7 @@
 # Model scores
 
 CursorBench snapshot from https://cursor.com/cursorbench, fetched 2026-12-14T12:50:20.147Z, bench `cursorbench-4.1`.
-CursorBench feeds only the `/improve` pairing below. Refresh with `node bin/cli.mjs models`.
+CursorBench informs routing and the separate `/improve` pairing. Refresh with `node bin/cli.mjs models`.
 
 ## Pairing used in the repo
 
@@ -15,21 +15,26 @@ CursorBench feeds only the `/improve` pairing below. Refresh with `node bin/cli.
 
 ## Planners and executors
 
-Ordered by hand under `routing` in [`data/models.json`](../data/models.json), not from CursorBench. The scores and quotas are computed from LiveBench release `20261106` in [`data/livebench.json`](../data/livebench.json), which `models` refreshes, and from the BenchLM instruction-following scores entered by hand in `routing.models`. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: `plans/047-astra-plans-on-chatgpt-pro.md`.
+The picker ranks eligible models by quality per percentage point of the week. Standard and Deep choices need at least 90% of the best quality in their pool. Mechanical work has no minimum. Claude planning and review use fixed routes. See [the policy](../data/models.json) and [LiveBench release 20261106](../data/livebench.json). The LiveBench planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The LiveBench executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. See `plans/048-choose-models-by-quality-per-token.md`.
 
-Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, a week of Max 5x is worth about $785, and a week of ChatGPT Pro 5x is worth about $265.
+Snapshot of 2026-12-08. Score averages the LiveBench role score and CursorBench at the selected effort. We estimate cost using the ratio of that effort’s price to High on the same model. Default effort uses the LiveBench score and cost directly. Quota is the share of one week's allowance that one successful task uses: at API prices, a week of Max 5x is worth about $785, and a week of ChatGPT Pro 5x is worth about $265.
 
 | Role | # | Model | Tool | Use when | Score | Quota |
 |---|---|---|---|---|---|---|
-| Planner | 1 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Standard plans, and every planning discussion | 75.5, provisional | 0.7% per plan |
-| Planner | 2 | gpt-6.3-astra Extra High | Codex (ChatGPT Pro 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 75.5, provisional | 0.7% per plan |
-| Planner | 3 | Opus 5.5 High | Claude Code (Max 5x) | A review, once, of a Deep plan Astra wrote: at most five problems | 69.7 | 1.3% per plan |
-| Executor | 1 | Opus 5.5 High | Claude Code (Max 5x) | Deep steps: work that is hard to undo | 79.8 | 1.3% per coding step |
-| Executor | 2 | gpt-6.1-terra Low | Codex (ChatGPT Pro 5x) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 0.5% per coding step |
-| Executor | 3 | gpt-6.3-astra Medium | Codex (ChatGPT Pro 5x) | Steps with several parts, and long steps | 88.5, provisional | 0.6% per coding step |
-| Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Every step once the Pro week runs out | 79.8 | 1.3% per coding step |
-| Executor | 5 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
-| Executor | 6 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Retry a short, hard step that failed twice | 88.5, provisional | 0.6% per coding step |
+| Planner | 1 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Deep plans | 68.81, provisional | 0.7293% per plan |
+| Planner | 2 | Fable 5.2 High | Claude Code (Max 5x) | Deep plans, when Codex is missing or full and included Fable has room | 68.65 | 1.7885% per plan |
+| Planner | 3 | Opus 5.5 Extra High | Claude Code (Max 5x) | Deep plans, when Codex is missing or full without confirmed Fable capacity | 63.22 | 2.2065% per plan |
+| Planner | 4 | Opus 5.5 High | Claude Code (Max 5x) | Deep plan review, to review once | 62.12 | 1.3057% per plan |
+| Planner | 5 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Standard plans | 68.81, provisional | 0.7293% per plan |
+| Planner | 6 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, when Codex is missing or full | 62.12 | 1.3057% per plan |
+| Executor | 1 | Opus 5.5 High | Claude Code (Max 5x) | Deep steps | 67.17 | 1.2594% per coding step |
+| Executor | 2 | Opus 5.5 Extra High | Claude Code (Max 5x) | Deep steps, after two failed tries | 68.27 | 2.1283% per coding step |
+| Executor | 3 | gpt-6.3-astra Medium | Codex (ChatGPT Pro 5x) | Standard steps | 72.48, provisional | 0.2443% per coding step |
+| Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Standard steps, when Codex is missing or full | 64.92 | 0.9275% per coding step |
+| Executor | 5 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Standard steps, after two failed tries | 75.28, provisional | 0.5609% per coding step |
+| Executor | 6 | Opus 5.5 High | Claude Code (Max 5x) | Standard steps, after two failed tries when Codex is missing or full | 67.17 | 1.2594% per coding step |
+| Executor | 7 | gpt-6.3-astra Low | Codex (ChatGPT Pro 5x) | Mechanical steps | 66.48, provisional | 0.0933% per coding step |
+| Executor | 8 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical steps | 70.77 | 0.192% per coding step |
 
 gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6.2-astra row with its own instruction-following score, and its quota uses that row's cost times 0.8. ChatGPT Pro 5x gives gpt-6.3-astra 3 times the usage its API price buys, so its quota is divided by 3.
 
@@ -39,9 +44,9 @@ By tier:
 
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | gpt-6.3-astra Extra High (Codex) · Opus 5.5 High (Claude Code, to review once) | Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries) |
-| Standard | Feature work against a clear spec, a contained fix, a review | gpt-6.3-astra High (Codex) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when the Pro week runs out) |
-| Mechanical | Renames, file moves, config edits, executing an already-written plan | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | gpt-6.3-astra High (Codex) · Fable 5.2 High (Claude Code, when Codex is missing or full and included Fable has room) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full without confirmed Fable capacity) · Opus 5.5 High (Claude Code, to review once) | Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries) |
+| Standard | Feature work against a clear spec, a contained fix, a review | gpt-6.3-astra High (Codex) · Opus 5.5 High (Claude Code, when Codex is missing or full) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Codex is missing or full) · gpt-6.3-astra High (Codex, after two failed tries) · Opus 5.5 High (Claude Code, after two failed tries when Codex is missing or full) |
+| Mechanical | Renames, file moves, config edits, executing an already-written plan | none: the plan is already written | gpt-6.3-astra Low (Codex) · Haiku 5.5 (Claude Code) |
 
 ## Leaderboard slice
 
