@@ -124,8 +124,8 @@ each step. The table names both for each tier; it comes from `routing` in
 <!-- skills:models:effort-table:begin -->
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries) |
-| Standard | Feature work against a clear spec, a contained bug fix, a review | Opus 5.5 High (Claude Code) | gpt-6.2-sol Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries) |
+| Standard | Feature work against a clear spec, a contained bug fix, a review | Opus 5.5 High (Claude Code) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
 | Mechanical | Renames, file moves, config edits, boilerplate, anything where the answer is already decided | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
 <!-- skills:models:effort-table:end -->
 

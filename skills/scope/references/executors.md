@@ -49,7 +49,7 @@ start the run.
     "tools": [{ "name": "codex", "install": "npm install -g @openai/codex" }],
     "run": { "unattended": true, "deadlineMinutes": 30, "idleExitMinutes": 3 },
     "model": { "tier": "standard", "role": "execute", "tool": "Codex",
-               "attempt": 1, "name": "gpt-6.2-sol", "effort": "medium" },
+               "attempt": 1, "name": "gpt-6.3-astra", "effort": "medium" },
     "steps": 1,
     "usage": [
       { "name": "Codex 5-hour window", "tool": "Codex", "estimateHigh": 10,

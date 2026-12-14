@@ -17,14 +17,14 @@ knobs. Names below come from [models.md](models.md) and refresh with
 <!-- skills:models:improve-runs:begin -->
 | Command | What | Run as |
 |---|---|---|
-| `/improve` | cheap pass, hotspots, top findings (default) | Opus 5.5 High · GPT-5.6 Sol High |
-| `/improve deep` | every package, every category | Opus 5.5 High · GPT-5.6 Sol Max |
-| `/improve security` | one category (also: perf, tests, bugs, …) | Opus 5.5 High · GPT-5.6 Sol High |
-| `/improve branch` | only what the current branch changes | Opus 5.5 High · GPT-5.6 Sol High |
-| `/improve next` | feature suggestions | Opus 5.5 High · GPT-5.6 Sol High |
-| `/improve plan <description>` | skip the audit, spec one thing | Opus 5.5 High · GPT-5.6 Sol High |
-| `/improve review-plan <file>` | critique and tighten an existing plan | Opus 5.5 Medium · GPT-5.6 Sol Medium |
-| `/improve reconcile` | refresh the backlog | Opus 5.5 Medium · GPT-5.6 Sol Medium |
+| `/improve` | cheap pass, hotspots, top findings (default) | Opus 5.5 High · GPT-6.2 Sol High |
+| `/improve deep` | every package, every category | Opus 5.5 High · GPT-6.2 Sol Max |
+| `/improve security` | one category (also: perf, tests, bugs, …) | Opus 5.5 High · GPT-6.2 Sol High |
+| `/improve branch` | only what the current branch changes | Opus 5.5 High · GPT-6.2 Sol High |
+| `/improve next` | feature suggestions | Opus 5.5 High · GPT-6.2 Sol High |
+| `/improve plan <description>` | skip the audit, spec one thing | Opus 5.5 High · GPT-6.2 Sol High |
+| `/improve review-plan <file>` | critique and tighten an existing plan | Opus 5.5 Medium · GPT-6.2 Sol Medium |
+| `/improve reconcile` | refresh the backlog | Opus 5.5 Medium · GPT-6.2 Sol Medium |
 <!-- skills:models:improve-runs:end -->
 
 A written plan runs on the Mechanical row of the effort table in [agents.md](agents.md#model-and-effort).
@@ -34,13 +34,13 @@ A written plan runs on the Mechanical row of the effort table in [agents.md](age
    edits. Cursor's plan file is a this-session artifact, not `plans/*.md`. Skip when already
    in Agent.
 2. **Write the handoff** — Agent,
-   <!-- skills:models:role-high:begin -->Opus 5.5 High · GPT-5.6 Sol High<!-- skills:models:role-high:end -->.
+   <!-- skills:models:role-high:begin -->Opus 5.5 High · GPT-6.2 Sol High<!-- skills:models:role-high:end -->.
    `/improve plan add a --json flag to the list command, matching existing output flags` —
    or, after a bare `/improve` findings table, "plan 1, 3 and 5". Leave Plan mode first; it
    blocks the writes. Skip only when this same capable session should implement after Plan
    mode.
 3. **(optional) Review** —
-   <!-- skills:models:role-medium:begin -->Opus 5.5 Medium · GPT-5.6 Sol Medium<!-- skills:models:role-medium:end -->.
+   <!-- skills:models:role-medium:begin -->Opus 5.5 Medium · GPT-6.2 Sol Medium<!-- skills:models:role-medium:end -->.
    `/improve review-plan plans/001-json-list-flag.md`. Skip if the file already looks tight.
 4. **Implement** — **new session**, Agent (not Plan mode),
    <!-- skills:models:role-mechanical:begin -->gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code)<!-- skills:models:role-mechanical:end -->.
@@ -51,7 +51,7 @@ A written plan runs on the Mechanical row of the effort table in [agents.md](age
 
 A full audit is the same loop with `/improve` (or `/improve deep` / `/improve branch`) at
 step 2 instead of `/improve plan`. `/improve deep` uses
-<!-- skills:models:role-ceiling:begin -->Opus 5.5 High · GPT-5.6 Sol Max<!-- skills:models:role-ceiling:end -->.
+<!-- skills:models:role-ceiling:begin -->Opus 5.5 High · GPT-6.2 Sol Max<!-- skills:models:role-ceiling:end -->.
 `/improve branch` before a PR.
 
 ## Plans as a record

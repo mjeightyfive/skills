@@ -29,11 +29,11 @@ const cost = (model, role, tool) => Number(roleNumbers(policy, livebench, model,
 test('each tier and role gets the model, effort, tool and cost the tables give it', () => {
   const cases = [
     [['deep', 'plan', 'Claude Code', 1], { model: 'Fable 5.2', effort: 'high', tool: 'Claude Code', from: 'planner' }],
-    [['deep', 'review', 'Codex', 1], { model: 'gpt-6.2-astra', effort: 'high', tool: 'Codex', from: 'planner' }],
+    [['deep', 'review', 'Codex', 1], { model: 'gpt-6.3-astra', effort: 'high', tool: 'Codex', from: 'planner' }],
     [['deep', 'execute', 'Claude Code', 1], { model: 'Opus 5.5', effort: 'high', tool: 'Claude Code', from: 'executor' }],
-    [['deep', 'execute', 'Codex', 3], { model: 'gpt-6-astra', effort: 'high', tool: 'Codex', from: 'executor' }],
+    [['deep', 'execute', 'Codex', 3], { model: 'gpt-6.3-astra', effort: 'high', tool: 'Codex', from: 'executor' }],
     [['standard', 'plan', 'Claude Code', 1], { model: 'Opus 5.5', effort: 'high', tool: 'Claude Code', from: 'planner' }],
-    [['standard', 'execute', 'Codex', 1], { model: 'gpt-6.2-sol', effort: 'medium', tool: 'Codex', from: 'executor' }],
+    [['standard', 'execute', 'Codex', 1], { model: 'gpt-6.3-astra', effort: 'medium', tool: 'Codex', from: 'executor' }],
     [['standard', 'execute', 'Claude Code', 1], { model: 'Opus 5.5', effort: 'medium', tool: 'Claude Code', from: 'executor' }],
     [['mechanical', 'execute', 'Codex', 1], { model: 'gpt-6.1-terra', effort: 'low', tool: 'Codex', from: 'executor' }],
     [['mechanical', 'execute', 'Claude Code', 1], { model: 'Haiku 5.5', effort: null, tool: 'Claude Code', from: 'executor' }],
@@ -67,7 +67,7 @@ test('a role the tables give no tool, or no model at all, is refused', () => {
     return r.err.trim();
   };
   assert.equal(refused(['--tier', 'deep', '--role', 'plan', '--tool', 'Codex']), 'refused: Deep: the table gives Codex no planner; use Fable 5.2 High (Claude Code)');
-  assert.equal(refused(['--tier', 'deep', '--role', 'review', '--tool', 'claude-code']), 'refused: Deep: the table gives Claude Code no plan reviewer; use gpt-6.2-astra High (Codex, to review once)');
+  assert.equal(refused(['--tier', 'deep', '--role', 'review', '--tool', 'claude-code']), 'refused: Deep: the table gives Claude Code no plan reviewer; use gpt-6.3-astra High (Codex, to review once)');
   assert.equal(refused(['--tier', 'mechanical', '--role', 'plan']), 'refused: Mechanical: the table gives no planner: the plan is already written');
   assert.match(refused(['--tier', 'standard', '--role', 'review']), /^refused: Standard: the table gives no plan reviewer; review the work as Verifying/);
   assert.match(refused(['--tier', 'mechanical', '--role', 'review', '--tool', 'Codex']), /^refused: Mechanical: the table gives Codex no plan reviewer/);
@@ -75,14 +75,14 @@ test('a role the tables give no tool, or no model at all, is refused', () => {
 
 test('without a tool the answer is the table first choice, and the retry row from attempt 3', () => {
   assert.equal(pickJson(CLI, ['models', 'pick', '--tier', 'deep', '--role', 'execute']).json.model, 'Opus 5.5');
-  assert.equal(pickJson(CLI, ['models', 'pick', '--tier', 'deep', '--role', 'execute', '--attempt', '3']).json.model, 'gpt-6-astra');
-  assert.equal(pickJson(CLI, ['models', 'pick', '--tier', 'standard', '--role', 'execute']).json.model, 'gpt-6.2-sol');
+  assert.equal(pickJson(CLI, ['models', 'pick', '--tier', 'deep', '--role', 'execute', '--attempt', '3']).json.model, 'gpt-6.3-astra');
+  assert.equal(pickJson(CLI, ['models', 'pick', '--tier', 'standard', '--role', 'execute']).json.model, 'gpt-6.3-astra');
 });
 
 test('the text answer prints the model, effort, tool and cost per step', () => {
   const r = cli('--tier', 'standard', '--role', 'execute', '--tool', 'Codex');
   assert.equal(r.code, 0);
-  assert.match(r.out, /^model: gpt-6\.2-sol$/m);
+  assert.match(r.out, /^model: gpt-6\.3-astra$/m);
   assert.match(r.out, /^effort: Medium$/m);
   assert.match(r.out, /^tool: Codex$/m);
   assert.match(r.out, /^cost per step: [\d.]+% of a week of ChatGPT Plus, per coding step$/m);
@@ -130,15 +130,15 @@ test('every answer is a cell of the effort table, and the project script gives t
 test('a routing cell with a role or an attempt where none belongs fails loudly', () => {
   const withTier = (tiers) => ({ ...policy, routing: { ...policy.routing, tiers: { ...policy.routing.tiers, ...tiers } } });
   assert.throws(
-    () => routingCells(withTier({ standard: { plan: [], execute: [{ model: 'gpt-6.2-sol', role: 'review' }] } })),
+    () => routingCells(withTier({ standard: { plan: [], execute: [{ model: 'gpt-6.3-astra', role: 'review' }] } })),
     /only a plan cell may say "review"/,
   );
   assert.throws(
-    () => routingCells(withTier({ standard: { plan: [], execute: [{ model: 'gpt-6.2-sol', fromAttempt: 1 }] } })),
+    () => routingCells(withTier({ standard: { plan: [], execute: [{ model: 'gpt-6.3-astra', fromAttempt: 1 }] } })),
     /fromAttempt 1/,
   );
   assert.throws(
-    () => routingCells(withTier({ standard: { plan: [], execute: [{ model: 'gpt-6.2-sol', onlyWhenOut: 'Cursor' }] } })),
+    () => routingCells(withTier({ standard: { plan: [], execute: [{ model: 'gpt-6.3-astra', onlyWhenOut: 'Cursor' }] } })),
     /onlyWhenOut "Cursor"/,
   );
 });
@@ -146,7 +146,7 @@ test('a routing cell with a role or an attempt where none belongs fails loudly',
 test('after two failed tries a Deep step goes to the retry row only, and a plan is reviewed once', () => {
   const r = cli('--tier', 'deep', '--role', 'execute', '--tool', 'Claude Code', '--attempt', '3');
   assert.equal(r.code, 1);
-  assert.equal(r.err.trim(), 'refused: Deep: from attempt 3 the table gives Claude Code no executor; use gpt-6-astra High (Codex, after two failed tries)');
+  assert.equal(r.err.trim(), 'refused: Deep: from attempt 3 the table gives Claude Code no executor; use gpt-6.3-astra High (Codex, after two failed tries)');
   const again = cli('--tier', 'deep', '--role', 'review', '--tool', 'Codex', '--attempt', '2');
   assert.equal(again.code, 1);
   assert.match(again.err, /refused: Deep: the table reviews a plan once/);

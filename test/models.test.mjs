@@ -88,10 +88,10 @@ test('pairs pinned families and ignores Fable', () => {
 
 test('tier cells name the planner and executors with their tool and effort', () => {
   const cells = routingCells(policy);
-  assert.equal(cells.deep.plan, 'Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once)');
-  assert.equal(cells.deep.execute, 'Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries)');
+  assert.equal(cells.deep.plan, 'Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once)');
+  assert.equal(cells.deep.execute, 'Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)');
   assert.equal(cells.standard.plan, 'Opus 5.5 High (Claude Code)');
-  assert.equal(cells.standard.execute, 'gpt-6.2-sol Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out)');
+  assert.equal(cells.standard.execute, 'gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out)');
   assert.equal(cells.mechanical.plan, 'none: the plan is already written');
   assert.equal(cells.mechanical.execute, 'gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code)');
 });
@@ -110,7 +110,7 @@ test('an unknown routing model, tool or effort fails loudly', () => {
     /not a listed planner/,
   );
   assert.throws(
-    () => routingCells(withTier({ standard: { plan: [], execute: [{ model: 'gpt-6.2-sol', effort: 'ultra' }] } })),
+    () => routingCells(withTier({ standard: { plan: [], execute: [{ model: 'gpt-6.3-astra', effort: 'ultra' }] } })),
     /not a known effort/,
   );
   assert.throws(() => routingCells(withTier({ mechanical: { plan: [], execute: [] } })), /has no executor/);
@@ -193,7 +193,7 @@ test('snapshotFromPage rejects a thin parse', () => {
 
 test('proposing line names the planner and the executors', () => {
   const line = renderProposingLine(policy);
-  assert.equal(line, 'Deep — plan: Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries)');
+  assert.equal(line, 'Deep — plan: Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)');
 });
 
 const ESTIMATES = 'skills/scope/references/estimates.md';

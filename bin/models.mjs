@@ -239,23 +239,80 @@ export function routingCells(policy) {
   return cells;
 }
 
+/** A hand-entered multiplier: 1 when left out, otherwise a finite number above 0, or it throws. */
+function scale(value, where) {
+  if (value === undefined) return 1;
+  if (typeof value !== 'number' || !Number.isFinite(value) || !(value > 0)) {
+    throw new Error(`${where} must be a finite number above 0, not ${String(value)}`);
+  }
+  return value;
+}
+
 /**
  * A routed model's score in one role, and with a tool its quota, computed from the LiveBench
  * snapshot and the hand-entered instruction-following score. A model missing from
  * `routing.models` or from the snapshot throws, naming it.
+ *
+ * A model LiveBench has not scored yet may name a `standIn`: the LiveBench row of a close
+ * model, used until its own row arrives, with `costScale` for its cost per task against that
+ * row. `allowanceScale` says how many times the usage its API price buys the subscription
+ * gives this model, so its quota is divided by it. `standIn` in the result names the row used.
  */
 export function roleNumbers(policy, livebench, model, role, tool) {
   const routing = policy.routing;
   const meta = routing.models?.[model];
   if (!meta) throw new Error(`routing model "${model}" has no entry in routing.models`);
   if (!livebench) throw new Error('no data/livebench.json snapshot');
-  const row = livebench.models?.[meta.livebench];
-  if (!row) throw new Error(`routing model "${model}" has no LiveBench row "${meta.livebench}" in release ${livebench.release}`);
+  const own = livebench.models?.[meta.livebench];
+  const standIn = own ? null : meta.standIn ?? null;
+  const row = own ?? (standIn ? livebench.models?.[standIn.livebench] : undefined);
+  if (!row) {
+    const alsoMissing = standIn ? `, nor its stand-in row "${standIn.livebench}"` : '';
+    throw new Error(`routing model "${model}" has no LiveBench row "${meta.livebench}"${alsoMissing} in release ${livebench.release}`);
+  }
+  const costScale = standIn ? scale(standIn.costScale, `routing.models "${model}" standIn.costScale`) : 1;
+  const allowance = scale(meta.allowanceScale, `routing.models "${model}" allowanceScale`);
   const score = roleScore(row[role], meta.instructionFollowing, { model, role });
-  if (!tool) return { score };
+  const used = standIn ? standIn.livebench : null;
+  if (!tool) return { score, standIn: used };
   const dollars = row.perSuccess?.[QUOTA_CATEGORY[role]];
   if (dollars == null) throw new Error(`LiveBench has no ${QUOTA_CATEGORY[role]} cost for ${model}`);
-  return { score, quota: quota(dollars, routing.tools[tool].weeklyApiDollars) };
+  return { score, standIn: used, quota: quota(dollars * costScale, routing.tools[tool].weeklyApiDollars * allowance) };
+}
+
+/**
+ * One sentence per routed or comparison model that is scored from a stand-in row or has an
+ * allowance scale, so a reader of the role table knows which numbers are provisional and why.
+ */
+export function routingNotes(policy, livebench, { comparison = true } = {}) {
+  const routing = policy.routing;
+  const seen = new Set();
+  const notes = [];
+  const compared = comparison ? routing.comparison.map((c) => ({ entry: { model: c.model }, role: 'planner' })) : [];
+  for (const { entry, role } of [...routedRoles(routing), ...compared]) {
+    if (seen.has(entry.model)) continue;
+    seen.add(entry.model);
+    const meta = routing.models?.[entry.model];
+    const { standIn } = roleNumbers(policy, livebench, entry.model, role, entry.tool);
+    if (standIn) {
+      notes.push(
+        `${entry.model} is provisional: LiveBench release ${livebench.release} has no row for it, so its scores use the ${standIn} row with its own instruction-following score, and its quota uses that row's cost times ${meta.standIn.costScale ?? 1}.`,
+      );
+    }
+    if (meta?.allowanceScale !== undefined && entry.tool) {
+      notes.push(
+        `${routing.tools[entry.tool].subscription} gives ${entry.model} ${meta.allowanceScale} times the usage its API price buys, so its quota is divided by ${meta.allowanceScale}.`,
+      );
+    }
+  }
+  return notes;
+}
+
+/** A warning for each stand-in that LiveBench has since replaced with the model's own row. */
+export function standInsReplaced(policy, livebench) {
+  return Object.entries(policy.routing.models ?? {})
+    .filter(([, meta]) => meta.standIn && livebench?.models?.[meta.livebench])
+    .map(([model, meta]) => `${model} now has its own LiveBench row "${meta.livebench}": remove its standIn from routing.models in data/models.json, and check its place in the order.`);
 }
 
 const round1 = (n) => Number(n.toFixed(1));
@@ -313,8 +370,9 @@ function roleRows(policy, livebench, role) {
   return list.map((entry, i) => {
     const tool = `${entry.tool} (${routing.tools[entry.tool].subscription})`;
     const name = `${entry.model}${effortLabel(entry.effort, `routing ${entry.model}`)}`;
-    const { score, quota: share } = roleNumbers(policy, livebench, entry.model, role.toLowerCase(), entry.tool);
-    return `| ${role} | ${i + 1} | ${name} | ${tool} | ${entry.use} | ${score.toFixed(1)} | ${round1(share)}% ${unit} |`;
+    const { score, quota: share, standIn } = roleNumbers(policy, livebench, entry.model, role.toLowerCase(), entry.tool);
+    const mark = standIn ? ', provisional' : '';
+    return `| ${role} | ${i + 1} | ${name} | ${tool} | ${entry.use} | ${score.toFixed(1)}${mark} | ${round1(share)}% ${unit} |`;
   });
 }
 
@@ -326,11 +384,13 @@ export function renderRoleTable(policy, livebench, { comparison: withComparison 
     .join(', and ');
   const comparison = routing.comparison
     .map((c) => {
-      const planner = roleNumbers(policy, livebench, c.model, 'planner').score;
+      const planner = roleNumbers(policy, livebench, c.model, 'planner');
       const executor = roleNumbers(policy, livebench, c.model, 'executor').score;
-      return `${c.model} (${c.subscription}), planner ${planner.toFixed(1)}, executor ${executor.toFixed(1)}`;
+      const mark = planner.standIn ? ', provisional' : '';
+      return `${c.model} (${c.subscription}), planner ${planner.score.toFixed(1)}, executor ${executor.toFixed(1)}${mark}`;
     })
     .join('; ');
+  const notes = routingNotes(policy, livebench, { comparison: withComparison });
   return [
     `Snapshot of ${livebench.fetchedAt}. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, ${weekly}.`,
     '',
@@ -338,6 +398,7 @@ export function renderRoleTable(policy, livebench, { comparison: withComparison 
     '|---|---|---|---|---|---|---|',
     ...roleRows(policy, livebench, 'Planner'),
     ...roleRows(policy, livebench, 'Executor'),
+    ...(notes.length ? ['', notes.join(' ')] : []),
     ...(withComparison ? ['', `Not on these subscriptions, for comparison only: ${comparison}.`] : []),
   ].join('\n');
 }
@@ -668,6 +729,7 @@ export async function refreshModels({
     }
   }
   for (const warning of staleHandEntered(policy.routing, today)) log.error(`warning: ${warning}`);
+  for (const warning of standInsReplaced(policy, livebench)) log.error(`warning: ${warning}`);
 
   if (fetchPage) {
     try {

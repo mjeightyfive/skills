@@ -75,15 +75,19 @@
     "haiku": "Haiku 4.5"
   },
   "routing": {
-    "plan": "plans/021-route-planning-and-execution-by-subscription.md",
+    "plan": "plans/046-route-gpt-6-3-astra.md",
     "sources": [
       "LiveBench, the release in data/livebench.json (https://livebench.ai)",
       "BenchLM instruction following, December 2026 (https://benchlm.ai/instruction-following)",
-      "Wokey quota tracker, week to 2026-12-07 (https://wokey.ai/coding-plan-comparison)"
+      "Wokey quota tracker, week to 2026-12-07; the Plus week to 2026-12-14 read $137 and is marked rechecking, so $53 stays (https://wokey.ai/coding-plan-comparison)",
+      "OpenAI Codex pricing, Plus messages per five hours: gpt-6.3-astra 18-150, gpt-6.2-astra 6-50, gpt-6.2-sol 17-180 (https://learn.chatgpt.com/docs/pricing)",
+      "CursorBench cost per task, gpt-6.3-astra High $4.27 against gpt-6.2-astra High $5.36, in data/benchmarks.json (https://cursor.com/cursorbench)"
     ],
     "handEntered": {
-      "BenchLM instruction following": "2026-12-08",
-      "Wokey weekly quota": "2026-12-07"
+      "BenchLM instruction following": "2026-12-14",
+      "Wokey weekly quota": "2026-12-14",
+      "OpenAI Plus allowance for gpt-6.3-astra": "2026-12-14",
+      "CursorBench cost scale for gpt-6.3-astra": "2026-12-14"
     },
     "tools": {
       "Claude Code": {
@@ -98,31 +102,40 @@
     "models": {
       "Opus 5.5": {
         "livebench": "claude-opus-5.5",
-        "instructionFollowing": 75.8
+        "instructionFollowing": 76
       },
       "Fable 5.2": {
         "livebench": "claude-fable-5.2",
         "instructionFollowing": 87.7
       },
+      "gpt-6.3-astra": {
+        "livebench": "gpt-6.3-astra",
+        "standIn": {
+          "livebench": "gpt-6.2-astra",
+          "costScale": 0.8
+        },
+        "allowanceScale": 3,
+        "instructionFollowing": 90.2
+      },
       "gpt-6.2-astra": {
         "livebench": "gpt-6.2-astra",
-        "instructionFollowing": 82.6
+        "instructionFollowing": 82.8
       },
       "gpt-6.1-terra": {
         "livebench": "gpt-6.1-terra",
-        "instructionFollowing": 73.2
+        "instructionFollowing": 73.3
       },
       "gpt-6.2-sol": {
         "livebench": "gpt-6.2-sol",
-        "instructionFollowing": 76.7
+        "instructionFollowing": 76.6
       },
       "Haiku 5.5": {
         "livebench": "claude-haiku-5.5",
-        "instructionFollowing": 58.3
+        "instructionFollowing": 58.1
       },
       "gpt-6-astra": {
         "livebench": "gpt-6-astra",
-        "instructionFollowing": 78.6
+        "instructionFollowing": 78.8
       },
       "Gemini 4 Neon": {
         "livebench": "gemini-4-neon",
@@ -151,7 +164,7 @@
         "use": "Deep plans, which include any plan that is hard to undo or that an executor follows without judgement"
       },
       {
-        "model": "gpt-6.2-astra",
+        "model": "gpt-6.3-astra",
         "tool": "Codex",
         "effort": "high",
         "use": "A review, once, of a Deep plan Fable wrote: at most five problems"
@@ -171,7 +184,7 @@
         "use": "Small, exact steps: one file, or a clear list of requirements"
       },
       {
-        "model": "gpt-6.2-sol",
+        "model": "gpt-6.3-astra",
         "tool": "Codex",
         "effort": "medium",
         "use": "Steps with several parts"
@@ -189,7 +202,7 @@
         "use": "Mechanical edits: renames, file moves, config"
       },
       {
-        "model": "gpt-6-astra",
+        "model": "gpt-6.3-astra",
         "tool": "Codex",
         "effort": "high",
         "use": "Retry a short, hard step that failed twice"
@@ -216,7 +229,7 @@
             "model": "Fable 5.2"
           },
           {
-            "model": "gpt-6.2-astra",
+            "model": "gpt-6.3-astra",
             "role": "review",
             "when": "to review once"
           }
@@ -227,7 +240,8 @@
             "effort": "high"
           },
           {
-            "model": "gpt-6-astra",
+            "model": "gpt-6.3-astra",
+            "effort": "high",
             "when": "after two failed tries",
             "fromAttempt": 3
           }
@@ -241,7 +255,8 @@
         ],
         "execute": [
           {
-            "model": "gpt-6.2-sol"
+            "model": "gpt-6.3-astra",
+            "effort": "medium"
           },
           {
             "model": "Opus 5.5",

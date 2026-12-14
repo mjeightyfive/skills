@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,7 +12,15 @@ import {
   roleScore,
   snapshotFromFiles,
 } from '../bin/livebench.mjs';
-import { loadLiveBench, loadPolicy, refreshModels, renderRoleTable, staleHandEntered } from '../bin/models.mjs';
+import {
+  loadLiveBench,
+  loadPolicy,
+  refreshModels,
+  renderRoleTable,
+  roleNumbers,
+  staleHandEntered,
+  standInsReplaced,
+} from '../bin/models.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURE = join(ROOT, 'test', 'fixtures', 'livebench-20261106');
@@ -87,8 +95,73 @@ test('a routed model missing from routing.models throws, naming it', () => {
 
 test('a routed model missing from the snapshot throws, naming it', () => {
   const thin = structuredClone(snapshot);
-  delete thin.models['gpt-6.2-sol'];
-  assert.throws(() => renderRoleTable(policy, thin), /"gpt-6\.2-sol" has no LiveBench row/);
+  delete thin.models['gpt-6.1-terra'];
+  assert.throws(() => renderRoleTable(policy, thin), /"gpt-6\.1-terra" has no LiveBench row/);
+});
+
+// A routing whose only Codex executor has no LiveBench row of its own, so it borrows one.
+function standInPolicy(meta = {}) {
+  const routing = structuredClone(policy.routing);
+  routing.models['Test Astra'] = {
+    livebench: 'test-astra',
+    standIn: { livebench: 'gpt-6.2-astra', costScale: 0.5 },
+    allowanceScale: 2,
+    instructionFollowing: 90,
+    ...meta,
+  };
+  routing.executors = routing.executors.map((e) => (e.tool === 'Codex' ? { ...e, model: 'Test Astra' } : e));
+  routing.planners = routing.planners.map((e) => (e.tool === 'Codex' ? { ...e, model: 'Test Astra' } : e));
+  for (const tier of Object.values(routing.tiers)) {
+    for (const list of [tier.plan, tier.execute]) for (const cell of list) if (/^gpt-/.test(cell.model)) cell.model = 'Test Astra';
+  }
+  return { ...policy, routing };
+}
+
+test('a model with no LiveBench row is scored from its stand-in row, and its quota scaled', () => {
+  const p = standInPolicy();
+  const row = snapshot.models['gpt-6.2-astra'];
+  const got = roleNumbers(p, snapshot, 'Test Astra', 'executor', 'Codex');
+  assert.equal(got.standIn, 'gpt-6.2-astra');
+  assert.equal(got.score.toFixed(3), roleScore(row.executor, 90).toFixed(3));
+  assert.equal(got.quota.toFixed(3), quota(row.perSuccess.coding * 0.5, 53 * 2).toFixed(3));
+  const table = renderRoleTable(p, snapshot);
+  assert.match(table, /\| Test Astra Medium \| Codex \(ChatGPT Plus\) \| [^|]+ \| [\d.]+, provisional \|/);
+  assert.match(table, /Test Astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6\.2-astra row/);
+  assert.match(table, /ChatGPT Plus gives Test Astra 2 times the usage its API price buys, so its quota is divided by 2\./);
+});
+
+test('once LiveBench has the model own row, that row wins and the refresh says to drop the stand-in', () => {
+  const p = standInPolicy();
+  const withOwn = structuredClone(snapshot);
+  withOwn.models['test-astra'] = structuredClone(snapshot.models['gpt-6.1-terra']);
+  const got = roleNumbers(p, withOwn, 'Test Astra', 'executor', 'Codex');
+  assert.equal(got.standIn, null);
+  assert.equal(got.score.toFixed(3), roleScore(withOwn.models['test-astra'].executor, 90).toFixed(3));
+  assert.equal(got.quota.toFixed(3), quota(withOwn.models['test-astra'].perSuccess.coding, 53 * 2).toFixed(3));
+  assert.doesNotMatch(renderRoleTable(p, withOwn), /provisional/);
+  assert.deepEqual(standInsReplaced(p, snapshot), []);
+  assert.match(standInsReplaced(p, withOwn).join('\n'), /^Test Astra now has its own LiveBench row "test-astra": remove its standIn/);
+});
+
+test('a missing stand-in row or a scale that is not above 0 fails loudly', () => {
+  const missing = standInPolicy({ standIn: { livebench: 'gpt-0', costScale: 1 } });
+  assert.throws(() => renderRoleTable(missing, snapshot), /no LiveBench row "test-astra", nor its stand-in row "gpt-0" in release 20261106/);
+  for (const bad of [0, -1, '3', Infinity, Number.NaN]) {
+    assert.throws(() => roleNumbers(standInPolicy({ allowanceScale: bad }), snapshot, 'Test Astra', 'executor', 'Codex'), /routing\.models "Test Astra" allowanceScale must be a finite number above 0/);
+    assert.throws(
+      () => roleNumbers(standInPolicy({ standIn: { livebench: 'gpt-6.2-astra', costScale: bad } }), snapshot, 'Test Astra', 'executor', 'Codex'),
+      /routing\.models "Test Astra" standIn\.costScale must be a finite number above 0/,
+    );
+  }
+});
+
+test('a comparison model scored from a stand-in row is marked provisional too', () => {
+  const routing = structuredClone(policy.routing);
+  routing.models['Gemini 4 Neon'] = { ...routing.models['Gemini 4 Neon'], livebench: 'unpublished-gemini', standIn: { livebench: 'gemini-4-neon' } };
+  const table = renderRoleTable({ ...policy, routing }, snapshot);
+  assert.match(table, /Gemini 4 Neon \(Google AI Pro\), planner [\d.]+, executor [\d.]+, provisional/);
+  assert.match(table, /Gemini 4 Neon is provisional: LiveBench release 20261106 has no row for it/);
+  assert.doesNotMatch(renderRoleTable({ ...policy, routing }, snapshot, { comparison: false }), /Gemini/);
 });
 
 // ------------------------------------------------------------------ step 4: fetching
@@ -164,6 +237,18 @@ function captureLog() {
   return { out, err, log: { log: (line) => out.push(line), error: (line) => err.push(line) } };
 }
 
+test('the refresh warns once a stand-in model has its own LiveBench row', async (t) => {
+  const root = checkoutCopy(t);
+  const file = join(root, 'data', 'models.json');
+  const copy = JSON.parse(readFileSync(file, 'utf8'));
+  copy.routing.models['gpt-6.1-terra'].standIn = { livebench: 'gpt-6.2-sol', costScale: 1 };
+  writeFileSync(file, `${JSON.stringify(copy, null, 2)}\n`);
+  const { log, err } = captureLog();
+  await refreshModels({ root, fetchPage: false, log, today: '2026-12-14' });
+  assert.equal(err.filter((line) => line.includes('now has its own LiveBench row')).length, 1);
+  assert.match(err.join('\n'), /warning: gpt-6\.1-terra now has its own LiveBench row "gpt-6\.1-terra": remove its standIn/);
+});
+
 test('a fetch error keeps the committed snapshot, names --release and sets failed', async (t) => {
   const root = checkoutCopy(t);
   const before = readFileSync(join(root, 'data', 'livebench.json'), 'utf8');
@@ -205,12 +290,12 @@ test('a new release that drops a routed model is not written, and the error name
     const res = await site(url);
     if (!url.endsWith('/table.csv')) return res;
     const body = await res.text();
-    return response(body.split('\n').filter((line) => !line.startsWith('gpt-6.2-sol,')).join('\n'));
+    return response(body.split('\n').filter((line) => !line.startsWith('gpt-6.1-terra,')).join('\n'));
   };
   const { log, err } = captureLog();
   const result = await refreshModels({ root, fetcher, log, today: '2026-12-09' });
   assert.equal(result.failed, true);
-  assert.match(err.join('\n'), /"gpt-6\.2-sol" has no LiveBench row "gpt-6\.2-sol" in release 20261120/);
+  assert.match(err.join('\n'), /"gpt-6\.1-terra" has no LiveBench row "gpt-6\.1-terra" in release 20261120/);
   assert.equal(readFileSync(join(root, 'data', 'livebench.json'), 'utf8'), before);
 });
 

@@ -2,20 +2,20 @@
 
 # Model scores
 
-CursorBench snapshot from https://cursor.com/cursorbench, fetched 2026-11-24T20:37:42.941Z, bench `cursorbench-4.1`.
+CursorBench snapshot from https://cursor.com/cursorbench, fetched 2026-12-14T12:50:20.147Z, bench `cursorbench-4.1`.
 CursorBench feeds only the `/improve` pairing below. Refresh with `node bin/cli.mjs models`.
 
 ## Pairing used in the repo
 
 | Role | Used for | Models |
 |---|---|---|
-| Ceiling | `/improve deep` | Opus 5.5 High · GPT-5.6 Sol Max |
-| High | other `/improve` advisor commands | Opus 5.5 High · GPT-5.6 Sol High |
-| Medium | `/improve review-plan`, `/improve reconcile` | Opus 5.5 Medium · GPT-5.6 Sol Medium |
+| Ceiling | `/improve deep` | Opus 5.5 High · GPT-6.2 Sol Max |
+| High | other `/improve` advisor commands | Opus 5.5 High · GPT-6.2 Sol High |
+| Medium | `/improve review-plan`, `/improve reconcile` | Opus 5.5 Medium · GPT-6.2 Sol Medium |
 
 ## Planners and executors
 
-Ordered by hand under `routing` in [`data/models.json`](../data/models.json), not from CursorBench. The scores and quotas are computed from LiveBench release `20261106` in [`data/livebench.json`](../data/livebench.json), which `models` refreshes, and from the BenchLM instruction-following scores entered by hand in `routing.models`. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: `plans/021-route-planning-and-execution-by-subscription.md`.
+Ordered by hand under `routing` in [`data/models.json`](../data/models.json), not from CursorBench. The scores and quotas are computed from LiveBench release `20261106` in [`data/livebench.json`](../data/livebench.json), which `models` refreshes, and from the BenchLM instruction-following scores entered by hand in `routing.models`. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: `plans/046-route-gpt-6-3-astra.md`.
 
 Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, a week of Max 5x is worth about $785, and a week of ChatGPT Plus is worth about $53.
 
@@ -23,13 +23,15 @@ Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then 
 |---|---|---|---|---|---|---|
 | Planner | 1 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, and every planning discussion | 69.7 | 1.3% per plan |
 | Planner | 2 | Fable 5.2 High | Claude Code (Max 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 80.8 | 1.8% per plan |
-| Planner | 3 | gpt-6.2-astra High | Codex (ChatGPT Plus) | A review, once, of a Deep plan Fable wrote: at most five problems | 74.0 | 13.7% per plan |
+| Planner | 3 | gpt-6.3-astra High | Codex (ChatGPT Plus) | A review, once, of a Deep plan Fable wrote: at most five problems | 75.5, provisional | 3.6% per plan |
 | Executor | 1 | Opus 5.5 High | Claude Code (Max 5x) | Deep steps: work that is hard to undo | 79.8 | 1.3% per coding step |
 | Executor | 2 | gpt-6.1-terra Low | Codex (ChatGPT Plus) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 2.7% per coding step |
-| Executor | 3 | gpt-6.2-sol Medium | Codex (ChatGPT Plus) | Steps with several parts | 83.1 | 2.5% per coding step |
+| Executor | 3 | gpt-6.3-astra Medium | Codex (ChatGPT Plus) | Steps with several parts | 88.5, provisional | 2.8% per coding step |
 | Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Long steps, and every step once Plus runs out | 79.8 | 1.3% per coding step |
 | Executor | 5 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
-| Executor | 6 | gpt-6-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 87.6 | 7.1% per coding step |
+| Executor | 6 | gpt-6.3-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 88.5, provisional | 2.8% per coding step |
+
+gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6.2-astra row with its own instruction-following score, and its quota uses that row's cost times 0.8. ChatGPT Plus gives gpt-6.3-astra 3 times the usage its API price buys, so its quota is divided by 3.
 
 Not on these subscriptions, for comparison only: Gemini 4 Neon (Google AI Pro), planner 83.7, executor 84.3; Gemini 4 Hydrogen (Google AI Pro), planner 65.3, executor 69.8; Grok 4.7 (xAI), planner 57.2, executor 47.4.
 
@@ -37,8 +39,8 @@ By tier:
 
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries) |
-| Standard | Feature work against a clear spec, a contained fix, a review | Opus 5.5 High (Claude Code) | gpt-6.2-sol Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries) |
+| Standard | Feature work against a clear spec, a contained fix, a review | Opus 5.5 High (Claude Code) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
 | Mechanical | Renames, file moves, config edits, executing an already-written plan | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
 
 ## Leaderboard slice
@@ -48,24 +50,56 @@ Opus, Sonnet, Haiku and GPT only. Every other family stays in
 
 | Rank | Model | Score | Cost / task |
 |---|---|---|---|
-| 8 | Opus 5.5 Max | 58.1% | $11.88 |
-| 11 | Opus 5.5 Extra High | 56.7% | $6.54 |
-| 16 | Opus 5.5 High | 54.5% | $3.87 |
-| 17 | Sonnet 5.5 Max | 54.4% | $8.63 |
-| 20 | Opus 5.5 Medium | 50% | $2.85 |
-| 21 | Sonnet 5.5 Extra High | 49.9% | $3.13 |
-| 23 | Haiku 5.5 Max | 48.4% | $1.14 |
-| 28 | Haiku 5.5 Extra High | 45.2% | $0.56 |
-| 30 | Sonnet 5.5 High | 43.8% | $1.41 |
-| 31 | Opus 5.5 Low | 42.7% | $1.43 |
-| 35 | GPT-5.6 Sol Max | 40.9% | $7.6 |
-| 37 | Haiku 5.5 High | 37.5% | $0.31 |
-| 38 | GPT-5.6 Sol Extra High | 37.4% | $4.32 |
-| 40 | Sonnet 5.5 Medium | 34.3% | $0.63 |
-| 41 | Haiku 5.5 Medium | 34.2% | $0.17 |
-| 42 | GPT-5.6 Sol High | 33.2% | $3 |
-| 45 | Sonnet 5.5 Low | 31.8% | $0.44 |
-| 48 | GPT-5.6 Sol Medium | 28.7% | $1.97 |
-| 49 | Haiku 5.5 Low | 27.8% | $0.08 |
-| 52 | GPT-5.6 Sol Low | 23% | $0.98 |
+| 1 | GPT-6.3 Astra Max | 67.7% | $11.36 |
+| 3 | GPT-6.2 Astra Max | 65.2% | $8.12 |
+| 4 | GPT-6.3 Astra Extra High | 64.4% | $6.49 |
+| 6 | GPT-6.2 Astra Extra High | 63.1% | $6.44 |
+| 7 | GPT-6.2 Astra High | 62.8% | $5.36 |
+| 8 | GPT-6.3 Astra High | 62.1% | $4.27 |
+| 14 | GPT-6.2 Astra Medium | 58.8% | $3.17 |
+| 15 | Opus 5.5 Max | 58.1% | $11.88 |
+| 17 | GPT-6.2 Sol Max | 57.3% | $1.67 |
+| 19 | Opus 5.5 Extra High | 56.7% | $6.54 |
+| 21 | GPT-6.3 Astra Medium | 56.5% | $1.86 |
+| 25 | GPT-6.1 Terra Max | 54.6% | $1.56 |
+| 26 | Opus 5.5 High | 54.5% | $3.87 |
+| 27 | Sonnet 5.5 Max | 54.4% | $8.63 |
+| 29 | GPT-6.2 Sol Extra High | 53.8% | $1.23 |
+| 31 | GPT-6.2 Sol High | 53% | $1.06 |
+| 32 | GPT-6.2 Sol Medium | 50.5% | $0.79 |
+| 33 | Opus 5.5 Medium | 50% | $2.85 |
+| 34 | Sonnet 5.5 Extra High | 49.9% | $3.13 |
+| 35 | GPT-6.1 Terra Extra High | 49.4% | $0.78 |
+| 37 | Haiku 5.5 Max | 48.4% | $1.14 |
+| 40 | GPT-6.1 Terra High | 46.7% | $0.55 |
+| 45 | GPT-6.2 Astra Low | 45.7% | $1.57 |
+| 47 | GPT-6.1 Sol Max | 45.2% | $1.13 |
+| 48 | Haiku 5.5 Extra High | 45.2% | $0.56 |
+| 49 | GPT-6.3 Astra Low | 44.5% | $0.71 |
+| 51 | Sonnet 5.5 High | 43.8% | $1.41 |
+| 52 | GPT-6.1 Terra Medium | 43.6% | $0.37 |
+| 53 | Opus 5.5 Low | 42.7% | $1.43 |
+| 56 | GPT-6.1 Sol Extra High | 42.1% | $0.86 |
+| 58 | GPT-6.1 Sol High | 41.6% | $0.82 |
+| 59 | GPT-6.1 Sol Medium | 41.4% | $0.69 |
+| 61 | GPT-5.6 Sol Max | 40.9% | $7.6 |
+| 64 | GPT-6.2 Sol Low | 38.4% | $0.36 |
+| 65 | Haiku 5.5 High | 37.5% | $0.31 |
+| 66 | GPT-5.6 Sol Extra High | 37.4% | $4.32 |
+| 67 | GPT-6.1 Sol Low | 36.7% | $0.43 |
+| 68 | GPT-6.1 Terra Low | 34.9% | $0.17 |
+| 70 | Sonnet 5.5 Medium | 34.3% | $0.63 |
+| 71 | Haiku 5.5 Medium | 34.2% | $0.17 |
+| 72 | GPT-5.6 Sol High | 33.2% | $3 |
+| 74 | GPT-6 Luna Max | 32.8% | $0.15 |
+| 75 | GPT-6.1 Terra None | 32.5% | $0.39 |
+| 77 | Sonnet 5.5 Low | 31.8% | $0.44 |
+| 80 | GPT-6 Luna Extra High | 31% | $0.11 |
+| 81 | GPT-6 Luna High | 28.9% | $0.1 |
+| 82 | GPT-5.6 Sol Medium | 28.7% | $1.97 |
+| 83 | Haiku 5.5 Low | 27.8% | $0.08 |
+| 85 | GPT-6 Luna Medium | 25.5% | $0.07 |
+| 87 | GPT-5.6 Sol Low | 23% | $0.98 |
+| 89 | GPT-6 Luna Low | 15.6% | $0.02 |
+| 90 | GPT-6 Luna None | 12.1% | $0.1 |
 

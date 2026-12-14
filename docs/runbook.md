@@ -64,7 +64,7 @@ and an executor builds it from that file in a fresh session.
    The agent asks its questions in one round. Answer them all in one numbered message.
 3. The agent writes `plans/NNN-slug.md`, with the tier, the estimate and the done criteria. Read
    its Status and its Done criteria; the rest is written for the executor.
-4. Build it in a fresh session: in Codex on gpt-6.2-sol at medium effort, or in Claude Code on
+4. Build it in a fresh session: in Codex on gpt-6.3-astra at medium effort, or in Claude Code on
    Opus 5.5 at medium effort when Plus has run out.
 
    ```text
@@ -91,7 +91,7 @@ discussion, Fable writes the plan once, and each stage runs in its own session.
    Read plans/NNN-slug.md and the files it names. Rewrite the steps that are wrong or vague, and keep the recorded decisions. Stop when the plan is written.
    ```
 
-4. For a plan that is worth a second opinion, start a fresh Codex session on gpt-6.2-astra at
+4. For a plan that is worth a second opinion, start a fresh Codex session on gpt-6.3-astra at
    high effort. Paste its list into the Opus session, which decides what changes.
 
    ```text
@@ -99,8 +99,8 @@ discussion, Fable writes the plan once, and each stage runs in its own session.
    ```
 
 5. Run one stage per session. Opus 5.5 at high effort takes the hard steps of Deep work,
-   gpt-6.2-sol the steps with several parts, and gpt-6.1-terra the small, exact ones. A short,
-   hard step that failed twice goes to gpt-6-astra at high effort.
+   gpt-6.3-astra at medium effort the steps with several parts, and gpt-6.1-terra the small, exact
+   ones. A short, hard step that failed twice goes to gpt-6.3-astra at high effort.
 
    ```text
    Continue plans/NNN-slug.md from the first step its status row does not list as verified.

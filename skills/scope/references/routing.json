@@ -25,14 +25,14 @@
       ],
       "review": [
         {
-          "model": "gpt-6.2-astra",
+          "model": "gpt-6.3-astra",
           "effort": "high",
           "effortLabel": "High",
           "tool": "Codex",
           "when": "to review once",
           "fromAttempt": 1,
           "onlyWhenOut": null,
-          "costPerStep": 13.7
+          "costPerStep": 3.6
         }
       ],
       "execute": [
@@ -47,14 +47,14 @@
           "costPerStep": 1.3
         },
         {
-          "model": "gpt-6-astra",
+          "model": "gpt-6.3-astra",
           "effort": "high",
           "effortLabel": "High",
           "tool": "Codex",
           "when": "after two failed tries",
           "fromAttempt": 3,
           "onlyWhenOut": null,
-          "costPerStep": 7.1
+          "costPerStep": 2.8
         }
       ]
     },
@@ -74,14 +74,14 @@
       "review": [],
       "execute": [
         {
-          "model": "gpt-6.2-sol",
+          "model": "gpt-6.3-astra",
           "effort": "medium",
           "effortLabel": "Medium",
           "tool": "Codex",
           "when": null,
           "fromAttempt": 1,
           "onlyWhenOut": null,
-          "costPerStep": 2.5
+          "costPerStep": 2.8
         },
         {
           "model": "Opus 5.5",

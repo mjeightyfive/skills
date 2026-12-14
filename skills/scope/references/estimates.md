@@ -32,7 +32,7 @@ More than one task gets one row per task:
   many windows the set needs, which steps fit in this one, and the run time
   of the whole set.
 - A single task carries the same information on one line, followed by its
-  estimate: `<!-- skills:models:proposing-line:begin -->Deep — plan: Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries)<!-- skills:models:proposing-line:end -->`.
+  estimate: `<!-- skills:models:proposing-line:begin -->Deep — plan: Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)<!-- skills:models:proposing-line:end -->`.
 - A step that needs no model, such as running a gate or a commit, is listed
   as "no model".
 
@@ -41,8 +41,8 @@ The effort table. `skills-setup models` rewrites it and the line above.
 <!-- skills:models:effort-table:begin -->
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.2-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6-astra High (Codex, after two failed tries) |
-| Standard | Feature work against a clear spec, a contained fix, a review | Opus 5.5 High (Claude Code) | gpt-6.2-sol Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries) |
+| Standard | Feature work against a clear spec, a contained fix, a review | Opus 5.5 High (Claude Code) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
 | Mechanical | Renames, file moves, config edits, executing an already-written plan | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
 <!-- skills:models:effort-table:end -->
 
@@ -60,13 +60,15 @@ Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then 
 |---|---|---|---|---|---|---|
 | Planner | 1 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, and every planning discussion | 69.7 | 1.3% per plan |
 | Planner | 2 | Fable 5.2 High | Claude Code (Max 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 80.8 | 1.8% per plan |
-| Planner | 3 | gpt-6.2-astra High | Codex (ChatGPT Plus) | A review, once, of a Deep plan Fable wrote: at most five problems | 74.0 | 13.7% per plan |
+| Planner | 3 | gpt-6.3-astra High | Codex (ChatGPT Plus) | A review, once, of a Deep plan Fable wrote: at most five problems | 75.5, provisional | 3.6% per plan |
 | Executor | 1 | Opus 5.5 High | Claude Code (Max 5x) | Deep steps: work that is hard to undo | 79.8 | 1.3% per coding step |
 | Executor | 2 | gpt-6.1-terra Low | Codex (ChatGPT Plus) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 2.7% per coding step |
-| Executor | 3 | gpt-6.2-sol Medium | Codex (ChatGPT Plus) | Steps with several parts | 83.1 | 2.5% per coding step |
+| Executor | 3 | gpt-6.3-astra Medium | Codex (ChatGPT Plus) | Steps with several parts | 88.5, provisional | 2.8% per coding step |
 | Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Long steps, and every step once Plus runs out | 79.8 | 1.3% per coding step |
 | Executor | 5 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
-| Executor | 6 | gpt-6-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 87.6 | 7.1% per coding step |
+| Executor | 6 | gpt-6.3-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 88.5, provisional | 2.8% per coding step |
+
+gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6.2-astra row with its own instruction-following score, and its quota uses that row's cost times 0.8. ChatGPT Plus gives gpt-6.3-astra 3 times the usage its API price buys, so its quota is divided by 3.
 <!-- skills:models:role-table:end -->
 
 - Enforcement does not travel. Outside Claude Code there is no
