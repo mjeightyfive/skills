@@ -27,7 +27,7 @@
 |---|---|---|---|---|---|---|---|---|
 | Steps 1 to 7 | done and verified (2026-12-14T19:36Z to 19:42Z; weekly window 0 % used before and after; 461 of 463 tests passed in Codex, the 2 failures were `pgrep` blocked by the sandbox) | the gate passes in Codex, or only sandbox-blocked tests fail | executor | gpt-6.3-astra Medium (Codex, ChatGPT Pro 5x) | 1 / 3 / 6 of the weekly window | 0 (under 0.5, the reading rounds to whole numbers) | 5 to 30 min / 5 min 40 s | guess, no Pro rows |
 | Checks and review | done and verified (gate 463 of 463 here; fresh review on Opus 5.5 found nothing blocking, four minor points in the session report) | the gate passes here and a fresh review finds nothing blocking | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 4 | unknown (no Claude reading taken) | 10 to 20 min / 5 min | guess scaled by 0.98 and 0.42, measured |
-| Steps 8 and 9 | parked: `update` installs from the pushed `main` on GitHub, so both projects were updated only to `d04c17c`, without this plan; the note to the six sessions is held until the plan is pushed and `update` runs again | both projects updated and the six sessions told | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 3 | unknown (no Claude reading taken) | 5 to 10 min / 2 min so far | guess scaled by 0.98 and 0.42, measured |
+| Steps 8 and 9 | done 2026-12-14: after the push of `cd10e4e`, `update --all` passed in all four consumer projects, the two with open sessions and, on the author's yes, the other two; each has the Astra planner rows. The note reached all six sessions | both projects updated and the six sessions told | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 3 | unknown (no Claude reading taken) | 5 to 10 min / about 5 min | guess scaled by 0.98 and 0.42, measured |
 
 ## Why this matters
 
@@ -234,7 +234,7 @@ other consumer projects in `<data>/skills-consumers` are updated only on the aut
 - [x] No line in `skills`, `template`, `docs` or `bin` says Plus where it means the plan in use.
 - [x] Each new test fails with its change undone. Three of four did; the weekly-only test in `test/codex-usage.test.mjs` passed either way, because step 4 kept behaviour that already worked, so it was deleted as Verifying in AGENTS.md says.
 - [x] A fresh review on Opus 5.5 finds nothing blocking.
-- [ ] Both consumer projects are updated and the six sessions told. Waits on a push: `update` reads the skills from GitHub.
+- [x] Both consumer projects are updated and the six sessions told. All four consumer projects were updated after the push.
 
 ## Maintenance notes
 
