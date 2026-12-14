@@ -88,6 +88,16 @@ Executors:
 6. GPT-6.3 Astra High replaces GPT-6 Astra High to retry a short, hard step that failed twice:
    2.8 % against 7.1 % per step.
 
+## The `/improve` pairing
+
+The author chose on 2026-12-14 to move the second `/improve` advisor from GPT-6.2 Sol to GPT-6.3
+Astra, at the same efforts: Max for `/improve deep`, High for the other advisor commands, Medium
+for `review-plan` and `reconcile`. On CursorBench, GPT-6.3 Astra High scores 62.1 % at $4.27 a
+task against GPT-6.2 Sol High at 53.0 % and $1.06, and Plus gives it three times the usage. The
+pairing picks the newest Astra version rather than the best score, because GPT-6.2 Astra High
+still scores 0.7 points above GPT-6.3 Astra High at a higher cost. `snapshotFromPage` now
+requires every family the pairing uses, instead of a fixed list.
+
 GPT-6.2 Sol, GPT-6.2 Astra and GPT-6 Astra stay in `routing.models`, out of the order, so
 `models` does not report them as new contenders.
 
@@ -98,6 +108,7 @@ GPT-6.2 Sol, GPT-6.2 Astra and GPT-6 Astra stay in `routing.models`, out of the 
       where the order above says.
 - [x] The stand-in tests fail with `bin/models.mjs` from commit `68786c2`.
 - [x] `docs/runbook.md`, `executors.md` and `needs.md` name GPT-6.3 Astra.
+- [x] `docs/improve.md` and `docs/models.md` pair Opus 5.5 with GPT-6.3 Astra.
 
 ## Maintenance notes
 
@@ -106,5 +117,6 @@ GPT-6.2 Sol, GPT-6.2 Astra and GPT-6 Astra stay in `routing.models`, out of the 
   3x gap, and check the order against the real scores.
 - Re-read Wokey's Plus figure after 2026-12-21. If $137 holds for a second week, decide whether
   `weeklyApiDollars` moves and whether `allowanceScale` then counts the 3x twice.
-- The `/improve` pairing in `docs/improve.md` still comes from CursorBench's Sol family. GPT-6.3
-  Astra beats it there too; moving it is a separate decision.
+- The `/improve` pairing now takes the newest GPT Astra on CursorBench at each effort, with
+  `newest: true` in `roles`. A newer Astra replaces the old one even when it scores a little
+  lower, as GPT-6.3 Astra High (62.1 %) does against GPT-6.2 Astra High (62.8 %).

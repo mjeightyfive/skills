@@ -249,6 +249,23 @@ test('the refresh warns once a stand-in model has its own LiveBench row', async 
   assert.match(err.join('\n'), /warning: gpt-6\.1-terra now has its own LiveBench row "gpt-6\.1-terra": remove its standIn/);
 });
 
+test('a CursorBench page that lacks a row a role needs keeps the committed board', async (t) => {
+  const root = checkoutCopy(t);
+  const before = readFileSync(join(root, 'data', 'benchmarks.json'), 'utf8');
+  const { fetcher: site } = fakeSite();
+  const fetcher = async (url) => {
+    const res = await site(url);
+    if (url !== 'https://cursor.com/cursorbench') return res;
+    const page = await res.text();
+    return response(page.split('\n').filter((line) => !/ GPT-[\d.]+ Astra High \|/.test(line)).join('\n'));
+  };
+  const { log, err } = captureLog();
+  const result = await refreshModels({ root, fetcher, log, today: '2026-12-14' });
+  assert.equal(result.failed, true);
+  assert.match(err.join('\n'), /error fetching CursorBench: no astra high row in snapshot \(role high\)/);
+  assert.equal(readFileSync(join(root, 'data', 'benchmarks.json'), 'utf8'), before);
+});
+
 test('a fetch error keeps the committed snapshot, names --release and sets failed', async (t) => {
   const root = checkoutCopy(t);
   const before = readFileSync(join(root, 'data', 'livebench.json'), 'utf8');

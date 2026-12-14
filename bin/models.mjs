@@ -149,9 +149,31 @@ export function parseLeaderboard(text, policy) {
   return { bench: parseBenchId(text), rows };
 }
 
-export function pickRow(rows, family, effort) {
-  const candidates = rows.filter((r) => r.family === family && (effort == null || r.effort === effort));
+/** The version numbers in a model name, such as [6, 3] for "GPT-6.3 Astra High". */
+export function modelVersion(name) {
+  const m = parseModelName(name).base.match(/\d+(?:\.\d+)*/);
+  return m ? m[0].split('.').map(Number) : [];
+}
+
+function compareVersions(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const diff = (a[i] ?? 0) - (b[i] ?? 0);
+    if (diff) return diff;
+  }
+  return 0;
+}
+
+/**
+ * The best row of a family at an effort. With `newest`, only the newest version of the family
+ * competes, so a new release replaces the old one even where it scores a little lower.
+ */
+export function pickRow(rows, family, effort, { newest = false } = {}) {
+  let candidates = rows.filter((r) => r.family === family && (effort == null || r.effort === effort));
   if (!candidates.length) return null;
+  if (newest) {
+    const top = candidates.map((r) => modelVersion(r.name)).reduce((a, b) => (compareVersions(a, b) >= 0 ? a : b));
+    candidates = candidates.filter((r) => compareVersions(modelVersion(r.name), top) === 0);
+  }
   return candidates.slice().sort((a, b) => b.score - a.score || (a.rank ?? 0) - (b.rank ?? 0))[0];
 }
 
@@ -168,7 +190,7 @@ export function pair(snapshot, policy) {
     const byFamily = {};
     const names = [];
     for (const spec of specs) {
-      const row = pickRow(rows, spec.family, spec.effort);
+      const row = pickRow(rows, spec.family, spec.effort, { newest: spec.newest === true });
       const name = displayName(row, spec, spec.fallback ? policy.fallbacks[spec.fallback] : null);
       if (!name) {
         throw new Error(`no ${spec.family}${spec.effort ? ` ${spec.effort}` : ''} row in snapshot (role ${role})`);
@@ -536,12 +558,15 @@ export function snapshotFromPage(text, policy, fetchedAt = new Date().toISOStrin
   if (rows.length < 10) {
     throw new Error(`CursorBench table parsed to ${rows.length} rows; need at least 10`);
   }
-  const pinned = ['opus', 'sol'];
+  const pinned = [...new Set(Object.values(policy.roles).flat().filter((spec) => !spec.fallback).map((spec) => spec.family))];
   for (const family of pinned) {
     if (!rows.some((r) => r.family === family)) {
       throw new Error(`CursorBench parse missed family "${family}"`);
     }
   }
+  // Pair before the caller saves the board, so a page that lacks a role's row cannot replace the
+  // last board every role can use.
+  pair({ rows }, policy);
   return {
     source: CURSORBENCH_URL,
     fetchedAt,

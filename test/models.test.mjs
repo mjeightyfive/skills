@@ -33,6 +33,18 @@ const FIXTURES = join(ROOT, 'test', 'fixtures');
 function frozenBoard() {
   return JSON.parse(readFileSync(join(FIXTURES, 'benchmarks.json'), 'utf8'));
 }
+// The frozen board predates Astra. These made-up rows put an older Astra above a newer one at
+// every effort, so the pairing must choose by version, not by score.
+function frozenBoardWithAstra() {
+  const board = frozenBoard();
+  const efforts = { Max: 'max', High: 'high', Medium: 'medium', Low: 'low' };
+  for (const [version, score] of [['5.5', 50], ['5.6', 45]]) {
+    for (const [label, effort] of Object.entries(efforts)) {
+      board.rows.push({ rank: 100, name: `GPT-${version} Astra ${label}`, family: 'astra', effort, score, cost: 1, tokens: 1, steps: 1 });
+    }
+  }
+  return board;
+}
 const policy = loadPolicy(ROOT);
 const livebench = loadLiveBench(ROOT);
 
@@ -73,15 +85,17 @@ test('parses an HTML table and strips a Claude prefix', () => {
   assert.ok(rows.length >= 10);
 });
 
-test('pairs pinned families and ignores Fable', () => {
-  const snapshot = frozenBoard();
+test('pairs pinned families with the newest Astra, and ignores Fable', () => {
+  const snapshot = frozenBoardWithAstra();
   const picks = pair(snapshot, policy);
   assert.equal(picks.ceiling.opus, 'Opus 5 High');
-  assert.equal(picks.ceiling.sol, 'GPT-5.6 Sol Max');
+  assert.equal(picks.ceiling.astra, 'GPT-5.6 Astra Max');
   assert.equal(picks.high.opus, 'Opus 5 High');
+  assert.equal(picks.high.astra, 'GPT-5.6 Astra High');
+  assert.equal(picks.medium.astra, 'GPT-5.6 Astra Medium');
   assert.equal(picks.mechanical.opus, 'Opus 5 Low');
   assert.equal(picks.mechanical.haiku, 'Haiku 4.5');
-  assert.equal(picks.mechanical.sol, 'GPT-5.6 Sol Low');
+  assert.equal(picks.mechanical.astra, 'GPT-5.6 Astra Low');
   assert.doesNotMatch(picks.ceiling.join, /Fable/);
   assert.doesNotMatch(picks.high.join, /Fable/);
 });
@@ -156,13 +170,30 @@ test('under the first-fit rule a Deep step reaches the Deep executor before any 
   assert.equal(firstExecutor, deepExecutor, 'the role table must list the Deep executor first, or an earlier row such as "every step once Plus runs out" takes Deep steps');
 });
 
+test('pickRow with newest keeps only the newest version; without it the best score wins', () => {
+  const rows = frozenBoardWithAstra().rows;
+  assert.equal(pickRow(rows, 'astra', 'high', { newest: true }).name, 'GPT-5.6 Astra High');
+  assert.equal(pickRow(rows, 'astra', 'high').name, 'GPT-5.5 Astra High');
+  const decimals = [
+    { name: 'GPT-6.10 Astra High', family: 'astra', effort: 'high', score: 1 },
+    { name: 'GPT-6.9 Astra High', family: 'astra', effort: 'high', score: 2 },
+    { name: 'GPT-6 Astra High', family: 'astra', effort: 'high', score: 3 },
+  ];
+  assert.equal(pickRow(decimals, 'astra', 'high', { newest: true }).name, 'GPT-6.10 Astra High');
+});
+
+test('a board without a family the pairing needs is refused, naming the family', () => {
+  const opusOnly = Array.from({ length: 10 }, (_, i) => `| ${i + 1} | Opus 5.${i} Max | 46.6% | $1 | 1 | 1 |`).join('\n');
+  assert.throws(() => snapshotFromPage(opusOnly, policy), /CursorBench parse missed family "astra"/);
+});
+
 test('improve table uses ceiling only on /improve deep', () => {
-  const picks = pair(frozenBoard(), policy);
+  const picks = pair(frozenBoardWithAstra(), policy);
   const table = renderImproveTable(picks, policy);
   const deep = table.split('\n').find((l) => l.includes('`/improve deep`'));
   const bare = table.split('\n').find((l) => l.startsWith('| `/improve` |'));
   assert.match(deep, /Opus 5 High/);
-  assert.match(deep, /GPT-5\.6 Sol Max/);
+  assert.match(deep, /GPT-5\.6 Astra Max/);
   assert.doesNotMatch(bare, /Extra High/);
   assert.match(bare, /Opus 5 High/);
 });
@@ -231,7 +262,7 @@ test('the model table and the proposing line are written into the scope estimate
   ].join('\n');
   mkdirSync(dirname(join(root, ESTIMATES)), { recursive: true });
   writeFileSync(join(root, ESTIMATES), stale);
-  const picks = pair(frozenBoard(), policy);
+  const picks = pair(frozenBoardWithAstra(), policy);
   const written = rewriteFiles(root, picks, policy, livebench);
   assert.ok(written.includes(ESTIMATES), `rewrote ${written.join(', ')}`);
   assert.equal(readFileSync(join(root, ESTIMATES), 'utf8'), applyRegions(stale, scopeRegions()));

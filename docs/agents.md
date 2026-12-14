@@ -133,11 +133,11 @@ Notes that bite in practice:
 
 - The routing assumes two subscriptions: Claude Max 5x for Claude Code and ChatGPT Plus for
   Codex. Max 5x gives about 15 times the weekly quota of Plus, so long steps go to Opus on Max
-  and Plus is kept for short steps on Terra and Sol.
-- The scores and quota figures are a snapshot. Plan 021 in `plans/` records the sources and the
-  reasons; edit `routing` in [`data/models.json`](../data/models.json) when they change.
+  and Plus is kept for short steps on Terra and GPT-6.3 Astra.
+- The scores and quota figures are a snapshot. Plans 021 and 046 in `plans/` record the sources and
+  the reasons; edit `routing` in [`data/models.json`](../data/models.json) when they change.
 - The `improve` skill is explicit-invoke and read-only. Advisor commands use the High knobs
-  (`/improve deep` uses Opus High, with Sol Max in Cursor). That split — expensive model writes `plans/`, cheaper one
+  (`/improve deep` uses Opus High, with the newest GPT Astra at Max in Codex). That split — expensive model writes `plans/`, cheaper one
   executes them — is the whole point. Plan mode is an optional harness in the
   [improve runbook](improve.md), not a substitute for the plan file.
 - Fast mode is worth it for Plan-mode back-and-forth. Leave it off for `/improve deep` and for runs nobody watches.

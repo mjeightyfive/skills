@@ -9,9 +9,9 @@ CursorBench feeds only the `/improve` pairing below. Refresh with `node bin/cli.
 
 | Role | Used for | Models |
 |---|---|---|
-| Ceiling | `/improve deep` | Opus 5.5 High · GPT-6.2 Sol Max |
-| High | other `/improve` advisor commands | Opus 5.5 High · GPT-6.2 Sol High |
-| Medium | `/improve review-plan`, `/improve reconcile` | Opus 5.5 Medium · GPT-6.2 Sol Medium |
+| Ceiling | `/improve deep` | Opus 5.5 High · GPT-6.3 Astra Max |
+| High | other `/improve` advisor commands | Opus 5.5 High · GPT-6.3 Astra High |
+| Medium | `/improve review-plan`, `/improve reconcile` | Opus 5.5 Medium · GPT-6.3 Astra Medium |
 
 ## Planners and executors
 
