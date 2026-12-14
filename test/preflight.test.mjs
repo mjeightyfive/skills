@@ -449,16 +449,21 @@ test('the gate runs through the symlinked skill folder, even when Node keeps the
   assert.match(line(r.stdout, 'gate'), /^FAIL .*exit 5: hi$/);
 });
 
-test('a gate killed by a signal Node has no name for still fails', async () => {
-  const r = await probe({ gate: 'kill -EMT $$; exit 0' });
+// On macOS the one signal Node has no name for is SIGEMT. A process it kills makes macOS write a
+// crash report and show a pop-up, so in these tests no process dies by it.
+
+test('a gate that ends with the code of a signal Node has no name for still fails', async () => {
+  // A shell gives 128 + 7 for a command that SIGEMT killed.
+  const r = await probe({ gate: 'exit 135' });
   assert.match(line(r.out, 'gate'), /^FAIL /);
 });
 
 test('a gate whose whole group gets a signal Node has no name for still fails', async () => {
-  const gated = await probe({ gate: 'kill -EMT 0; sleep 1; exit 0' });
-  assert.match(line(gated.out, 'gate'), /^FAIL /);
-  const usage = await probe({ usage: { name: 'w20', command: 'echo 40% used; kill -EMT 0; sleep 1', estimateHigh: 10 } });
-  assert.doesNotMatch(line(usage.out, 'usage w20'), /^PASS /);
+  // The command ignores the signal and ends with 0, so only the shell that leads the group can fail it.
+  const gated = await probe({ gate: 'trap "" EMT; kill -EMT 0; sleep 1; exit 0' });
+  assert.match(line(gated.out, 'gate'), /^FAIL .*exit 135$/);
+  const usage = await probe({ usage: { name: 'w20', command: 'trap "" EMT; echo 40% used; kill -EMT 0; sleep 1', estimateHigh: 10 } });
+  assert.match(line(usage.out, 'usage w20'), /exited 135$/);
 });
 
 test('an exit code that matches a stop signal ends the gate at once instead of stopping the probe', async () => {

@@ -25,3 +25,8 @@ one. It says which model reviews which change, and what its brief holds.
   that the rules in `AGENTS.md` allow, and to report each result or why it did not run.
 - An instruction to say what each run should show before it runs, including a run that settles
   a disagreement between two agents.
+- An instruction never to kill a real process with a signal that writes a crash report, such as
+  SIGSEGV, SIGABRT or SIGEMT. On macOS, a crash report can show a pop-up on the author's screen.
+  To test how a caller handles such a crash, have the command exit with the code a shell gives
+  for it: 128 plus the signal's number. Check first that nothing turns that code back into a
+  signal.

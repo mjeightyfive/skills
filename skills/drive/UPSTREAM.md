@@ -27,3 +27,4 @@ Local changes:
 - Pruning is tested to delete the status file beside each log it deletes.
 - `references/long-commands.md` documents `childPid` and `ORPHANED`, and its examples use `node .agents/skills/drive/scripts/run-log.mjs`, the path from a project's root.
 - The git and gh refusal tells the agent to print every git or gh command that is not read-only, as Non-negotiable in `AGENTS.md` says, instead of inviting a remote write on the author's yes.
+- The fresh-review brief tells the reviewer never to kill a real process with a crash-type signal. On macOS, a crash report can show a pop-up.
