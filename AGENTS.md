@@ -111,7 +111,7 @@ A request to pair reverses this for the session: pause at each step and wait.
 <!-- skills:policy:long-runs:end -->
 
 
-<!-- skills:policy:command-prompts:begin hash="918607f5e0f5549d" -->
+<!-- skills:policy:command-prompts:begin hash="8836504dbabc2ff2" -->
 
 ## Asking to run a command
 
@@ -119,11 +119,12 @@ The author decides from the approval prompt, so a command must read as what it d
 scripts, arguments and variables for their job: `check-c1.mjs --session a`, not `t.mjs a`;
 `$log_file`, not `$f`. Prefer the tool's own command, such as
 `npm version 1.4.0 --no-git-tag-version`, to inline code. A command that may need approval has
-no inline scripts, brace expansions or encoded text; put code in a named file. Its description
-starts with a verb (read, write, delete, run) and says what it touches and why. Before a
-delete, install, network call or action outside this folder, say in one or two chat sentences
-why, and whether it can be undone. A printed command has no comments, because zsh may not skip
-a pasted `#`; explain above it.
+no inline scripts, brace expansions or encoded text; put code in a named file. Any
+command passes prose as a file path or a `<<'EOF'` heredoc, never in quotes, which an
+apostrophe ends. Its description starts with a verb (read, write, delete, run) and says
+what it touches and why. Before a delete, install, network call or action outside this
+folder, say in one or two chat sentences why, and whether it can be undone. A printed
+command has no comments, because zsh may not skip a pasted `#`; explain above it.
 
 <!-- skills:policy:command-prompts:end -->
 
