@@ -1,4 +1,4 @@
-// Prints one line with the current ChatGPT Plus limits. It asks codex app-server for
+// Prints one line with the current Codex limits. It asks codex app-server for
 // account/rateLimits/read, which costs no tokens. On success it prints only the limit
 // fields, never the account ID or anything else in the answer. On failure it prints
 // "codex usage unknown: <why>". It exits 0 either way. The timeout defaults to 20
@@ -33,7 +33,7 @@ function formatWindow({ usedPercent, windowDurationMins, resetsAt }) {
 function formatLimits(result) {
   let limits = result?.rateLimitsByLimitId?.codex;
   if (!hasLimits(limits)) limits = result?.rateLimits;
-  if (!hasLimits(limits)) return 'codex usage unknown: no Plus limits in the answer';
+  if (!hasLimits(limits)) return 'codex usage unknown: no Codex limits in the answer';
 
   const windows = [limits.primary, limits.secondary].filter(hasWindow).map(formatWindow);
   const plan = typeof limits.planType === 'string' && limits.planType ? ` plan ${limits.planType}` : '';

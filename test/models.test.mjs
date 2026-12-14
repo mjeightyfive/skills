@@ -102,10 +102,10 @@ test('pairs pinned families with the newest Astra, and ignores Fable', () => {
 
 test('tier cells name the planner and executors with their tool and effort', () => {
   const cells = routingCells(policy);
-  assert.equal(cells.deep.plan, 'Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once)');
+  assert.equal(cells.deep.plan, 'gpt-6.3-astra Extra High (Codex) · Opus 5.5 High (Claude Code, to review once)');
   assert.equal(cells.deep.execute, 'Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)');
-  assert.equal(cells.standard.plan, 'Opus 5.5 High (Claude Code)');
-  assert.equal(cells.standard.execute, 'gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out)');
+  assert.equal(cells.standard.plan, 'gpt-6.3-astra High (Codex)');
+  assert.equal(cells.standard.execute, 'gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when the Pro week runs out)');
   assert.equal(cells.mechanical.plan, 'none: the plan is already written');
   assert.equal(cells.mechanical.execute, 'gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code)');
 });
@@ -137,7 +137,7 @@ test('the role table lists three planners, six executors and the comparison rows
   const table = renderRoleTable(policy, livebench);
   assert.equal(table.split('\n').filter((l) => l.startsWith('| Planner |')).length, 3);
   assert.equal(table.split('\n').filter((l) => l.startsWith('| Executor |')).length, 6);
-  assert.match(table, /\| Executor \| 2 \| gpt-6\.1-terra Low \| Codex \(ChatGPT Plus\) \|/);
+  assert.match(table, /\| Executor \| 2 \| gpt-6\.1-terra Low \| Codex \(ChatGPT Pro 5x\) \|/);
   assert.match(table, /a week of Max 5x is worth about \$785/);
   assert.match(table, /for comparison only: Gemini 4 Neon/);
 });
@@ -167,7 +167,7 @@ test('under the first-fit rule a Deep step reaches the Deep executor before any 
     .split('\n')
     .find((l) => l.startsWith('| Executor |'))
     .split(' | ')[2];
-  assert.equal(firstExecutor, deepExecutor, 'the role table must list the Deep executor first, or an earlier row such as "every step once Plus runs out" takes Deep steps');
+  assert.equal(firstExecutor, deepExecutor, 'the role table must list the Deep executor first, or an earlier row such as "every step once the Pro week runs out" takes Deep steps');
 });
 
 test('pickRow with newest keeps only the newest version; without it the best score wins', () => {
@@ -224,7 +224,7 @@ test('snapshotFromPage rejects a thin parse', () => {
 
 test('proposing line names the planner and the executors', () => {
   const line = renderProposingLine(policy);
-  assert.equal(line, 'Deep — plan: Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)');
+  assert.equal(line, 'Deep — plan: gpt-6.3-astra Extra High (Codex) · Opus 5.5 High (Claude Code, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)');
 });
 
 const ESTIMATES = 'skills/scope/references/estimates.md';
@@ -307,4 +307,9 @@ test('a fetch that moves no row keeps the stored snapshot and its fetch time', a
   moved.rows[0].score += 1;
   assert.deepEqual(nextSnapshot(stored, moved), { snapshot: moved, changed: true });
   assert.deepEqual(nextSnapshot(null, same), { snapshot: same, changed: true });
+});
+
+test('the Deep planner row shows Extra High on ChatGPT Pro 5x', () => {
+  const table = renderRoleTable(policy, livebench);
+  assert.ok(table.includes('| Planner | 2 | gpt-6.3-astra Extra High | Codex (ChatGPT Pro 5x) | Deep plans'));
 });

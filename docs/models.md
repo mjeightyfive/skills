@@ -15,23 +15,23 @@ CursorBench feeds only the `/improve` pairing below. Refresh with `node bin/cli.
 
 ## Planners and executors
 
-Ordered by hand under `routing` in [`data/models.json`](../data/models.json), not from CursorBench. The scores and quotas are computed from LiveBench release `20261106` in [`data/livebench.json`](../data/livebench.json), which `models` refreshes, and from the BenchLM instruction-following scores entered by hand in `routing.models`. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: `plans/046-route-gpt-6-3-astra.md`.
+Ordered by hand under `routing` in [`data/models.json`](../data/models.json), not from CursorBench. The scores and quotas are computed from LiveBench release `20261106` in [`data/livebench.json`](../data/livebench.json), which `models` refreshes, and from the BenchLM instruction-following scores entered by hand in `routing.models`. The planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. Why each sits where it does: `plans/047-astra-plans-on-chatgpt-pro.md`.
 
-Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, a week of Max 5x is worth about $785, and a week of ChatGPT Plus is worth about $53.
+Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, a week of Max 5x is worth about $785, and a week of ChatGPT Pro 5x is worth about $265.
 
 | Role | # | Model | Tool | Use when | Score | Quota |
 |---|---|---|---|---|---|---|
-| Planner | 1 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, and every planning discussion | 69.7 | 1.3% per plan |
-| Planner | 2 | Fable 5.2 High | Claude Code (Max 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 80.8 | 1.8% per plan |
-| Planner | 3 | gpt-6.3-astra High | Codex (ChatGPT Plus) | A review, once, of a Deep plan Fable wrote: at most five problems | 75.5, provisional | 3.6% per plan |
+| Planner | 1 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Standard plans, and every planning discussion | 75.5, provisional | 0.7% per plan |
+| Planner | 2 | gpt-6.3-astra Extra High | Codex (ChatGPT Pro 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 75.5, provisional | 0.7% per plan |
+| Planner | 3 | Opus 5.5 High | Claude Code (Max 5x) | A review, once, of a Deep plan Astra wrote: at most five problems | 69.7 | 1.3% per plan |
 | Executor | 1 | Opus 5.5 High | Claude Code (Max 5x) | Deep steps: work that is hard to undo | 79.8 | 1.3% per coding step |
-| Executor | 2 | gpt-6.1-terra Low | Codex (ChatGPT Plus) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 2.7% per coding step |
-| Executor | 3 | gpt-6.3-astra Medium | Codex (ChatGPT Plus) | Steps with several parts | 88.5, provisional | 2.8% per coding step |
-| Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Long steps, and every step once Plus runs out | 79.8 | 1.3% per coding step |
+| Executor | 2 | gpt-6.1-terra Low | Codex (ChatGPT Pro 5x) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 0.5% per coding step |
+| Executor | 3 | gpt-6.3-astra Medium | Codex (ChatGPT Pro 5x) | Steps with several parts, and long steps | 88.5, provisional | 0.6% per coding step |
+| Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Every step once the Pro week runs out | 79.8 | 1.3% per coding step |
 | Executor | 5 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
-| Executor | 6 | gpt-6.3-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 88.5, provisional | 2.8% per coding step |
+| Executor | 6 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Retry a short, hard step that failed twice | 88.5, provisional | 0.6% per coding step |
 
-gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6.2-astra row with its own instruction-following score, and its quota uses that row's cost times 0.8. ChatGPT Plus gives gpt-6.3-astra 3 times the usage its API price buys, so its quota is divided by 3.
+gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6.2-astra row with its own instruction-following score, and its quota uses that row's cost times 0.8. ChatGPT Pro 5x gives gpt-6.3-astra 3 times the usage its API price buys, so its quota is divided by 3.
 
 Not on these subscriptions, for comparison only: Gemini 4 Neon (Google AI Pro), planner 83.7, executor 84.3; Gemini 4 Hydrogen (Google AI Pro), planner 65.3, executor 69.8; Grok 4.7 (xAI), planner 57.2, executor 47.4.
 
@@ -39,8 +39,8 @@ By tier:
 
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries) |
-| Standard | Feature work against a clear spec, a contained fix, a review | Opus 5.5 High (Claude Code) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | gpt-6.3-astra Extra High (Codex) · Opus 5.5 High (Claude Code, to review once) | Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries) |
+| Standard | Feature work against a clear spec, a contained fix, a review | gpt-6.3-astra High (Codex) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when the Pro week runs out) |
 | Mechanical | Renames, file moves, config edits, executing an already-written plan | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
 
 ## Leaderboard slice

@@ -454,6 +454,9 @@ function usageWindow(entry, usedOverride, unattended, first, fromTable) {
       return { ...fail(`${name} limit reached: the command's output matches "fullPattern"`, 'wait for the window to reset, split the task, or hand it over to another account'), full: true };
     }
     const match = r.out.match(new RegExp(entry.pattern ?? '(\\d+(?:\\.\\d+)?)\\s*%', 'm'));
+    if (!match && entry.weekChecked && /^codex usage plan (?:prolite|pro): weekly window (?:100|\d{1,2}(?:\.\d+)?)% used(?:, resets \S+)?$/.test(r.out.trim())) {
+      return { ...pass(`${name} does not apply on Pro`), full: false };
+    }
     // Only a plain decimal counts: Number() reads '' as 0 and '0x10' as 16. A minus sign is let
     // through so that a negative reading is named out of range below.
     const captured = match?.[1]?.trim() ?? '';
@@ -626,8 +629,13 @@ function planChecks(needs, mode, ctx, state, usedOverride, loaded) {
     ? { tool: answer.choice.tool, percent: Number((cost * needs.steps).toFixed(1)), basis: `${needs.steps} steps × ${cost} % per step, from the role table` }
     : null;
   let condition = null;
-  for (const e of list(needs.usage)) {
-    const first = list(needs.usage).indexOf(e) === 0;
+  const windows = list(needs.usage);
+  for (const [index, window] of windows.entries()) {
+    const first = index === 0;
+    const weekChecked = window.tool?.toLowerCase() === 'codex' && window.pattern?.includes('5-hour window')
+      && windows.some((other) => other !== window && other.tool?.toLowerCase() === 'codex'
+        && other.command === window.command && other.pattern?.includes('weekly window'));
+    const e = { ...window, weekChecked };
     const own = fromTable && toolOf(e) === fromTable.tool ? fromTable : null;
     if (outTool && toolOf(e) === outTool) {
       // The tool has run out when one more step of the first choice no longer fits, as LIMITS

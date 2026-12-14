@@ -32,26 +32,30 @@ work, in the order to run them.
 - Prefer the tool with limits to spare. Never route work to anything billed
   per use.
 
-PLAN REVIEW IN CODEX
-The planning session prints this command for the plan reviewer, once a Deep
-plan is written. I run it in a terminal, which starts a fresh Codex session.
-- Take the model and effort from the Planner row for Codex in the role
-  table in estimates.md. Fill in the parts in angle brackets.
-- Print it as one command that starts Codex with the model, the effort and
-  a read-only sandbox set. A model asked which model it is may name
-  another, so the command sets them, not the prompt:
-  ```
-  codex -m <model> -c model_reasoning_effort=<effort> -s read-only -C <absolute path of the repository> "<prompt>"
-  ```
-- The prompt:
-  ```
-  Read AGENTS.md first, then <plans/NNN-slug.md> and the files it names.
-  Change no file.
-  Review the plan, not the code. List at most five problems, most serious
-  first, each naming the step it breaks and why. Do not rewrite the plan.
-  End with your list under the heading Plan review, for me to paste back
-  into the planning session.
-  ```
-  The prompt holds no double quotes, so it fits inside the command's.
-- When I paste the list back, the planning session decides what changes,
-  as PLANNING in estimates.md says.
+PLAN IN CODEX
+Use PLANNER RUNS in executors.md. Fill in the task and paths. For the
+read-only turn, replace the usual request to update the stage row with
+this brief.
+
+  Read AGENTS.md, <files> and .agents/skills/improve/references/plan-template.md.
+  Draft a plan for <task>. Return the draft and at most four open questions
+  that change the work. Recommend a default for each. Change no files.
+
+Resume the same thread with the author's answers, or say there were no
+open questions.
+
+  Check that plans/ is the only writable project directory. Stop and
+  report if access is wider. The author answered <answers>. Record the decisions in plans/NNN-slug.md
+  using the template and add its row to plans/README.md. Change only these
+  two files. After two rounds without a new decision, list the unresolved
+  point and its options for the author. Report the paths and open decisions.
+
+PLAN REVIEW
+Give a fresh Claude Code helper on Opus 5.5 High this brief once per Deep plan.
+
+  Read AGENTS.md, <plans/NNN-slug.md> and the files it names. Change no files.
+  Report at most five problems, most serious first. Name the step each
+  problem breaks and explain why. Leave the wording to the planner.
+
+Resume the planner thread with the findings. Ask Astra to decide which
+changes to make within plans/ and report its decisions.

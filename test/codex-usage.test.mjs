@@ -99,9 +99,9 @@ test('reports a missing Codex executable', () => {
   assert.equal(result.status, 0);
 });
 
-test('reports an answer without Plus windows', () => {
+test('reports an answer without Codex windows', () => {
   for (const caseName of ['premium-only', 'empty']) {
-    assert.equal(run(caseName).stdout, 'codex usage unknown: no Plus limits in the answer\n', caseName);
+    assert.equal(run(caseName).stdout, 'codex usage unknown: no Codex limits in the answer\n', caseName);
   }
 });
 

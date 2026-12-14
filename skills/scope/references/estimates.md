@@ -32,7 +32,7 @@ More than one task gets one row per task:
   many windows the set needs, which steps fit in this one, and the run time
   of the whole set.
 - A single task carries the same information on one line, followed by its
-  estimate: `<!-- skills:models:proposing-line:begin -->Deep — plan: Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)<!-- skills:models:proposing-line:end -->`.
+  estimate: `<!-- skills:models:proposing-line:begin -->Deep — plan: gpt-6.3-astra Extra High (Codex) · Opus 5.5 High (Claude Code, to review once) · execute: Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries)<!-- skills:models:proposing-line:end -->`.
 - A step that needs no model, such as running a gate or a commit, is listed
   as "no model".
 
@@ -41,8 +41,8 @@ The effort table. `skills-setup models` rewrites it and the line above.
 <!-- skills:models:effort-table:begin -->
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | Fable 5.2 High (Claude Code) · gpt-6.3-astra High (Codex, to review once) | Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries) |
-| Standard | Feature work against a clear spec, a contained fix, a review | Opus 5.5 High (Claude Code) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Plus runs out) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | gpt-6.3-astra Extra High (Codex) · Opus 5.5 High (Claude Code, to review once) | Opus 5.5 High (Claude Code) · gpt-6.3-astra High (Codex, after two failed tries) |
+| Standard | Feature work against a clear spec, a contained fix, a review | gpt-6.3-astra High (Codex) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when the Pro week runs out) |
 | Mechanical | Renames, file moves, config edits, executing an already-written plan | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
 <!-- skills:models:effort-table:end -->
 
@@ -54,21 +54,21 @@ for choosing a model; an estimate is a share of the usage window, from the
 calibration rows.
 
 <!-- skills:models:role-table:begin -->
-Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, a week of Max 5x is worth about $785, and a week of ChatGPT Plus is worth about $53.
+Snapshot of 2026-12-08. Plan with the first planner whose "use when" fits, then give each step to the first executor whose "use when" fits. Score is the mean of the benchmark tests for that role, measured at high effort or above; the effort shown is the one to run. Quota is the share of one week's allowance that one successful task uses: at API prices, a week of Max 5x is worth about $785, and a week of ChatGPT Pro 5x is worth about $265.
 
 | Role | # | Model | Tool | Use when | Score | Quota |
 |---|---|---|---|---|---|---|
-| Planner | 1 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, and every planning discussion | 69.7 | 1.3% per plan |
-| Planner | 2 | Fable 5.2 High | Claude Code (Max 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 80.8 | 1.8% per plan |
-| Planner | 3 | gpt-6.3-astra High | Codex (ChatGPT Plus) | A review, once, of a Deep plan Fable wrote: at most five problems | 75.5, provisional | 3.6% per plan |
+| Planner | 1 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Standard plans, and every planning discussion | 75.5, provisional | 0.7% per plan |
+| Planner | 2 | gpt-6.3-astra Extra High | Codex (ChatGPT Pro 5x) | Deep plans, which include any plan that is hard to undo or that an executor follows without judgement | 75.5, provisional | 0.7% per plan |
+| Planner | 3 | Opus 5.5 High | Claude Code (Max 5x) | A review, once, of a Deep plan Astra wrote: at most five problems | 69.7 | 1.3% per plan |
 | Executor | 1 | Opus 5.5 High | Claude Code (Max 5x) | Deep steps: work that is hard to undo | 79.8 | 1.3% per coding step |
-| Executor | 2 | gpt-6.1-terra Low | Codex (ChatGPT Plus) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 2.7% per coding step |
-| Executor | 3 | gpt-6.3-astra Medium | Codex (ChatGPT Plus) | Steps with several parts | 88.5, provisional | 2.8% per coding step |
-| Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Long steps, and every step once Plus runs out | 79.8 | 1.3% per coding step |
+| Executor | 2 | gpt-6.1-terra Low | Codex (ChatGPT Pro 5x) | Small, exact steps: one file, or a clear list of requirements | 87.4 | 0.5% per coding step |
+| Executor | 3 | gpt-6.3-astra Medium | Codex (ChatGPT Pro 5x) | Steps with several parts, and long steps | 88.5, provisional | 0.6% per coding step |
+| Executor | 4 | Opus 5.5 Medium | Claude Code (Max 5x) | Every step once the Pro week runs out | 79.8 | 1.3% per coding step |
 | Executor | 5 | Haiku 5.5 | Claude Code (Max 5x) | Mechanical edits: renames, file moves, config | 70.8 | 0.2% per coding step |
-| Executor | 6 | gpt-6.3-astra High | Codex (ChatGPT Plus) | Retry a short, hard step that failed twice | 88.5, provisional | 2.8% per coding step |
+| Executor | 6 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Retry a short, hard step that failed twice | 88.5, provisional | 0.6% per coding step |
 
-gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6.2-astra row with its own instruction-following score, and its quota uses that row's cost times 0.8. ChatGPT Plus gives gpt-6.3-astra 3 times the usage its API price buys, so its quota is divided by 3.
+gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6.2-astra row with its own instruction-following score, and its quota uses that row's cost times 0.8. ChatGPT Pro 5x gives gpt-6.3-astra 3 times the usage its API price buys, so its quota is divided by 3.
 <!-- skills:models:role-table:end -->
 
 - Enforcement does not travel. Outside Claude Code there is no
@@ -85,35 +85,23 @@ gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so i
   PLANNING says.
 
 PLANNING
-The role table above names the model for each role.
-The Standard planner runs every planning discussion and writes Standard
-plans. The Deep planner writes a Deep plan once, and the plan reviewer may
-review that plan once, each in a fresh session after the discussion has
-settled it. Planning tokens go on the discussion: every turn re-reads the
-whole conversation, and a model switch re-reads it without the cache,
-because a prompt cache serves only the model that wrote it.
-- Discuss with the Standard planner at high effort, in plan mode, in one
-  session. Ask every open question in one round. Keep a running list of
-  decisions in the draft plan as they are made, so the state is not only in
-  the chat. Once the discussion settles, write plans/NNN-slug.md as
-  AGENTS.md says.
-- After two turns with no new decision, stop discussing. Write the open
-  point into the plan as a decision for me, with its options.
-- The tier picks the planner: the Standard planner for Standard, the Deep
-  planner for Deep. Work that is hard to undo, such as a data migration,
-  money, a security boundary or a public interface, counts as Deep, and so
-  does a plan a cheaper executor will follow step by step without
-  judgement.
-- The Deep planner starts a fresh session from plans/NNN-slug.md and the
-  files it names, never by a model switch mid-discussion. It runs at high
-  effort, and at xhigh only when a plan written at high left a gap that an
-  executor hit. Never at max: CursorBench scores it 61.3 at max against
-  58.8 at extra high, for 2.8 times the tokens per task.
-- The plan reviewer reviews only a Deep plan the Deep planner wrote. Give
-  it the plan file in a fresh Codex session at high effort, and ask for at
-  most five problems, each naming the step it breaks, not a rewrite. Print
-  the command for that session as PLAN REVIEW IN CODEX in prompts.md says.
-  The planning session decides what changes.
+Claude Code starts GPT-6.3 Astra in Codex and relays the author's answers.
+Use High for planning discussions and Standard plans. Use Extra High for
+Deep plans, including work that is hard to undo and plans an executor
+will follow without judgement. On CursorBench, Extra High scores 64.4
+at $6.49 per task and Max scores 67.7 at $11.36. Use Max for planning
+only when the author asks.
+- Follow PLANNER RUNS in executors.md and PLAN IN CODEX in prompts.md.
+  Start read-only. Give Astra the task, files to read and plan template.
+  Ask for a draft and up to four questions with recommended defaults.
+- Ask the author all open questions in one round. Resume the same thread
+  with the answers, limiting writes to plans/. After two rounds without
+  a new decision, record each open point and its options in the plan
+  for the author to decide.
+- Check the plan and its index row against the answers and the template.
+  For a Deep plan only, start one fresh Claude Code helper on Opus 5.5
+  High with PLAN REVIEW in prompts.md. Send its findings to the same
+  Codex thread. Astra decides what to change. Check the revised file.
 
 FIRST REPLY
 The first reply to a task of more than a few steps asks everything at once.
@@ -149,8 +137,8 @@ Every session watches the usage window, not only a scoped one.
   "Runs as" column, and read it with `calibration advise --run executor`.
   Until that prints a measured factor, give its run time as 0.5 to 6 min,
   the range ten executors took on 2026-12-09, not a scaled guess.
-- Codex on ChatGPT Plus has windows of its own, 5-hour and weekly. Read
-  them as LIMITS in executors.md says, before and after each Codex run.
+- Codex has a weekly window on Pro and both 5-hour and weekly windows
+  on Plus. Read the available windows as LIMITS in executors.md says, before and after each Codex run.
 
 STAGE REPORTS
 The author sees progress without asking for it.
@@ -209,8 +197,10 @@ it. Never assume one.
   Max 5x 5, Max 20x 20. A stage that took 10% on Pro estimates at 2% on
   Max 5x. Mark a converted figure's basis "scaled". Once three measured
   rows exist for this tool, model and plan, use only those.
-- Other tools publish no multiples. Rows from another of their plans give
-  relative sizes only.
+- Codex multiples are Plus 1, Pro 5x 5 and Pro 20x 20. Divide a Plus
+  weekly reading by 5 for Pro 5x and mark it "scaled". Compare like
+  windows only. Prefer measured rows once three exist for that plan.
+- For tools without published multiples, other plans give relative sizes only.
 
 CALIBRATION ROWS
 The usage log is the stage table in this project's plan files. Each row

@@ -123,11 +123,11 @@ test('a model with no LiveBench row is scored from its stand-in row, and its quo
   const got = roleNumbers(p, snapshot, 'Test Astra', 'executor', 'Codex');
   assert.equal(got.standIn, 'gpt-6.2-astra');
   assert.equal(got.score.toFixed(3), roleScore(row.executor, 90).toFixed(3));
-  assert.equal(got.quota.toFixed(3), quota(row.perSuccess.coding * 0.5, 53 * 2).toFixed(3));
+  assert.equal(got.quota.toFixed(3), quota(row.perSuccess.coding * 0.5, 265 * 2).toFixed(3));
   const table = renderRoleTable(p, snapshot);
-  assert.match(table, /\| Test Astra Medium \| Codex \(ChatGPT Plus\) \| [^|]+ \| [\d.]+, provisional \|/);
+  assert.match(table, /\| Test Astra Medium \| Codex \(ChatGPT Pro 5x\) \| [^|]+ \| [\d.]+, provisional \|/);
   assert.match(table, /Test Astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6\.2-astra row/);
-  assert.match(table, /ChatGPT Plus gives Test Astra 2 times the usage its API price buys, so its quota is divided by 2\./);
+  assert.match(table, /ChatGPT Pro 5x gives Test Astra 2 times the usage its API price buys, so its quota is divided by 2\./);
 });
 
 test('once LiveBench has the model own row, that row wins and the refresh says to drop the stand-in', () => {
@@ -137,7 +137,7 @@ test('once LiveBench has the model own row, that row wins and the refresh says t
   const got = roleNumbers(p, withOwn, 'Test Astra', 'executor', 'Codex');
   assert.equal(got.standIn, null);
   assert.equal(got.score.toFixed(3), roleScore(withOwn.models['test-astra'].executor, 90).toFixed(3));
-  assert.equal(got.quota.toFixed(3), quota(withOwn.models['test-astra'].perSuccess.coding, 53 * 2).toFixed(3));
+  assert.equal(got.quota.toFixed(3), quota(withOwn.models['test-astra'].perSuccess.coding, 265 * 2).toFixed(3));
   assert.doesNotMatch(renderRoleTable(p, withOwn), /provisional/);
   assert.deepEqual(standInsReplaced(p, snapshot), []);
   assert.match(standInsReplaced(p, withOwn).join('\n'), /^Test Astra now has its own LiveBench row "test-astra": remove its standIn/);

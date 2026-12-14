@@ -42,7 +42,8 @@ export function toolName(table, tool) {
 export function sameEffort(a, b) {
   // No effort matches only no effort: "!!!" squashes to nothing, but it is not nothing.
   if (a == null || b == null) return a == null && b == null;
-  return squash(a) !== '' && squash(a) === squash(b);
+  const normalize = (value) => squash(value).replace(/^extrahigh$/, 'xhigh');
+  return normalize(a) !== '' && normalize(a) === normalize(b);
 }
 
 /** One choice as the effort table writes it: "Opus 5.5 High (Claude Code)". */
@@ -155,7 +156,7 @@ export function runPick(table, argv, usage = USAGE) {
   }
   const lines = [
     `model: ${c.model}`,
-    `effort: ${c.effortLabel ?? 'none: the table gives none'}`,
+    `effort: ${(c.tool === 'Codex' && asked.role === 'plan' ? c.effort : c.effortLabel) ?? 'none: the table gives none'}`,
     `tool: ${c.tool}`,
     ...(c.when ? [`when: ${c.when}`] : []),
     `cost per step: ${costLine(table, asked.role, c)}`,

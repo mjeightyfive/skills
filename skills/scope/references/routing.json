@@ -6,33 +6,33 @@
       "subscription": "Max 5x"
     },
     "Codex": {
-      "subscription": "ChatGPT Plus"
+      "subscription": "ChatGPT Pro 5x"
     }
   },
   "tiers": {
     "deep": {
       "plan": [
         {
-          "model": "Fable 5.2",
-          "effort": "high",
-          "effortLabel": "High",
-          "tool": "Claude Code",
+          "model": "gpt-6.3-astra",
+          "effort": "xhigh",
+          "effortLabel": "Extra High",
+          "tool": "Codex",
           "when": null,
           "fromAttempt": 1,
           "onlyWhenOut": null,
-          "costPerStep": 1.8
+          "costPerStep": 0.7
         }
       ],
       "review": [
         {
-          "model": "gpt-6.3-astra",
+          "model": "Opus 5.5",
           "effort": "high",
           "effortLabel": "High",
-          "tool": "Codex",
+          "tool": "Claude Code",
           "when": "to review once",
           "fromAttempt": 1,
           "onlyWhenOut": null,
-          "costPerStep": 3.6
+          "costPerStep": 1.3
         }
       ],
       "execute": [
@@ -54,21 +54,21 @@
           "when": "after two failed tries",
           "fromAttempt": 3,
           "onlyWhenOut": null,
-          "costPerStep": 2.8
+          "costPerStep": 0.6
         }
       ]
     },
     "standard": {
       "plan": [
         {
-          "model": "Opus 5.5",
+          "model": "gpt-6.3-astra",
           "effort": "high",
           "effortLabel": "High",
-          "tool": "Claude Code",
+          "tool": "Codex",
           "when": null,
           "fromAttempt": 1,
           "onlyWhenOut": null,
-          "costPerStep": 1.3
+          "costPerStep": 0.7
         }
       ],
       "review": [],
@@ -81,14 +81,14 @@
           "when": null,
           "fromAttempt": 1,
           "onlyWhenOut": null,
-          "costPerStep": 2.8
+          "costPerStep": 0.6
         },
         {
           "model": "Opus 5.5",
           "effort": "medium",
           "effortLabel": "Medium",
           "tool": "Claude Code",
-          "when": "when Plus runs out",
+          "when": "when the Pro week runs out",
           "fromAttempt": 1,
           "onlyWhenOut": "Codex",
           "costPerStep": 1.3
@@ -107,7 +107,7 @@
           "when": null,
           "fromAttempt": 1,
           "onlyWhenOut": null,
-          "costPerStep": 2.7
+          "costPerStep": 0.5
         },
         {
           "model": "Haiku 5.5",

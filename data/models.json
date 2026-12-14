@@ -79,19 +79,25 @@
     "haiku": "Haiku 4.5"
   },
   "routing": {
-    "plan": "plans/046-route-gpt-6-3-astra.md",
+    "plan": "plans/047-astra-plans-on-chatgpt-pro.md",
     "sources": [
       "LiveBench, the release in data/livebench.json (https://livebench.ai)",
       "BenchLM instruction following, December 2026 (https://benchlm.ai/instruction-following)",
       "Wokey quota tracker, week to 2026-12-07; the Plus week to 2026-12-14 read $137 and is marked rechecking, so $53 stays (https://wokey.ai/coding-plan-comparison)",
       "OpenAI Codex pricing, Plus messages per five hours: gpt-6.3-astra 18-150, gpt-6.2-astra 6-50, gpt-6.2-sol 17-180 (https://learn.chatgpt.com/docs/pricing)",
-      "CursorBench cost per task, gpt-6.3-astra High $4.27 against gpt-6.2-astra High $5.36, in data/benchmarks.json (https://cursor.com/cursorbench)"
+      "CursorBench cost per task, gpt-6.3-astra High $4.27 against gpt-6.2-astra High $5.36, in data/benchmarks.json (https://cursor.com/cursorbench)",
+      "OpenAI Codex pricing, Pro has no five-hour limit (https://learn.chatgpt.com/docs/pricing)",
+      "Pro at $100 offers 5 times Plus. Estimated week $265 from 5 × $53 (https://venturebeat.com/orchestration/openai-introduces-chatgpt-pro-usd100-tier-with-5x-usage-limits-for-codex, https://www.macrumors.com/2026/04/09/openai-pro-subscription-tiers/)",
+      "Wokey Claude Pro week $205 (https://wokey.ai/coding-plan-comparison)"
     ],
     "handEntered": {
       "BenchLM instruction following": "2026-12-14",
       "Wokey weekly quota": "2026-12-14",
       "OpenAI Plus allowance for gpt-6.3-astra": "2026-12-14",
-      "CursorBench cost scale for gpt-6.3-astra": "2026-12-14"
+      "CursorBench cost scale for gpt-6.3-astra": "2026-12-14",
+      "OpenAI Pro window": "2026-12-14",
+      "Pro $100 multiple of Plus": "2026-12-14",
+      "Wokey Claude Pro week": "2026-12-14"
     },
     "tools": {
       "Claude Code": {
@@ -99,8 +105,8 @@
         "weeklyApiDollars": 785
       },
       "Codex": {
-        "subscription": "ChatGPT Plus",
-        "weeklyApiDollars": 53
+        "subscription": "ChatGPT Pro 5x",
+        "weeklyApiDollars": 265
       }
     },
     "models": {
@@ -156,22 +162,22 @@
     },
     "planners": [
       {
-        "model": "Opus 5.5",
-        "tool": "Claude Code",
+        "model": "gpt-6.3-astra",
+        "tool": "Codex",
         "effort": "high",
         "use": "Standard plans, and every planning discussion"
       },
       {
-        "model": "Fable 5.2",
-        "tool": "Claude Code",
-        "effort": "high",
+        "model": "gpt-6.3-astra",
+        "tool": "Codex",
+        "effort": "extra-high",
         "use": "Deep plans, which include any plan that is hard to undo or that an executor follows without judgement"
       },
       {
-        "model": "gpt-6.3-astra",
-        "tool": "Codex",
+        "model": "Opus 5.5",
+        "tool": "Claude Code",
         "effort": "high",
-        "use": "A review, once, of a Deep plan Fable wrote: at most five problems"
+        "use": "A review, once, of a Deep plan Astra wrote: at most five problems"
       }
     ],
     "executors": [
@@ -191,13 +197,13 @@
         "model": "gpt-6.3-astra",
         "tool": "Codex",
         "effort": "medium",
-        "use": "Steps with several parts"
+        "use": "Steps with several parts, and long steps"
       },
       {
         "model": "Opus 5.5",
         "tool": "Claude Code",
         "effort": "medium",
-        "use": "Long steps, and every step once Plus runs out"
+        "use": "Every step once the Pro week runs out"
       },
       {
         "model": "Haiku 5.5",
@@ -230,12 +236,14 @@
       "deep": {
         "plan": [
           {
-            "model": "Fable 5.2"
+            "model": "gpt-6.3-astra",
+            "effort": "extra-high"
           },
           {
-            "model": "gpt-6.3-astra",
+            "model": "Opus 5.5",
             "role": "review",
-            "when": "to review once"
+            "when": "to review once",
+            "effort": "high"
           }
         ],
         "execute": [
@@ -254,7 +262,8 @@
       "standard": {
         "plan": [
           {
-            "model": "Opus 5.5"
+            "model": "gpt-6.3-astra",
+            "effort": "high"
           }
         ],
         "execute": [
@@ -265,7 +274,7 @@
           {
             "model": "Opus 5.5",
             "effort": "medium",
-            "when": "when Plus runs out",
+            "when": "when the Pro week runs out",
             "onlyWhenOut": "Codex"
           }
         ]

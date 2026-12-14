@@ -870,7 +870,7 @@ test('the usage patterns in executors.md read a Codex reading line, never an unk
     assert.ok(!re.test('codex usage plan plus: 5-hour window 10% used; weekly window 4% used'));
   }
   const shares = found('pattern');
-  assert.deepEqual(shares.map((re) => reached.match(re)?.[1]), ['100', '40']);
+  assert.deepEqual(shares.map((re) => reached.match(re)?.[1]), ['40', '100']);
   for (const re of shares) assert.equal(unknown.match(re), null);
 });
 
@@ -941,4 +941,18 @@ test('a tier or role given as a list, or a usage tool the tables do not list, is
     assert.match(r.out, message, JSON.stringify(needs));
     assert.equal(r.code, 2, JSON.stringify(needs));
   }
+});
+
+test('a weekly-only Pro reading lets a Codex step pass without a 5-hour window', async () => {
+  const { model, steps, usage, run } = JSON.parse(readFileSync(join(ROOT, 'skills/preflight/references/needs-example.json'), 'utf8'));
+  const env = fakePmset('pmset-pro', 0, 'AC Power');
+  const check = (reading) => probe({
+    model, steps, run, usage: usage.map((entry) => ({ ...entry, command: `echo 'codex usage plan ${reading}'` })),
+  }, [], env);
+  const result = await check('prolite: weekly window 0% used, resets 2026-12-21T00:00Z');
+  assert.match(line(result.out, 'usage Codex 5-hour'), /^PASS /);
+  assert.match(line(result.out, 'usage Codex weekly'), /^PASS .*0 % used/);
+  assert.equal(result.code, 0, result.out);
+  assert.match(line((await check('pro: weekly window 99% used')).out, 'usage Codex weekly'), /^FAIL /);
+  assert.match(line((await check('plus: weekly window 0% used')).out, 'usage Codex 5-hour'), /^FAIL /);
 });

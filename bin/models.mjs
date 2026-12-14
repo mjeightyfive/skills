@@ -360,7 +360,7 @@ export function pickTable(policy, livebench) {
         const { quota: share } = roleNumbers(policy, livebench, entry.model, list === 'plan' ? 'planner' : 'executor', entry.tool);
         slots[list === 'plan' ? (cell.role ?? 'plan') : 'execute'].push({
           model: entry.model,
-          effort,
+          effort: entry.tool === 'Codex' && effort === 'extra-high' ? 'xhigh' : effort,
           effortLabel: effort == null ? null : EFFORT_LABELS[effort],
           tool: entry.tool,
           when: cell.when ?? null,

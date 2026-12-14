@@ -28,11 +28,11 @@ const cost = (model, role, tool) => Number(roleNumbers(policy, livebench, model,
 
 test('each tier and role gets the model, effort, tool and cost the tables give it', () => {
   const cases = [
-    [['deep', 'plan', 'Claude Code', 1], { model: 'Fable 5.2', effort: 'high', tool: 'Claude Code', from: 'planner' }],
-    [['deep', 'review', 'Codex', 1], { model: 'gpt-6.3-astra', effort: 'high', tool: 'Codex', from: 'planner' }],
+    [['deep', 'plan', 'Codex', 1], { model: 'gpt-6.3-astra', effort: 'xhigh', tool: 'Codex', from: 'planner' }],
+    [['deep', 'review', 'Claude Code', 1], { model: 'Opus 5.5', effort: 'high', tool: 'Claude Code', from: 'planner' }],
     [['deep', 'execute', 'Claude Code', 1], { model: 'Opus 5.5', effort: 'high', tool: 'Claude Code', from: 'executor' }],
     [['deep', 'execute', 'Codex', 3], { model: 'gpt-6.3-astra', effort: 'high', tool: 'Codex', from: 'executor' }],
-    [['standard', 'plan', 'Claude Code', 1], { model: 'Opus 5.5', effort: 'high', tool: 'Claude Code', from: 'planner' }],
+    [['standard', 'plan', 'Codex', 1], { model: 'gpt-6.3-astra', effort: 'high', tool: 'Codex', from: 'planner' }],
     [['standard', 'execute', 'Codex', 1], { model: 'gpt-6.3-astra', effort: 'medium', tool: 'Codex', from: 'executor' }],
     [['standard', 'execute', 'Claude Code', 1], { model: 'Opus 5.5', effort: 'medium', tool: 'Claude Code', from: 'executor' }],
     [['mechanical', 'execute', 'Codex', 1], { model: 'gpt-6.1-terra', effort: 'low', tool: 'Codex', from: 'executor' }],
@@ -66,8 +66,8 @@ test('a role the tables give no tool, or no model at all, is refused', () => {
     assert.equal(r.code, 1, args.join(' '));
     return r.err.trim();
   };
-  assert.equal(refused(['--tier', 'deep', '--role', 'plan', '--tool', 'Codex']), 'refused: Deep: the table gives Codex no planner; use Fable 5.2 High (Claude Code)');
-  assert.equal(refused(['--tier', 'deep', '--role', 'review', '--tool', 'claude-code']), 'refused: Deep: the table gives Claude Code no plan reviewer; use gpt-6.3-astra High (Codex, to review once)');
+  assert.equal(refused(['--tier', 'deep', '--role', 'plan', '--tool', 'claude-code']), 'refused: Deep: the table gives Claude Code no planner; use gpt-6.3-astra Extra High (Codex)');
+  assert.equal(refused(['--tier', 'deep', '--role', 'review', '--tool', 'Codex']), 'refused: Deep: the table gives Codex no plan reviewer; use Opus 5.5 High (Claude Code, to review once)');
   assert.equal(refused(['--tier', 'mechanical', '--role', 'plan']), 'refused: Mechanical: the table gives no planner: the plan is already written');
   assert.match(refused(['--tier', 'standard', '--role', 'review']), /^refused: Standard: the table gives no plan reviewer; review the work as Verifying/);
   assert.match(refused(['--tier', 'mechanical', '--role', 'review', '--tool', 'Codex']), /^refused: Mechanical: the table gives Codex no plan reviewer/);
@@ -85,7 +85,7 @@ test('the text answer prints the model, effort, tool and cost per step', () => {
   assert.match(r.out, /^model: gpt-6\.3-astra$/m);
   assert.match(r.out, /^effort: Medium$/m);
   assert.match(r.out, /^tool: Codex$/m);
-  assert.match(r.out, /^cost per step: [\d.]+% of a week of ChatGPT Plus, per coding step$/m);
+  assert.match(r.out, /^cost per step: [\d.]+% of a week of ChatGPT Pro 5x, per coding step$/m);
 });
 
 test('a wrong tier, role, tool or attempt is a usage error, never a refusal', () => {
@@ -147,7 +147,7 @@ test('after two failed tries a Deep step goes to the retry row only, and a plan 
   const r = cli('--tier', 'deep', '--role', 'execute', '--tool', 'Claude Code', '--attempt', '3');
   assert.equal(r.code, 1);
   assert.equal(r.err.trim(), 'refused: Deep: from attempt 3 the table gives Claude Code no executor; use gpt-6.3-astra High (Codex, after two failed tries)');
-  const again = cli('--tier', 'deep', '--role', 'review', '--tool', 'Codex', '--attempt', '2');
+  const again = cli('--tier', 'deep', '--role', 'review', '--tool', 'Claude Code', '--attempt', '2');
   assert.equal(again.code, 1);
   assert.match(again.err, /refused: Deep: the table reviews a plan once/);
 });
@@ -163,7 +163,8 @@ test('every cell of the effort table can be picked with its own tool', () => {
           const r = cli('--tier', tier, '--role', role, '--tool', tool, '--attempt', attempt);
           const fields = Object.fromEntries(r.out.split('\n').filter(Boolean).map((l) => l.split(/: (.*)/s).slice(0, 2)));
           if (r.code !== 0) continue;
-          const effort = fields.effort.startsWith('none') ? '' : ` ${fields.effort}`;
+          const label = { xhigh: 'Extra High', high: 'High' }[fields.effort] ?? fields.effort;
+          const effort = label.startsWith('none') ? '' : ` ${label}`;
           answers.add(`${fields.model}${effort} (${fields.tool}${fields.when ? `, ${fields.when}` : ''})`);
         }
       }
@@ -177,4 +178,13 @@ test('a tool with stray characters or an attempt too large to count exactly is a
   assert.equal(cli('--tier', 'deep', '--role', 'execute', '--attempt', '9007199254740993').code, 2);
   assert.equal(cli('--tier', 'deep', '--role', 'execute', '--tool', 'Co\ndex').code, 2);
   assert.equal(cli('--tier', 'deep', '--role', 'execute', '--tool', 'CLAUDE_code').code, 0);
+});
+
+test('the planner script prints Codex effort values for both tiers', () => {
+  for (const [tier, effort] of [['deep', 'xhigh'], ['standard', 'high']]) {
+    const result = run(SCRIPT, ['--tier', tier, '--role', 'plan']);
+    assert.equal(result.code, 0);
+    assert.match(result.out, /^model: gpt-6\.3-astra$/m);
+    assert.match(result.out, new RegExp(`^effort: ${effort}$`, 'm'));
+  }
 });
