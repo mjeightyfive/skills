@@ -14,10 +14,10 @@
 
 import { spawnSync } from 'node:child_process';
 import { accessSync, constants, existsSync, openSync, readdirSync, readFileSync, readSync, closeSync, statSync, statfsSync } from 'node:fs';
-import { homedir, platform, userInfo } from 'node:os';
+import { constants as osConstants, homedir, platform, userInfo } from 'node:os';
 import { basename, delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { TIMED_OUT } from './run-in-own-group.mjs';
+import { EXITS_INSTEAD, TIMED_OUT } from './run-in-own-group.mjs';
 
 const RUN_IN_OWN_GROUP = join(dirname(fileURLToPath(import.meta.url)), 'run-in-own-group.mjs');
 // The model picker and its table belong to the scope skill, installed beside this one.
@@ -388,7 +388,17 @@ function execInOwnGroup(command, limitMs, cwd) {
   const r = exec(process.execPath, [RUN_IN_OWN_GROUP, String(limitMs), command], { cwd, timeout: limitMs + 30_000, killSignal: 'SIGKILL' });
   // The runner's marker counts only near the limit, so a command that prints it itself is not a timeout.
   const timedOut = r.timedOut || (r.status === 124 && lastLine(r.stderr) === TIMED_OUT && Date.now() - started >= limitMs - 1_000);
-  return { ...r, timedOut };
+  return { ...r, timedOut, killed: r.killed ?? killedInGroup(r) };
+}
+
+/**
+ * The signal that killed the command, when the runner exited 128 + n and named it instead of dying
+ * by it. Only those signals count, each with one name, so a line that the command prints itself
+ * can only name the signal that the exit code already gives.
+ */
+function killedInGroup(r) {
+  const name = lastLine(r.stderr).match(/^killed by (SIG[A-Z0-9]+)$/)?.[1];
+  return EXITS_INSTEAD.includes(name) && r.status === 128 + osConstants.signals[name] ? `killed by ${name}` : null;
 }
 
 function gate(entry) {

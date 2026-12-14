@@ -1,7 +1,8 @@
 // Runs one shell command in its own process group, so that a time limit stops every process the
 // command started, not only the shell. The preflight probe runs the gate through it.
 // Usage: node run-in-own-group.mjs <time limit in ms> <command>
-// Exits with the command's exit code, and dies by the same signal when the command was killed.
+// Exits with the command's exit code. When the command was killed, it prints "killed by <signal>"
+// and dies by the same signal, or exits 128 + n for the signals in EXITS_INSTEAD.
 // When the time limit stopped the command, it exits 124 with TIMED_OUT as the last stderr line.
 // The command's process group is always stopped when the command ends. A process that left the
 // group on purpose, such as one started with job control or setsid, is not stopped.
@@ -15,8 +16,15 @@ import { fileURLToPath } from 'node:url';
 
 export const TIMED_OUT = 'run-in-own-group: stopped at the time limit';
 const GRACE_MS = 5_000;
+// How long the runner waits for its last stderr line to be written, before it ends anyway.
+const LAST_LINE_MS = 2_000;
 const WATCH_EVERY_MS = 1_000;
 const STOP_SIGNALS = ['SIGSTOP', 'SIGTSTP', 'SIGTTIN', 'SIGTTOU'];
+// Signals the runner names and then exits 128 + n for, instead of dying by them. Node ignores
+// SIGPIPE and starts its debugger on SIGUSR1, so neither would end the runner. The others write a
+// crash report for the runner, which on macOS can show a pop-up. Each number has one name here, so
+// SIGIOT, another name for SIGABRT that Node never reports, is left out.
+export const EXITS_INSTEAD = ['SIGPIPE', 'SIGUSR1', 'SIGQUIT', 'SIGILL', 'SIGTRAP', 'SIGABRT', 'SIGEMT', 'SIGFPE', 'SIGBUS', 'SIGSEGV', 'SIGSYS'];
 
 const alive = (pid) => {
   try {
@@ -51,12 +59,20 @@ function watch([groupId, ...watched]) {
 /** Ends this runner the way the command ended, and never with exit 0 for a killed command. */
 function endBySignal(signal) {
   process.removeAllListeners(signal);
-  process.stderr.write(`killed by ${signal}\n`);
   const exitCode = 128 + (constants.signals[signal] ?? 0);
-  // Node ignores SIGPIPE and starts its debugger on SIGUSR1, so neither would end this runner.
-  if (signal === 'SIGPIPE' || signal === 'SIGUSR1' || STOP_SIGNALS.includes(signal)) process.exit(exitCode);
-  process.kill(process.pid, signal);
-  setTimeout(() => process.exit(exitCode), 100);
+  let ending = false;
+  const end = () => {
+    if (ending) return;
+    ending = true;
+    if (EXITS_INSTEAD.includes(signal) || STOP_SIGNALS.includes(signal)) process.exit(exitCode);
+    process.kill(process.pid, signal);
+    setTimeout(() => process.exit(exitCode), 100);
+  };
+  // The line starts on a line of its own, after any output that had no line end. macOS writes to a
+  // pipe asynchronously and exit drops what is still queued, so this runner ends once the line is
+  // written, or after LAST_LINE_MS when nothing reads it.
+  process.stderr.write(`\nkilled by ${signal}\n`, end);
+  setTimeout(end, LAST_LINE_MS);
 }
 
 const MAX_TIMER_MS = 2 ** 31 - 1;
@@ -143,8 +159,8 @@ function run([limit, command]) {
       return;
     }
     // The leading shell turns a killed command into 128 + n; name the signal when it has a name.
-    // A stop signal never ends a command, so 145 to 150 are plain exit codes, and sending one to
-    // this runner would stop it, not end it.
+    // A stop signal never ends a command, so the code of one is a plain exit code, and sending one
+    // to this runner would stop it, not end it.
     const named = code > 128 ? Object.keys(constants.signals).find((name) => constants.signals[name] === code - 128) : null;
     const killedBy = signal ?? (STOP_SIGNALS.includes(named) ? null : named);
     if (killedBy) return endBySignal(killedBy);

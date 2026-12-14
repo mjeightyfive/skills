@@ -6,12 +6,13 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
+import { constants as osConstants, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCRIPT = process.env.PREFLIGHT_SCRIPT ?? join(ROOT, 'skills/preflight/scripts/preflight.mjs');
+const RUNNER = join(dirname(SCRIPT), 'run-in-own-group.mjs');
 const DIR = mkdtempSync(join(tmpdir(), 'preflight-test-'));
 after(() => rmSync(DIR, { recursive: true, force: true }));
 let count = 0;
@@ -464,6 +465,55 @@ test('a gate whose whole group gets a signal Node has no name for still fails', 
   assert.match(line(gated.out, 'gate'), /^FAIL .*exit 135$/);
   const usage = await probe({ usage: { name: 'w20', command: 'trap "" EMT; echo 40% used; kill -EMT 0; sleep 1', estimateHigh: 10 } });
   assert.match(line(usage.out, 'usage w20'), /exited 135$/);
+});
+
+test('the runner exits with the code of a crash signal instead of crashing too', () => {
+  // A runner that killed itself with SIGSEGV would make macOS write a second crash report.
+  const r = spawnSync(process.execPath, [RUNNER, '60000', 'exit 139'], { encoding: 'utf8' });
+  assert.equal(r.signal, null);
+  assert.equal(r.status, 139);
+  assert.match(r.stderr, /killed by SIGSEGV\n$/);
+});
+
+test('the runner names the signal even when its reader falls behind', () => {
+  // The command fills the pipe, and the reader starts only half a second after the command has
+  // ended, so the runner's last line is still queued by then. The shell prints the runner's exit
+  // code after it. The reader waits at most 10 s, in case the command never ends.
+  const done = join(DIR, `command-done-${++count}`);
+  const command = `head -c 262144 /dev/zero | tr "\\0" x >&2; touch '${done}'; exit 139`;
+  const reader = 'tries=0; while [ ! -e "$4" ] && [ $tries -lt 100 ]; do sleep 0.1; tries=$((tries + 1)); done; sleep 0.5; cat';
+  const script = `{ "$1" "$2" 60000 "$3"; echo "runner exited $?" >&2; } 2>&1 >/dev/null | { ${reader}; }`;
+  const r = spawnSync('/bin/sh', ['-c', script, 'sh', process.execPath, RUNNER, command, done], { encoding: 'utf8', maxBuffer: 1024 * 1024, timeout: 30_000 });
+  assert.match(r.stdout.slice(-60), /\nkilled by SIGSEGV\nrunner exited 139\n$/);
+});
+
+test('the runner ends even when nothing reads its last line', async () => {
+  const runner = spawn(process.execPath, [RUNNER, '60000', 'head -c 262144 /dev/zero | tr "\\0" x >&2; exit 139'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  runner.stderr.pause();
+  // A runner still waiting after 15 s is stopped, so the test fails instead of hanging.
+  const hung = setTimeout(() => runner.kill('SIGKILL'), 15_000);
+  const [code, signal] = await new Promise((settle) => runner.on('exit', (...ended) => settle(ended)));
+  clearTimeout(hung);
+  assert.equal(signal, null);
+  assert.equal(code, 139);
+});
+
+test('a gate or usage command that a crash signal ended is named by its signal', async () => {
+  const gated = await probe({ gate: 'exit 139' });
+  assert.match(line(gated.out, 'gate'), /^FAIL .*fails before the task, killed by SIGSEGV$/);
+  const usage = await probe({ usage: { name: 'w21', command: 'echo 40% used; exit 134', estimateHigh: 10 } });
+  assert.match(line(usage.out, 'usage w21'), /command did not finish \(killed by SIGABRT\)$/);
+});
+
+test('a crash signal is named even after output that has no line end', async () => {
+  const r = await probe({ gate: 'printf diagnostic >&2; exit 139' });
+  assert.match(line(r.out, 'gate'), /^FAIL .*fails before the task, killed by SIGSEGV$/);
+});
+
+test('a command that prints a killed-by line itself is not reported as killed', async () => {
+  const code = 128 + osConstants.signals.SIGSTOP;
+  const r = await probe({ gate: `echo "killed by SIGSTOP" >&2; exit ${code}` });
+  assert.match(line(r.out, 'gate'), new RegExp(`^FAIL .*fails before the task, exit ${code}: killed by SIGSTOP$`));
 });
 
 test('an exit code that matches a stop signal ends the gate at once instead of stopping the probe', async () => {
