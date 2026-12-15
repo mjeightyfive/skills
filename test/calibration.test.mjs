@@ -237,6 +237,56 @@ test('stage tables: an estimated run time given as the advised range counts, at 
     'scale executor time estimates by 0.93 (4 samples, measured)');
 });
 
+function timingTable(rows) {
+  return [
+    '| Model | Estimate, % of window | Actual % | Run time | Runs as |',
+    '|---|---|---|---|---|',
+    ...rows.map(([time, run = 'executor']) =>
+      `| gpt-6.3-astra Medium (Codex, Pro 5x) | 1 / 2 / 4 | unknown | ${time} | ${run} |`),
+  ].join('\n');
+}
+
+test('stage times accept seconds in unit order and require the whole duration', () => {
+  const actuals = ['53 s', '4 min 21 s', '1 h 2 min 3 s', '5 min', '0.5 min', '5 min 0 s',
+    '', 'unknown', '-2 s', '1 s 2 s', '1 s 2 min', '1 to 2 min', '4 min 15 s to focused checks'];
+  const table = timingTable(actuals.map(time => [`1 min / ${time}`]));
+  assert.deepEqual(stageSamples(table).timeSamples.map(s => s.actual), [53 / 60, 4.35, 62.05, 5, 0.5, 5]);
+});
+
+test('only completed actuals accept a single about followed by whitespace', () => {
+  const table = timingTable([
+    ['1 min / about 8 min'], ['1 min / about 1 h 20 min'], ['1 min / about 4 min 30 s'],
+    ['about 1 min / 2 min'], ['about 1 to 2 min / 2 min'], ['1 min / about about 2 min'],
+    ['1 min / about2 min'], ['1 min / about 1 to 2 min'], ['1 min / about 40 min, mostly the review'],
+  ]);
+  assert.deepEqual(stageSamples(table).timeSamples.map(s => s.actual), [8, 80, 4.5]);
+});
+
+test('advise prints the historical executor factor without partial or interactive times', (t) => {
+  const dir = tmp();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const table = timingTable([
+    ['5 to 30 min / 5 min 40 s'], ['0.5 to 6 min / 5 min'], ['0.5 to 6 min / 4 min 21 s'],
+    ['0.5 to 6 min / about 8 min'], ['0.5 to 6 min / 4 min 15 s to focused checks'],
+    ['0.5 to 6 min / about 40 min, mostly the review'], ['5 min / about 10 min', 'interactive'],
+  ]);
+  writeFileSync(join(dir, 'stages.md'), table);
+  const result = cli(['advise', '--tool', 'Codex', '--model', 'gpt-6.3-astra', '--plan', 'Pro 5x',
+    '--run', 'executor', '--plans', dir, '--file', join(dir, 'missing.jsonl')]);
+  assert.equal(result.status, 0, result.stderr);
+  const expected = 'scale executor time estimates by 0.84 (4 samples, measured)';
+  assert.equal(result.stdout.split('\n')[1], expected);
+  const found = stageSamples(table);
+  assert.equal(adviseTime(found, { tool: 'Codex', model: 'gpt-6.3-astra', run: 'executor' }), expected);
+  assert.deepEqual(found.timeSamples.map(({ likely, actual, run }) => [likely, Math.round(actual * 60), run]), [
+    [17.5, 340, 'executor'], [3.25, 300, 'executor'], [3.25, 261, 'executor'], [3.25, 480, 'executor'],
+    [5, 600, 'interactive'],
+  ]);
+  const runs = found.timeSamples.filter(s => s.run === 'executor');
+  assert.equal(runs.reduce((sum, s) => sum + s.likely, 0), 27.25);
+  assert.equal(Math.round(runs.reduce((sum, s) => sum + s.actual, 0) * 60), 1381);
+});
+
 test('advise: too few executor samples gives the measured range, not a scaled guess', () => {
   const lines = readFileSync(fixture('executor.jsonl'), 'utf8').split('\n');
   const oneExecutor = checkLog(lines.filter((line) => /"(i\d|e1)"/.test(line)).join('\n'), TODAY);

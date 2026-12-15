@@ -27,6 +27,22 @@ test('skills use local commands instead of downloading code to run', () => {
   assert.deepEqual(violations, []);
 });
 
+const prompts = readFileSync(join(ROOT, 'skills/scope/references/prompts.md'), 'utf8').split(/^(?=[A-Z ]+$)/m);
+for (const heading of ['PROMPTS FOR OTHER SESSIONS', 'PLAN IN CODEX', 'PLAN REVIEW']) {
+  test(heading + ' reuses repository instructions already in context', () => {
+    const section = prompts.find((text) => text.startsWith(heading + '\n'));
+    assert.ok(section, 'Missing prompt ' + heading);
+    const prompt = section.replace(/\s+/g, ' ');
+    // The rule must sit in the text the receiving tool gets: the indented brief lines.
+    const brief = section.split('\n').filter((line) => line.startsWith('  ')).join('\n').replace(/\s+/g, ' ');
+    const rule = 'Follow the repository instructions already in your context. ' +
+      'If the applicable instructions are missing, read AGENTS.md before starting.';
+    assert.ok(brief.includes(rule), heading + ' must make reading AGENTS.md conditional, inside the brief');
+    assert.doesNotMatch(prompt.replace(rule, ''),
+      /AGENTS\.md|CLAUDE\.md|rules file|(?:re)?read (?:the )?(?:repository|project) (?:instructions|rules)/i);
+  });
+}
+
 // A pasted block runs one command per line, and a line ending in `&&` stops the
 // rest when it fails. Two commands joined on one line are hard to read, so the
 // examples agents copy keep to one per line. `&&` inside `( ... )` stays one command.
@@ -148,4 +164,55 @@ test('the policy starts a plan step whose executor runs in another tool from cha
   const policy = readFileSync(join(ROOT, 'template/AGENTS.md'), 'utf8');
   const section = policy.slice(policy.indexOf('## Working by task size'), policy.indexOf('<!-- skills:policy:task-size:end -->'));
   assert.match(section, /executor runs in another tool, start it from this chat[^\n]*`\.agents\/skills\/scope\/references\/executors\.md`/);
+});
+
+const handoff = readFileSync(join(ROOT, 'skills/scope/references/executors.md'), 'utf8');
+
+test('Codex handoffs use only the CLI', () => {
+  assert.doesNotMatch(handoff, /plugin|codex-rescue|--write\b|--wait\b/i);
+});
+
+test('each handoff checks its own thread and turn', () => {
+  assert.doesNotMatch(handoff, /newest|latest|most recent/i);
+  assert.match(handoff, /check-executor\.mjs check /);
+  assert.match(handoff, /thread\.started/);
+});
+
+test('drafts, resumes and executor commands run through the runner with JSON events', () => {
+  const commands = handoff.split('\n').filter(line => /\bcodex exec\b/.test(line));
+  for (const pattern of [/\bresume\b/, /-s read-only/, /-s workspace-write -C <repo> /]) {
+    assert.ok(commands.some(line => pattern.test(line)), String(pattern));
+  }
+  for (const line of commands) {
+    assert.match(line, /^\s*node <drive>\/scripts\/run-log\.mjs .* -- codex exec .*--json /);
+    assert.doesNotMatch(line, / - < /);
+  }
+});
+
+const launches = handoff.split('\n').filter(line => /\bcodex exec\b/.test(line));
+
+test('each runner reads a brief before the command separator', () => {
+  for (const line of launches) {
+    const runner = line.split(' -- ')[0];
+    assert.match(runner, / --stdin <temp>\/\S+(?: |$)/, line);
+  }
+});
+
+test('each Codex command takes standard input as its last argument', () => {
+  for (const line of launches) assert.match(line, / -$/, line);
+});
+
+test('answers and review findings resume the same thread with separate inputs and reports', () => {
+  const resumes = launches.filter(line => /\bresume\b/.test(line));
+  assert.equal(resumes.length, 2);
+  for (const line of resumes) assert.match(line, / <thread-id> -$/);
+  for (const [lines, flag] of [[resumes, '--stdin'], [launches, '--name'], [launches, '-o']]) {
+    const values = lines.map(line => {
+      const args = line.split(' ');
+      const index = args.indexOf(flag);
+      assert.ok(index >= 0 && args[index + 1], line);
+      return args[index + 1];
+    });
+    assert.equal(new Set(values).size, lines.length, flag);
+  }
 });

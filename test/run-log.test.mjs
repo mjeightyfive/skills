@@ -123,6 +123,63 @@ test('a passing command prints exactly one line and the log holds the full outpu
   }
 });
 
+test('--stdin delivers only the selected file, byte for byte, without logging its contents', (t) => {
+  const dir = freshDir();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const input = join(dir, 'input file');
+  const received = join(dir, 'received');
+  const bytes = Buffer.concat([Buffer.from('private marker\r\n雪\n'), Buffer.from([0, 255])]);
+  for (const data of [undefined, bytes, Buffer.alloc(0)]) {
+    const flags = data ? ['--stdin', input] : [];
+    if (data) writeFileSync(input, data);
+    const result = spawnSync(process.execPath, [
+      SCRIPT, '--name', 'read', ...flags, '--', process.execPath, '-e',
+      "const fs = require('node:fs'); fs.writeFileSync('received', fs.readFileSync(0))",
+    ], { cwd: dir, env: cleanEnv(dir), input: 'redirected input', encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(readFileSync(received), data ?? Buffer.alloc(0));
+    const log = result.stdout.match(/^PASS read \S+ (.+)$/m)[1];
+    for (const file of [log, log + '.status.json']) {
+      assert.doesNotMatch(readFileSync(file, 'utf8'), /private marker/);
+    }
+  }
+});
+
+test('--stdin rejects missing and non-regular inputs before starting the command', (t) => {
+  const dir = freshDir();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const fifo = join(dir, 'pipe');
+  assert.equal(spawnSync('mkfifo', [fifo]).status, 0);
+  for (const path of [null, 'missing', dir, fifo]) {
+    const result = spawnSync(process.execPath, [
+      SCRIPT, '--stdin', ...(path ? [path] : []), '--', process.execPath, '-e',
+      "require('node:fs').writeFileSync('started', '')",
+    ], { cwd: dir, env: cleanEnv(dir), encoding: 'utf8', timeout: 5000 });
+    assert.ifError(result.error);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, path ? /--stdin.*file/ : /missing value for --stdin/);
+    assert.equal(existsSync(join(dir, 'started')), false);
+  }
+});
+
+test('--stdin preserves child output, failure, timeout and spawn errors', (t) => {
+  const dir = freshDir();
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'input'), 'echoed input\n');
+  const flags = ['--stdin', 'input', '--name', 'reader'];
+  const echo = "process.stdout.write(require('node:fs').readFileSync(0));";
+  const failed = run(dir, [...flags, '--', process.execPath, '-e', echo + 'process.exitCode = 17']);
+  assert.equal(failed.status, 17, failed.stderr);
+  assert.match(failed.stdout, /^FAIL reader exit 17 .*\nechoed input\n/);
+  const slow = run(dir, [...flags, '--timeout', '1', '--', process.execPath, '-e',
+    echo + 'setTimeout(() => {}, 30000)']);
+  assert.equal(slow.status, 124, slow.stderr);
+  assert.match(slow.stdout, /^TIMEOUT reader .*\nechoed input\n/);
+  const missing = run(dir, [...flags, '--', join(dir, 'no-command')]);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stdout, /^FAIL reader exit 1 .*\n.*ENOENT/);
+});
+
 test('output with no trailing newline still ends on its own exit marker', () => {
   const dir = freshDir();
   try {

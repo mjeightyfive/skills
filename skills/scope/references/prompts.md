@@ -15,9 +15,13 @@ work, in the order to run them.
   start, and stop if it is below that tier. This is one task: on an unrelated
   request, write the state into the plan file, or into the progress file when
   other streams run, and stop."
-- Then the task: the folder to work in, the rules file to read first, the plan
-  and steps to run, the files it may touch, what it must leave alone while
-  other sessions run, its done condition, when to stop, the report headings,
+- Name the working folder and include this instruction in each prompt.
+  "Follow the repository instructions already in your context. If the
+  applicable instructions are missing, read AGENTS.md before starting.
+  If you change folders, check for and follow any additional rules there."
+- Then give the task, the plan and steps to run, the files it may touch,
+  what it must leave alone while other sessions run, its done condition,
+  when to stop, the report headings,
   the git commands to print, and the plan file whose stage row holds its
   estimate. Begin the task by asking the receiving session to read its usage
   and the time before any work and write both into that row. End by asking it
@@ -37,18 +41,22 @@ Use PLANNER RUNS in executors.md. Fill in the task and paths. For the
 read-only turn, replace the usual request to update the stage row with
 this brief.
 
-  Read AGENTS.md, <files> and .agents/skills/improve/references/plan-template.md.
+  Work in <repo>. Follow the repository instructions already in your context.
+  If the applicable instructions are missing, read AGENTS.md before starting.
+  Read <files> and .agents/skills/improve/references/plan-template.md.
   Draft a plan for <task>. Return the draft and at most four open questions
   that change the work. Recommend a default for each. Change no files.
 
 Resume the same thread with the author's answers, or say there were no
 open questions.
 
+  Work in <repo>/plans. Check for and follow any additional rules there.
   Check that plans/ is the only writable project directory. Stop and
-  report if access is wider. The author answered <answers>. Record the decisions in plans/NNN-slug.md
-  using the template and add its row to plans/README.md. Change only these
-  two files. After two rounds without a new decision, list the unresolved
-  point and its options for the author. Report the paths and open decisions.
+  report if access is wider. The author answered <answers>. Record the
+  decisions in NNN-slug.md in this folder, using the template, and add its
+  row to README.md here. Change only these two files. After two rounds
+  without a new decision, list the unresolved point and its options for
+  the author. Report the paths and open decisions.
 
 PLAN IN CLAUDE CODE
 Use the model and effort from PLANNER RUNS. Only use Fable on explicit
@@ -60,7 +68,9 @@ After two rounds without a new decision, record the options in the plan.
 PLAN REVIEW
 Give a fresh Claude Code helper on Opus 5.5 High this brief once per Deep plan.
 
-  Read AGENTS.md, <plans/NNN-slug.md> and the files it names. Change no files.
+  Work in <repo>. Follow the repository instructions already in your context.
+  If the applicable instructions are missing, read AGENTS.md before starting.
+  Read <plans/NNN-slug.md> and the files it names. Change no files.
   Report at most five problems, most serious first. Name the step each
   problem breaks and explain why. Leave the wording to the planner.
 

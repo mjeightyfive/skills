@@ -269,11 +269,11 @@ const MODEL_CELL = /^(.+?)\s+(low|medium|high|xhigh|max)\s*\((.+?),\s*(.+?)\)$/i
 const ESTIMATE_CELL = /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/;
 const ONE_NUMBER = /^\d+(?:\.\d+)?$/;
 
-/** Minutes from "N min", "N h" or "N h N min", decimals allowed; null for anything else. */
+/** Read hours, minutes and seconds in order, allowing decimals and omitted units. */
 function minutesOf(text) {
-  const m = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*min)?$/.exec(text.trim());
-  if (!m || (m[1] === undefined && m[2] === undefined)) return null;
-  return Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0);
+  const m = /^(?:(\d+(?:\.\d+)?)\s*h\s*)?(?:(\d+(?:\.\d+)?)\s*min\s*)?(?:(\d+(?:\.\d+)?)\s*s)?$/.exec(text.trim());
+  if (!m || !m[0]) return null;
+  return Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0) + Number(m[3] ?? 0) / 60;
 }
 
 /**
@@ -338,7 +338,7 @@ export function stageSamples(markdown) {
         }
         const times = (cells[runTime] ?? '').split('/');
         const planned = times.length === 2 ? estimatedMinutesOf(times[0]) : null;
-        const spent = times.length === 2 ? minutesOf(times[1]) : null;
+        const spent = times.length === 2 ? minutesOf(times[1].trimStart().replace(/^about\s+/, '')) : null;
         if (times.length === 2 && planned !== null && spent !== null) {
           const run = (cells[runsAs] ?? '').trim().toLowerCase() === 'executor' ? 'executor' : 'interactive';
           out.timeSamples.push({ line, tool, model: modelName, actual: spent, likely: planned, run });
@@ -745,9 +745,12 @@ COMMANDS
       <dir>, adds its rows to the log's samples, and prints a third line, "stage tables:
       N rows used, M skipped". A row is used when its model cell reads like "Opus 5.5
       High (Claude Code, Max 5x)" and it has an estimate "low / likely / high" with an
-      actual that is one number, or run times "<estimated> / <actual>" in "N min",
-      "N h" or "N h N min". The estimated side may also be a range such as "0.5 to 6
-      min", counted at its middle. advise never needs the log file to exist.
+      actual that is one number, or run times "<estimated> / <actual>" in hours (h),
+      minutes (min) and seconds (s). A range such as "0.5 to 6 min" counts at its
+      middle for estimates only. Write measured actuals as "N min N s", including
+      "0 min 53 s" and "5 min 0 s". Use "about N min" for a rough time for a completed
+      run and "unknown" for partial or missing times. Put explanations in Basis.
+      advise never needs the log file to exist.
   calibration savings
       Report whole-task results and matched studies, as WHOLE TASKS below says. Read-only.
 

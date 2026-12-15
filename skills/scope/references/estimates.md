@@ -210,6 +210,10 @@ estimate is paired with what it actually cost.
   advise --tool <tool> --model <model> --plan <plan> --plans plans` and scale
   by the factor it prints, with the basis it names.
 - A stage without an estimate has no sample.
+- Write measured run times as `N min N s`, including `0 min 53 s` and
+  `5 min 0 s`. If a run finished and you have only a rough time, write
+  `about N min`. Use `unknown` for partial or missing times. Put explanations
+  in Basis.
 - A reading that was not taken is "unknown", never 0. Stages that ran in
   parallel, or were not re-read in between, share one actual.
 - The handoff gets an estimate and an actual of its own, so the reserve
