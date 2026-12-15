@@ -23,24 +23,26 @@ git -c core.fsmonitor=false diff --stat b01917c..HEAD -- skills/scope/references
 
 | Stage | Status | Done when | Runs as | Model, effort, tool and plan | Estimate, % of window (low / likely / high) | Actual % | Run time, estimated / actual | Basis |
 |---|---|---|---|---|---|---|---|---|
-| Planning | Draft done | Draft and questions returned | interactive | gpt-6.3-astra High (Codex, Pro 5x) | 0.4 / 0.73 / 1.2 | 1 | 5 to 10 min / 4 min 39 s | Picker 0.7293% per plan. Weekly reading 4% to 5%, rounded. The review stayed at 4%. |
+| Planning | Done | Draft and questions returned | interactive | gpt-6.3-astra High (Codex, Pro 5x) | 0.4 / 0.73 / 1.2 | 1 | 5 to 10 min / 4 min 39 s | Picker 0.7293% per plan. Weekly reading 4% to 5%, rounded. The review stayed at 4%. |
 | Planner resume | Done, checked in Claude Code | Plan and index agree with both answers | interactive | gpt-6.3-astra High (Codex, Pro 5x) | 0.1 / 0.27 / 0.8 | 0 (5% before and after; the reading rounds to whole numbers) | 2 to 5 min / 3 min 19 s | Guess for a shorter turn on the same thread. Runner time 198,694 ms. |
-| Step 1 | TODO | Prompts reuse loaded rules | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | unknown | 0.5 to 6 min / unknown | Picker 0.2443% per step, rounded up. Measured time range. |
-| Review 1 | TODO | Prompt and session-cost checks pass | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 1 / 2 | unknown | 2 to 4 min / unknown | Scaled guess |
-| Step 2 | TODO | Exact and rough durations count | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | unknown | 0.5 to 6 min / unknown | Picker 0.2443% per step, rounded up. Measured time range. |
-| Review 2 | TODO | Historical samples and exclusions agree | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 3 | unknown | 3 to 6 min / unknown | Scaled guess |
-| Step 3 | TODO | The checker identifies the correct turn and changes | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | unknown | 0.5 to 6 min / unknown | Picker 0.2443% per step, rounded up. Measured time range. |
-| Review 3 | TODO | Concurrent and incomplete runs cannot pass incorrectly | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 4 | unknown | 5 to 10 min / unknown | Scaled guess |
-| Step 4 | TODO | The runner delivers file input to launches and resumes | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | unknown | 0.5 to 6 min / unknown | Picker 0.2443% per step, rounded up. Measured time range. |
-| Review 4 | TODO | Input, timeout and process handling pass | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 4 | unknown | 4 to 8 min / unknown | Scaled guess |
-| Step 5 | TODO | The complete handoff runs offline | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | unknown | 0.5 to 6 min / unknown | Picker 0.2443% per step, rounded up. Measured time range. |
-| Review 5 | TODO | Offline journeys and all repository checks pass | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 3 | unknown | 4 to 8 min / unknown | Scaled guess |
+| Step 1 | Done 2026-12-15; three new tests failed on the old prompts; gate 500 of 500 outside the sandbox | Prompts reuse loaded rules | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | 0 (5% before and after; the reading rounds to whole numbers) | 0.5 to 6 min / 2 min 18 s | Picker 0.2443% per step, rounded up. Measured time range. Two preflight tests failed only in the sandbox (process lookup). |
+| Review 1 | Done 2026-12-15: nothing blocking. Claude Code closed both test gaps it found: a read of `CLAUDE.md` or "the rules file", and the rule moved out of the indented brief now fail. It also fixed the resume prompt's paths, which were relative to the repository root while the resume runs in `plans/` | Prompt and session-cost checks pass | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 1 / 2 | unknown (no Claude reading) | 2 to 4 min / 1 min 57 s | Scaled guess. The time is the reviewer's own run. |
+| Step 2 | Done 2026-12-15; three new tests failed on the old parser; gate 503 of 503 outside the sandbox; live executor factor 0.83 from 6 samples once this row's own actual counts | Exact and rough durations count | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | 0 (5% before and after; the reading rounds to whole numbers) | 0.5 to 6 min / 2 min 38 s | Picker 0.2443% per step, rounded up. Measured time range. Two preflight tests failed only in the sandbox (process lookup). |
+| Review 2 | Done 2026-12-15: nothing blocking. The new tests fail on the old parser; the historical factor is 0.84 by hand. The Claude time factor moved from 0.42 (32 samples) to 0.44 (35) because three interactive rows with `about` or seconds now count. Left as they are: `1 h 70 min` reads as 130, `0 s` reads as 0, and only lowercase `about` counts | Historical samples and exclusions agree | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 3 | unknown (no Claude reading) | 3 to 6 min / 4 min 17 s | Scaled guess. The time is the reviewer's own run. |
+| Step 3 | Done 2026-12-15; the new checks failed before their protections existed; gate 549 of 549 outside the sandbox | The checker identifies the correct turn and changes | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | 0 (5% before and after; the reading rounds to whole numbers) | 0.5 to 6 min / 10 min 20 s | Picker 0.2443% per step, rounded up. Measured time range. Two runs: 7 min 56 s, then 2 min 24 s for the review fixes (a full path to `codex` accepted; twelve protections each got a test that fails without it; 61 checker tests). Two preflight tests failed only in the sandbox (process lookup). |
+| Review 3 | Done 2026-12-15: nothing unsafe. Overlap, turn boundary, path boundary and wrong sandbox all held on real and synthetic records. Sent back once to the Step 3 thread: a full path to `codex` was rejected, and twelve protections had no test of their own. Left as a note: files that git ignores are not watched | Concurrent and incomplete runs cannot pass incorrectly | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 4 | unknown (no Claude reading) | 5 to 10 min / 6 min 34 s | Scaled guess. The time is the reviewer's own run. |
+| Step 4 | Done 2026-12-15; the new runner and example checks failed first; gate 573 of 573 outside the sandbox. Both resumes that followed passed their brief with `--stdin` and Codex received it | The runner delivers file input to launches and resumes | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | 0 (5% before and after; the reading rounds to whole numbers) | 0.5 to 6 min / 5 min 52 s | Picker 0.2443% per step, rounded up. Measured time range. Two turns on one thread: the runner (3 min 16 s) while Review 3 ran, then the examples (2 min 36 s). |
+| Review 4 | Done 2026-12-15: nothing blocking. Exact bytes arrived through `--stdin`; a directory, a named pipe, `/dev/null` and an unreadable file were refused before the child started; timeouts and the git refusal still work; the input never shows in the status file or the log header. Three removed checker protections each broke their test. Claude Code added the two missing executable-name cases, `./codex` and `codexx`. Left as a note: `--stdin --odd` reads as a missing value; `./--odd` works | Input, timeout and process handling pass | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 4 | unknown (no Claude reading) | 4 to 8 min / 2 min 54 s | Scaled guess. The time is the reviewer's own run. |
+| Step 5 | Done 2026-12-15; each of the 20 offline tests failed with its protection removed; gate 595 of 595 outside the sandbox | The complete handoff runs offline | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 0.1 / 0.25 / 0.6 | 0 (5% before and after; the reading rounds to whole numbers) | 0.5 to 6 min / 5 min 29 s | Picker 0.2443% per step, rounded up. Measured time range. Brief passed with `--stdin`. Two preflight tests failed only in the sandbox (process lookup). |
+| Review 5 | Done 2026-12-15: nothing blocking. Dropping `--stdin` or `--json` from an example, ignoring the input in the runner, accepting an earlier turn and picking the newest session file each broke at least one test. No wrong `complete` was found. Two gaps are listed under "Left after the build" | Offline journeys and all repository checks pass | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 3 | unknown (no Claude reading) | 4 to 8 min / 6 min 31 s | Scaled guess. The time is the reviewer's own run. |
 
 At drafting time, Codex reported 5% of its weekly window used, resetting on 2026-12-21 at 22:10 UTC. All five steps fit with a 15% shared-account reserve. Claude usage and reset are unknown. One fresh window per tool covers the high estimate.
 
 The picker estimates 0.7293% per High plan and 0.2443% per Medium coding step. Five steps and the plan cost an estimated 1.9508% before the resume and rounding. The likely estimate allows 0.27% for the resume and rounds each step to 0.25%. The bounds are guesses. Whole-point readings can hide a small cost or overstate it.
 
 Calibration has one Codex usage sample, this plan's own Planning row, and one executor time sample. It needs three of each. Claude has 13 usage samples and 32 time samples, giving factors of 0.98 and 0.42 respectively.
+
+Preflight before the build, 2026-12-15 at `91f98bd`: ready, 8 pass, 0 fail, in the author's account in the Claude app, attended mode. The gate passed on the untouched tree, 497 of 497. The Codex weekly window read 5% used.
 
 Read usage and session age before each stage. Record actuals separately. After Step 2, run calibration again and use the measured executor factor for remaining time forecasts. Keep the original estimates for comparison.
 
@@ -480,19 +482,19 @@ Follow `skills/drive/references/fresh-review.md`. Every fresh reviewer receives 
 
 ## Done criteria
 
-- [ ] **Prompt rules** passes. No affected prompt requires an unconditional reread of the repository instructions.
-- [ ] **Calibration** passes. The four historical executor rows give about 23 min 1 s against 27.25 min and a factor of 0.84.
-- [ ] Completed actuals prefixed by `about` count. Partial durations, ranges and `unknown` stay excluded.
-- [ ] **Executor checker** passes all five outcomes. An unrelated thread or previous turn cannot produce `complete`.
-- [ ] **Runner** passes. The default still ignores input and `--stdin` delivers the exact file contents.
-- [ ] **Handoff instructions** passes. Every Codex draft, resume and executor handoff uses the CLI through the runner with `--json`, `--stdin` and a final `-`. There is no plugin route.
-- [ ] **Offline handoff** and **Existing usage probe** pass without a live Codex account.
-- [ ] The `drive` local-changes list records the runner change.
-- [ ] **Session budgets** and **Generic wording** pass without changing their limits.
-- [ ] **All repository checks** passed after each step. Each new test has a recorded failure with its change undone.
-- [ ] Five fresh reviews have no unresolved blocking findings.
-- [ ] **Diff** exits zero. The status check accounts for new files and leaves unrelated work unchanged.
-- [ ] The stage table records actuals and `grep -E '^\| 049 .*\| DONE' plans/README.md` prints one row.
+- [x] **Prompt rules** passes. No affected prompt requires an unconditional reread of the repository instructions.
+- [x] **Calibration** passes. The four historical executor rows give about 23 min 1 s against 27.25 min and a factor of 0.84.
+- [x] Completed actuals prefixed by `about` count. Partial durations, ranges and `unknown` stay excluded.
+- [x] **Executor checker** passes all five outcomes. An unrelated thread or previous turn cannot produce `complete`.
+- [x] **Runner** passes. The default still ignores input and `--stdin` delivers the exact file contents.
+- [x] **Handoff instructions** passes. Every Codex draft, resume and executor handoff uses the CLI through the runner with `--json`, `--stdin` and a final `-`. There is no plugin route.
+- [x] **Offline handoff** and **Existing usage probe** pass without a live Codex account.
+- [x] The `drive` local-changes list records the runner change.
+- [x] **Session budgets** and **Generic wording** pass without changing their limits.
+- [x] **All repository checks** passed after each step. Each new test has a recorded failure with its change undone.
+- [x] Five fresh reviews have no unresolved blocking findings.
+- [x] **Diff** exits zero. The status check accounts for new files and leaves unrelated work unchanged.
+- [x] The stage table records actuals and `grep -E '^\| 049 .*\| DONE' plans/README.md` prints one row.
 
 ## STOP conditions
 
@@ -518,6 +520,18 @@ Print the full command blocks from Reporting back for the implementation diff.
 The checker depends on the Codex session format. When that format changes, add a failing fixture for the new event before recognising it. Keep `unknown` as the result for evidence the checker cannot interpret.
 
 Retain the historical calibration fixture even as later runs change the live factor. It shows exactly which measurements the parser recovered.
+
+### Left after the build
+
+The five reviews found nothing blocking. These smaller points were left as they are, on 2026-12-15.
+
+| Point | Why it was left | What would change that |
+|---|---|---|
+| No test runs the `check-executor.mjs baseline` and `check` examples in `executors.md`. A wrong `--cwd` in the resume baseline would give a false `failed`, never a false `complete`. | The step named only the four run commands. | A false `failed` in real use, or a change to those examples. Then parse them in `test/codex-handoff.test.mjs` as the run commands are. |
+| The checker does not tie the `-o` report file to its turn. A stale report from an earlier run with the same name and folder would be read as this turn's. | `executors.md` keeps the report apart from the checker's result, by design. Every run gets its own name and report path. | A report mix-up in real use. |
+| Files that git ignores, such as `node_modules/` or `.env`, are not watched for changes. | The step asked for staged, unstaged and untracked paths only. | An executor writing to an ignored path. |
+| `--stdin --odd` reads as a missing value; `--stdin ./--odd` works. | The message is clear, and no brief file starts with `--`. | None expected. |
+| Calibration reads `1 h 70 min` as 130 minutes and `0 s` as zero, and only a lowercase `about` counts. | None of these appears in a plan, and `0 min` already counted. | A stage row that uses one of these forms. |
 
 ### Findings deferred
 
