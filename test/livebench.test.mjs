@@ -292,7 +292,10 @@ test('a new release is written, and each routed model prints how it moved', asyn
   assert.equal(loadLiveBench(root).release, '20261120');
   assert.ok(out.includes('✓ LiveBench 20261120 (46 models)'), out.join('\n'));
   assert.ok(out.includes('  Opus 5.5 planner 69.7 → 70.7, quota 1.3% → 1.2%'), out.join('\n'));
-  assert.equal(out.filter((line) => / (planner|executor) .* → /.test(line)).length, 14);
+  const moves = out.filter((line) => / (planner|executor) .* → /.test(line));
+  assert.equal(moves.filter(line => line.includes(' planner ')).length, 5);
+  assert.equal(moves.filter(line => line.includes(' executor ')).length, 8);
+  assert.doesNotMatch(moves.join('\n'), /Fable/);
 });
 
 test('a new release that drops a routed model is not written, and the error names it', async (t) => {

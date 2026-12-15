@@ -51,9 +51,10 @@ open questions.
   point and its options for the author. Report the paths and open decisions.
 
 PLAN IN CLAUDE CODE
-Use the model and effort from PLANNER RUNS. Give it the read-only brief
-above first. Ask all questions in one round. Return the answers to that
-planner and allow edits only to plans/NNN-slug.md and plans/README.md.
+Use the model and effort from PLANNER RUNS. Only use Fable on explicit
+request. Start with the read-only brief above. Ask all questions in one round.
+Return the answers to that planner and allow edits only to
+plans/NNN-slug.md and plans/README.md.
 After two rounds without a new decision, record the options in the plan.
 
 PLAN REVIEW

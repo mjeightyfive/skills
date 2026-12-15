@@ -102,7 +102,7 @@ test('pairs pinned families with the newest Astra, and ignores Fable', () => {
 
 test('tier cells name the planner and executors with their tool and effort', () => {
   const cells = routingCells(policy);
-  assert.equal(cells.deep.plan, 'gpt-6.3-astra High (Codex) · Fable 5.2 High (Claude Code, when Codex is missing or full and included Fable has room) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full without confirmed Fable capacity) · Opus 5.5 High (Claude Code, to review once)');
+  assert.equal(cells.deep.plan, 'gpt-6.3-astra High (Codex) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full) · Opus 5.5 High (Claude Code, to review once)');
   assert.equal(cells.deep.execute, 'Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries)');
   assert.equal(cells.standard.plan, 'gpt-6.3-astra High (Codex) · Opus 5.5 High (Claude Code, when Codex is missing or full)');
   assert.equal(cells.standard.execute, 'gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Codex is missing or full) · gpt-6.3-astra High (Codex, after two failed tries) · Opus 5.5 High (Claude Code, after two failed tries when Codex is missing or full)');
@@ -133,9 +133,9 @@ test('an unknown routing model, tool or effort fails loudly', () => {
   assert.throws(() => routingCells({ ...policy, routing: badTool }), /unknown tool "Cursor"/);
 });
 
-test('the role table lists five planning routes, one review, eight executors and the comparison rows', () => {
+test('the role table lists four planning routes, one review, eight executors and the comparison rows', () => {
   const table = renderRoleTable(policy, livebench);
-  assert.equal(table.split('\n').filter((l) => l.startsWith('| Planner |')).length, 6);
+  assert.equal(table.split('\n').filter((l) => l.startsWith('| Planner |')).length, 5);
   assert.equal(table.split('\n').filter((l) => l.startsWith('| Executor |')).length, 8);
   assert.match(table, /\| Executor \| 7 \| gpt-6\.3-astra Low \| Codex \(ChatGPT Pro 5x\) \|/);
   assert.match(table, /a week of Max 5x is worth about \$785/);
@@ -224,7 +224,7 @@ test('snapshotFromPage rejects a thin parse', () => {
 
 test('proposing line names the planner and the executors', () => {
   const line = renderProposingLine(policy);
-  assert.equal(line, 'Deep — plan: gpt-6.3-astra High (Codex) · Fable 5.2 High (Claude Code, when Codex is missing or full and included Fable has room) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full without confirmed Fable capacity) · Opus 5.5 High (Claude Code, to review once) · execute: Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries)');
+  assert.equal(line, 'Deep — plan: gpt-6.3-astra High (Codex) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full) · Opus 5.5 High (Claude Code, to review once) · execute: Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries)');
 });
 
 const ESTIMATES = 'skills/scope/references/estimates.md';

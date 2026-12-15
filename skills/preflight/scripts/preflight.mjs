@@ -468,18 +468,23 @@ function usageWindow(entry, usedOverride, unattended, first, fromTable) {
     used ??= read;
   }
   if (used === undefined) return unknown('');
-  return usageBudget(entry, name, used, fromTable);
+  return usageBudget(entry, name, used, fromTable, unattended);
 }
 
 /** A percentage as the usage line shows it: two decimals at most. Checks use the unrounded value. */
 const shownPercent = (percent) => Number(percent.toFixed(2));
 
 /** Whether used + estimate + reserve stays under 100, with `full` set when it does not. */
-function usageBudget(entry, name, used, fromTable) {
+function usageBudget(entry, name, used, fromTable, unattended) {
   const reserve = entry.reserve ?? 8;
   // The role table's figure is a floor: a larger estimateHigh, from measured rows, wins.
   const useTable = fromTable && !(entry.estimateHigh >= fromTable.percent);
   const estimate = useTable ? fromTable.percent : entry.estimateHigh;
+  if (estimate === undefined && entry.custom) {
+    const detail = `${name} ${used} % used, the step estimate is unknown`;
+    // Unattended, nobody watches a model whose cost per step is unknown, so the run waits.
+    return (unattended || used + reserve >= 100 ? fail : warn)(detail, 'set estimateHigh for the requested model');
+  }
   if (estimate === undefined) return pass(`${name} ${used} % used; no estimate to compare`);
   const left = 100 - used - reserve;
   const basis = useTable ? ` (${fromTable.basis})` : '';
@@ -532,16 +537,26 @@ function tableAnswer(entry, loaded) {
   }
 }
 
+function matchesChoice(entry, choice, picker) {
+  return choice && choice.model.toLowerCase() === entry.name.trim().toLowerCase()
+    && picker.sameEffort(entry.effort, choice.effort);
+}
+
 function modelCheck(entry, answer, loaded, watched) {
   const picker = loaded.picker;
   const given = `${entry.name}${entry.effort ? ` ${entry.effort}` : ''} on ${entry.tool}`;
   if (answer.error) return fail(`${given}: not checked, ${answer.error}`, 'install the scope skill beside preflight (skills-setup init), or fix the model key as references/needs.md says');
+  // A request by name picks the model, not the step: a step the tables refuse, such as Deep
+  // execution in Codex, still fails.
   if (answer.refusal) return fail(`${given}: the role tables give no model for this step`, answer.refusal);
+  if (entry.authorAsked) {
+    const executable = picker.toolName(loaded.table, entry.tool) === 'Claude Code' ? 'claude' : 'codex';
+    if (!onPath(executable)) return fail(`${given}: ${executable} is missing`, `put ${executable} on PATH`);
+    return pass(`${given}: the author asked for it by name. Role tables: ${picker.describe(answer.choice)}`);
+  }
   const c = answer.choice;
-  const named = c.model.toLowerCase() === entry.name.trim().toLowerCase();
-  const effortOk = picker.sameEffort(entry.effort, c.effort);
   const want = `"name": "${c.model}"${c.effort ? `, "effort": "${c.effort}"` : ' and no "effort"'}`;
-  if (!named || !effortOk) return fail(`${given} differs from the role tables`, `run ${picker.describe(c)}: set ${want}`);
+  if (!matchesChoice(entry, c, picker)) return fail(`${given} differs from the role tables`, `run ${picker.describe(c)}: set ${want}`);
   if (c.onlyWhenOut && !watched) {
     const first = picker.pick(loaded.table, { tier: entry.tier, role: entry.role, attempt: entry.attempt ?? 1 }).choice;
     return fail(`${picker.describe(c)}: the role tables give it only once ${c.onlyWhenOut} has run out`, `add a usage window with "tool": "${c.onlyWhenOut}", so this probe checks it; while it has room, run ${picker.describe(first)}`);
@@ -619,28 +634,34 @@ function planChecks(needs, mode, ctx, state, usedOverride, loaded) {
   }
   if (needs.git) for (const c of gitChecks(needs.git)) add(rest, c.label, c.run);
   const m = needs.model;
-  const answer = m ? tableAnswer({ ...m, steps: needs.steps ?? 1 }, loaded) : null;
+  const answer = m ? tableAnswer(m, loaded) : null;
   const toolOf = (e) => (e.tool && loaded?.picker ? loaded.picker.toolName(loaded.table, e.tool) : null);
   // A fallback the tables give only once another tool runs out: that tool's windows decide.
-  const outTool = answer?.choice?.onlyWhenOut ?? null;
+  const outTool = m?.authorAsked ? null : answer?.choice?.onlyWhenOut ?? null;
   const missing = outTool === 'Codex' && !onPath('codex');
   const watched = missing || (outTool !== null && list(needs.usage).some((e) => toolOf(e) === outTool));
-  if (missing) add(rest, 'fallback ' + m.name, () => pass('Codex executable is missing'));
+  if (missing) add(rest, 'fallback ' + answer.choice.model, () => pass('Codex executable is missing'));
   const unattended = mode === 'unattended' || needs.run?.unattended === true;
   if (m) add(rest, `model ${m.tier} ${m.role}, attempt ${m.attempt ?? 1}`, () => modelCheck(m, answer, loaded, watched));
   // The steps of a run cost at least the table's cost per step each, in the model's tool's windows.
-  const cost = answer?.choice?.costPerStep;
+  const choice = answer?.choice;
+  const custom = m?.authorAsked && choice && !matchesChoice(m, choice, loaded.picker);
+  const cost = custom ? undefined : choice?.costPerStep;
   const fromTable = needs.steps && cost !== undefined
     ? { tool: answer.choice.tool, percent: cost * needs.steps, basis: `${needs.steps} steps × ${shownPercent(cost)} % per step, from the role table` }
     : null;
   let condition = null;
   const windows = list(needs.usage);
+  const forModel = (window) => !window.tool || toolOf(window) === toolOf(m);
+  if (custom && !windows.some(forModel)) {
+    add(rest, 'usage ' + m.tool, () => (unattended ? fail : warn)('the step estimate is unknown', 'set estimateHigh in a usage window for ' + m.tool));
+  }
   for (const [index, window] of windows.entries()) {
     const first = index === 0;
     const weekChecked = window.tool?.toLowerCase() === 'codex' && window.pattern?.includes('5-hour window')
       && windows.some((other) => other !== window && other.tool?.toLowerCase() === 'codex'
         && other.command === window.command && other.pattern?.includes('weekly window'));
-    const e = { ...window, weekChecked };
+    const e = { ...window, weekChecked, custom: custom && forModel(window) };
     const own = fromTable && toolOf(e) === fromTable.tool ? fromTable : null;
     if (outTool && toolOf(e) === outTool) {
       if (missing) continue;
@@ -654,7 +675,7 @@ function planChecks(needs, mode, ctx, state, usedOverride, loaded) {
     }
     add(rest, `usage ${e.name ?? 'window'}`, () => usageWindow(e, first ? usedOverride : undefined, unattended, first, own));
   }
-  if (condition) add(rest, `fallback ${m.name}`, () => fallbackCheck(condition));
+  if (condition) add(rest, `fallback ${answer.choice.model}`, () => fallbackCheck(condition));
   if (unattended) add(rest, 'run limits', () => runLimits(needs.run ?? {}));
   if (needs.sleep === true || unattended) add(rest, 'sleep', () => sleepSettings());
   if (needs.gate) {
@@ -717,7 +738,7 @@ const SHAPES = {
   gate: { short: 'command', fields: { command: 'string', cwd: 'string', timeoutMinutes: 'positive', allowFail: 'boolean' }, required: ['command'] },
   usage: { list: true, fields: { name: 'string', tool: 'string', usedPercent: 'percent', command: 'string', pattern: 'pattern', fullPattern: 'regex', timeoutSeconds: 'positive', estimateHigh: 'number', reserve: 'number' }, without: { usedPercent: ['command', 'timeoutSeconds', 'fullPattern'] }, needs: { fullPattern: 'command' } },
   run: { fields: { unattended: 'boolean', deadlineMinutes: 'number', idleExitMinutes: 'number' } },
-  model: { fields: { tier: 'tier', role: 'role', tool: 'string', attempt: 'count', name: 'string', effort: 'string', account: 'string', reading: 'string', estimateHigh: 'percent', reserve: 'percent' }, required: ['tier', 'role', 'tool', 'name'] },
+  model: { fields: { tier: 'tier', role: 'role', tool: 'string', attempt: 'count', name: 'string', effort: 'string', authorAsked: 'true' }, required: ['tier', 'role', 'tool', 'name'] },
 };
 
 const squash = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -741,6 +762,8 @@ function fieldProblem(type, value) {
       return typeof value === 'number' && Number.isFinite(value) && value > 0 ? null : 'a number above 0';
     case 'words':
       return Array.isArray(value) && value.length > 0 && value.every(isString) ? null : 'a list of words, such as ["uv", "--version"]';
+    case 'true':
+      return value === true ? null : 'true';
     case 'boolean':
       return typeof value === 'boolean' ? null : 'true or false';
     case 'strings':

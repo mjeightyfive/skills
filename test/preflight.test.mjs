@@ -17,6 +17,7 @@ const DIR = mkdtempSync(join(tmpdir(), 'preflight-test-'));
 after(() => rmSync(DIR, { recursive: true, force: true }));
 // Give installed-tool cases the same PATH on machines without Codex.
 symlinkSync(process.execPath, join(DIR, 'codex'));
+symlinkSync(process.execPath, join(DIR, 'claude'));
 let count = 0;
 
 /** Writes the needs file, runs the probe on it, and resolves to { code, out }. */
@@ -967,6 +968,68 @@ test('a weekly-only Pro reading lets a Codex step pass without a 5-hour window',
 });
 
 const claudePlan = { tier: 'deep', role: 'plan', tool: 'Claude Code', name: 'Opus 5.5', effort: 'extra-high' };
+const fablePlan = { ...claudePlan, name: 'Fable 5.2', effort: 'high' };
+
+test('Fable needs a request by name even when Codex is full', async () => {
+  const r = await probe({ model: fablePlan, usage: [{ tool: 'Codex', usedPercent: 95 }] });
+  assert.equal(r.code, 1, r.out);
+  assert.match(line(r.out, 'model deep plan'), /^FAIL .*Fable 5\.2 .*differs/);
+  assert.doesNotMatch(r.out, /PASS fallback Fable/);
+});
+
+test('authorAsked accepts only true', async () => {
+  for (const authorAsked of ['true', false, 1, null]) {
+    const r = await probe({ model: { ...fablePlan, authorAsked } });
+    assert.equal(r.code, 2, r.out);
+    assert.match(r.out, /model\.authorAsked must be true/);
+  }
+});
+
+test('authorAsked names the requested planner and table choice and still requires the tool', async () => {
+  const model = { ...fablePlan, authorAsked: true };
+  const r = await probe({ model });
+  assert.equal(r.code, 0, r.out);
+  assert.match(line(r.out, 'model deep plan'), /^PASS .*Fable 5\.2 high .*author asked for it by name.*Opus 5\.5 Extra High/);
+  assert.match(r.out, /estimate is unknown/);
+  const missing = await probe({ model }, [], { PATH: '/usr/bin:/bin' });
+  assert.equal(missing.code, 1, missing.out);
+  assert.match(missing.out, /FAIL .*claude/);
+});
+
+test('authorAsked checks the requested step estimate without borrowing the planner cost', async () => {
+  const model = { ...fablePlan, authorAsked: true };
+  const check = estimateHigh => probe({ model, steps: 100, usage: [{ tool: model.tool, usedPercent: 91, estimateHigh }] });
+  assert.equal((await check(0.5)).code, 0);
+  assert.equal((await check(1)).code, 1);
+  const unknown = await check();
+  assert.match(unknown.out, /WARN usage .*estimate is unknown/);
+});
+
+test('authorAsked with an unknown estimate fails once the reserve fills the window, or when unattended', async () => {
+  const model = { ...fablePlan, authorAsked: true };
+  const run = { unattended: true, deadlineMinutes: 60, idleExitMinutes: 3 };
+  const window = (usedPercent) => [{ name: 'claude week', tool: model.tool, usedPercent }];
+  assert.match(line((await probe({ model, usage: window(91.99) })).out, 'usage claude week'), /^WARN /);
+  assert.match(line((await probe({ model, usage: window(92) })).out, 'usage claude week'), /^FAIL .*estimate is unknown/);
+  assert.match(line((await probe({ model, usage: window(10), run })).out, 'usage claude week'), /^FAIL .*estimate is unknown/);
+  assert.match(line((await probe({ model, run })).out, 'usage Claude Code'), /^FAIL .*estimate is unknown/);
+});
+
+test('authorAsked does not wait for Codex to run out', async () => {
+  const r = await probe({ model: { ...fablePlan, authorAsked: true }, usage: [{ name: 'codex week', tool: 'Codex', usedPercent: 10 }] });
+  assert.equal(r.code, 0, r.out);
+  assert.match(line(r.out, 'usage codex week'), /^PASS /);
+  assert.doesNotMatch(r.out, /fallback/);
+});
+
+test('authorAsked picks the model but not a step the tables refuse', async () => {
+  const model = { tier: 'deep', role: 'execute', tool: 'Codex', name: 'gpt-6.3-astra', effort: 'high', authorAsked: true };
+  const r = await probe({ model });
+  assert.equal(r.code, 1, r.out);
+  assert.match(line(r.out, 'model deep execute'), /^FAIL .*give no model for this step/);
+  assert.doesNotMatch(r.out, /estimate is unknown/);
+});
+
 test('missing Codex needs no probe and a planning estimate can fill an installed window', async () => {
   const missing = await probe({ model: claudePlan }, [], { PATH: '/usr/bin:/bin' });
   assert.equal(missing.code, 0, missing.out);
@@ -974,25 +1037,6 @@ test('missing Codex needs no probe and a planning estimate can fill an installed
   assert.equal((await probe({ model: claudePlan, usage })).code, 0);
   usage[0].usedPercent = 87.99;
   assert.equal((await probe({ model: claudePlan, usage })).code, 1);
-});
-
-test('Fable needs a fresh account and room in each included window', async () => {
-  const reading = join(DIR, 'account.json');
-  const model = { ...claudePlan, name: 'Fable 5.2', effort: 'high', reading, account: 'current', estimateHigh: 4, reserve: 8 };
-  const usage = [{ tool: 'Codex', usedPercent: 100 }];
-  const window = { usedPercent: 87.99, resetAt: new Date(Date.now() + 3600000).toISOString() };
-  const good = { account: 'current', readAt: new Date().toISOString(), weekly: window, fiveHour: window, fableWeekly: { ...window, included: true } };
-  writeFileSync(reading, JSON.stringify(good));
-  assert.equal((await probe({ model, usage })).code, 0);
-  const past = new Date(Date.now() - 10 * 60_000).toISOString();
-  for (const change of [{ account: 'old' }, { readAt: past }, { readAt: '2000-01-01' }, { credits: 100, fableWeekly: undefined },
-    { fableWeekly: { ...window, included: false } }, { fableWeekly: { ...good.fableWeekly, resetAt: '2000-01-01' } },
-    { fableWeekly: { ...good.fableWeekly, resetAt: past } },
-    ...['weekly', 'fiveHour', 'fableWeekly'].map(key => ({ [key]: { ...good[key], usedPercent: 88 } })), null]) {
-    writeFileSync(reading, change ? JSON.stringify({ ...good, ...change }) : '{');
-    assert.equal((await probe({ model, usage })).code, 1, JSON.stringify(change));
-    assert.equal((await probe({ model: { ...model, name: 'Opus 5.5', effort: 'extra-high' }, usage })).code, 0);
-  }
 });
 
 test('Mechanical validates both tools and preserves precision across many steps', async () => {

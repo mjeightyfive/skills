@@ -25,24 +25,11 @@
           "costPerStep": 0.7292981132075472
         },
         {
-          "model": "Fable 5.2",
-          "effort": "high",
-          "effortLabel": "High",
-          "tool": "Claude Code",
-          "when": "when Codex is missing or full and included Fable has room",
-          "fromAttempt": 1,
-          "onlyWhenOut": "Codex",
-          "requiresFable": true,
-          "provisional": false,
-          "score": 68.65,
-          "costPerStep": 1.7885095541401275
-        },
-        {
           "model": "Opus 5.5",
           "effort": "extra-high",
           "effortLabel": "Extra High",
           "tool": "Claude Code",
-          "when": "when Codex is missing or full without confirmed Fable capacity",
+          "when": "when Codex is missing or full",
           "fromAttempt": 1,
           "onlyWhenOut": "Codex",
           "provisional": false,

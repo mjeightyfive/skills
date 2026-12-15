@@ -246,7 +246,7 @@ function candidates(policy, livebench, board, warn) {
     return minimum && compareVersions(modelVersion(match[1] ?? match[4]), modelVersion(minimum)) >= 0;
   }
   for (const [model, meta] of Object.entries(models)) {
-    if ((supported(meta.livebench) || meta.livebench === 'claude-fable-5.2') && !entries.has(model)) {
+    if (supported(meta.livebench) && !entries.has(model)) {
       throw new Error('Missing CursorBench rows for ' + model);
     }
   }
@@ -285,7 +285,6 @@ function rank(a, b) {
 function choose(policy, livebench, entries, tier, list, rule, warn) {
   const { tool, fromAttempt, onlyWhenOut, role, model } = rule;
   const { tools, qualityFloor } = policy.routing;
-  if (list !== 'plan' && rule.requiresFable !== undefined) throw new Error('only a plan cell may set requiresFable');
   if (role !== undefined && (list !== 'plan' || role !== 'review')) throw new Error('only a plan cell may say "review"');
   if (fromAttempt !== undefined && (list !== 'execute' || !Number.isSafeInteger(fromAttempt) || fromAttempt < 2)) throw new Error('invalid fromAttempt ' + fromAttempt);
   if (onlyWhenOut !== undefined && !Object.hasOwn(tools, onlyWhenOut)) throw new Error(`invalid onlyWhenOut "${onlyWhenOut}"`);
@@ -295,7 +294,7 @@ function choose(policy, livebench, entries, tier, list, rule, warn) {
   if (!Object.hasOwn(tools, tool)) throw new Error(`unknown tool "${tool}"`);
   const pool = [];
   for (const entry of entries) {
-    if (entry.family === 'fable' && !rule.requiresFable) continue;
+    if (entry.family === 'fable') continue;
     const isDefault = entry.family === rule.defaultFamily;
     if (model ? entry.model !== model : !isDefault && !rule.families.includes(entry.family)) continue;
     const base = roleNumbers(policy, livebench, entry.model, basis, tool);
@@ -323,7 +322,7 @@ function choose(policy, livebench, entries, tier, list, rule, warn) {
   const floor = tier === 'mechanical' || model ? -Infinity : qualityFloor * Math.max(...pool.map(c => c.score));
   const winner = pool.filter(c => c.score >= floor).sort(rank)[0];
   const use = tier[0].toUpperCase() + tier.slice(1) + (role ? ' plan review' : list === 'plan' ? ' plans' : ' steps');
-  return { ...winner, role, fromAttempt, onlyWhenOut, requiresFable: rule.requiresFable, when: rule.when,
+  return { ...winner, role, fromAttempt, onlyWhenOut, when: rule.when,
     use: use + (rule.when ? ', ' + rule.when : '') };
 }
 
@@ -468,7 +467,6 @@ export function pickTable(policy, livebench, board) {
           when: cell.when ?? null,
           fromAttempt: cell.fromAttempt ?? 1,
           onlyWhenOut: cell.onlyWhenOut ?? null,
-          requiresFable: cell.requiresFable,
           provisional: Boolean(cell.standIn),
           score: cell.score,
           costPerStep: cell.quota,
@@ -910,7 +908,7 @@ export async function refreshModels({
     for (const [tier, slots] of Object.entries(table.tiers)) {
       for (const [role, choices] of Object.entries(slots)) {
         for (const choice of choices) {
-          const old = before?.tiers?.[tier]?.[role]?.find(c => c.tool === choice.tool && c.fromAttempt === choice.fromAttempt && c.requiresFable === choice.requiresFable);
+          const old = before?.tiers?.[tier]?.[role]?.find(c => c.tool === choice.tool && c.fromAttempt === choice.fromAttempt);
           if (show(old) !== show(choice) || old?.score !== choice.score || old?.costPerStep !== choice.costPerStep) log.log(`  ${tier} ${role} ${choice.tool} attempt ${choice.fromAttempt}: ${show(old)} → ${show(choice)}`);
         }
       }

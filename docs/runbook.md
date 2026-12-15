@@ -77,8 +77,7 @@ A mid-sized task is a feature or a fix across a few files.
 A large task spans several sessions or usage windows, or is hard to undo.
 
 1. Give the brief to Claude Code. Start the selected planner read-only.
-   When Codex is missing or full, Deep planning uses Fable 5.2 High only
-   with confirmed included capacity. Otherwise use Opus 5.5 Extra High in Claude Code.
+   When Codex is missing or full, Opus 5.5 Extra High writes the Deep plan in Claude Code.
 2. Answer up to four questions in one round. The same planner writes the plan
    and index under `plans/`. After two rounds without a new decision, it records
    the remaining options.

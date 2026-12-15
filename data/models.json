@@ -203,17 +203,9 @@
           },
           {
             "tool": "Claude Code",
-            "model": "Fable 5.2",
-            "effort": "high",
-            "when": "when Codex is missing or full and included Fable has room",
-            "onlyWhenOut": "Codex",
-            "requiresFable": true
-          },
-          {
-            "tool": "Claude Code",
             "model": "Opus 5.5",
             "effort": "extra-high",
-            "when": "when Codex is missing or full without confirmed Fable capacity",
+            "when": "when Codex is missing or full",
             "onlyWhenOut": "Codex"
           },
           {

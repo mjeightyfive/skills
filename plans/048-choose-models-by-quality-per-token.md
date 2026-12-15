@@ -33,6 +33,8 @@ This is a Standard task with two execution stages and a fresh review.
 | Steps 3–5 | done 2026-12-14; both sandbox-blocked preflight tests pass outside the sandbox | Both pickers, preflight and the instructions agree | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 1 / 3 / 6 | unknown | 0.5 to 6 min / 4 min 21 s | Picker, manual routes, sync, policy and offline checks passed. Two preflight tests need process lookup outside the sandbox. Usage guess, measured executor time range |
 | Review fixes | Checked in sandbox | All nine findings have fixes and checks | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 1 / 3 / 6 | unknown | 0.5 to 6 min / 4 min 15 s to focused checks | Usage guess. Tests failed with Fable exclusion, age, reset, percentage parsing, default effort, score bounds, executor validation, transcript, proposal and cost handling removed or changed. Offline generation, sync and session budgets passed. Two process checks need an unrestricted run. |
 | Step 6 | done 2026-12-14: a fresh review on Opus 5.5 found four blocking and three other problems; Codex fixed them in one more run, the reviewer confirmed each fix by disabling its check, and the Claude session fixed the last two (the estimates.md pointer, within the session budgets, and rounded preflight percentages). 492 of 492 | All checks pass and review findings are resolved | interactive | Opus 5.5 Medium (Claude Code, Max 5x) | 2 / 4 / 7 | unknown | 8 to 17 min / about 1 h 20 min, mostly the review | Guess scaled by 0.98 for usage and 0.42 for time | Guess scaled by 0.98 for usage and 0.42 for time |
+| Fable on request | done 2026-12-14: the author changed decision 3 after the build. Fable leaves automatic routing; without Codex a Deep plan uses Opus 5.5 Extra High. The Fable eligibility path and its three tests were removed. A fresh review on Opus 5.5 ran all 81 picker cases and found nothing blocking. 489 of 489 | Fable appears in no automatic route | executor | gpt-6.3-astra Medium (Codex, Pro 5x) | 1 / 2 / 4 | unknown | 0.5 to 6 min / about 8 min | Usage guess, measured executor time range |
+| Fable by name | done 2026-12-15: preflight accepts a model the author asked for by name when the needs file sets `model.authorAsked` to true. A request picks the model, not the step: a step the tables refuse still fails. An unknown estimate warns when attended and fails when unattended or when the reserve fills the window. A fresh review on Opus 5.5 found nothing blocking; its five findings were fixed or recorded, and each new test failed with its fix undone. 497 of 497 | Fable runs only with `authorAsked`, and preflight still checks its tool and usage | executor, then interactive fixes | gpt-6.3-astra Medium (Codex, Pro 5x), then Opus 5.5 Medium (Claude Code, Max 5x) | 1 / 2 / 4 | unknown | 0.5 to 6 min / about 40 min, mostly the review | Usage guess, measured executor time range |
 
 At planning time the Codex session reported 0% used, rounded, resetting 2026-12-21 at
 19:36 UTC. Both execution stages fit this week with a 15% shared-account reserve.
@@ -51,12 +53,11 @@ The author settled four choices.
    using the same rule as executors. Today gpt-6.3-astra High wins both Standard and
    Deep plans. Recompute both on refresh. This replaces plan 047's fixed Extra High
    effort for Deep plans.
-3. **Planning without Codex.** Standard uses Opus 5.5 High. Deep uses Fable 5.2 High
-   when the account has its own included Fable weekly allowance. Otherwise Deep uses
-   Opus 5.5 Extra High. In either case a fresh Opus 5.5 High session reviews the Deep
-   plan once.
-4. **Fable eligibility.** Fable 5.2 is for Deep planning only. Exclude it from every
-   executor pool, including retries.
+3. **Planning without Codex (changed on 2026-12-14).** “Use Fable only when I specifically ask for it. Do the else part by default.”
+   Standard uses Opus 5.5 High. Deep uses Opus 5.5 Extra High without an account
+   check. A fresh Opus 5.5 High session reviews the Deep plan once.
+4. **Automatic routing.** Exclude the Fable family from all automatic planning,
+   review and execution choices, including retries.
 
 The Claude status line already shows the current model and effort. Announce every handoff
 to Codex and every model change the session makes. An unchanged local step needs no announcement.
@@ -259,7 +260,7 @@ For Mechanical work, compare every eligible ratio. Preserve Haiku's `effort: nul
 in the generated table and picker JSON. Omit the effort argument at launch.
 
 Use `parseModelName()` and `classifyFamily()` on the exact base name. Fable has a null
-family in the saved CursorBench rows. Resolve its identity for the fixed planner route.
+family in the saved CursorBench rows. Exclude it from every automatic pool.
 Discover new supported versions from matching rows without changing a winner list.
 Report incomplete new candidates. Reject missing required rows, non-finite scores, invalid
 scales and missing or non-positive costs before replacing a usable snapshot.
@@ -286,7 +287,7 @@ Deep ranking must exclude it. Show this test failing with the floor applied to a
 Read the five generated files as buffers before and after a second offline run
 in the temporary checkout. Assert equal bytes for each file.
 
-### Step 3 — Choose a planner with the current account
+### Step 3 — Choose a planner when Codex is missing or full
 
 Update `pick()`, `parsePickArgs()`, `runPick()`, CLI help and preflight together.
 An explicit tool asks which route that tool offers. Before launch the coordinating
@@ -297,21 +298,14 @@ session checks the preferred tool and the limits in `executors.md`.
   unreadable usage response has unknown usage. Do not declare its allowance exhausted.
 - Keep the existing checks for an explicit limit and one full window. A missing Codex
   executable must not require a fabricated usage percentage or a successful Codex probe.
-- Pass a fresh reading of the current Claude account to the picker and preflight through
-  the same validated input. Require a distinct included Fable weekly limit, a future
-  reset and room in both that limit and the general Claude limits for the estimate
-  and reserve. Check again before launch and after any account change.
-- Missing, stale, malformed, exhausted or credit-only evidence selects Opus Extra High
-  for Deep planning. A plan name, model listing or credit balance proves nothing.
-  Never buy usage, make a trial request or cache account eligibility in generated files.
-  When no reliable reading exists, keep the Opus path usable and report that limitation.
+- In Claude Code, select Opus 5.5 High for Standard and Opus 5.5 Extra High for
+  Deep without checking the Claude account. Only an explicit request can select Fable.
 - Keep the single Deep review in its own slot. Always use a fresh Opus 5.5 High
   reviewer, including when Opus Extra High wrote the plan. A second review is refused.
 
 **Verify** — Run the routing command and the first two commands in Current state.
-Without Fable evidence they now exit 0 with Opus High and Opus Extra High respectively.
-The eligible account fixture selects Fable High for Deep planning alone. Omitting the
-tool returns gpt-6.3-astra High for both tiers with today's data.
+Both commands exit 0 with Opus 5.5 High and Opus 5.5 Extra High respectively.
+Omitting the tool returns gpt-6.3-astra High for both tiers with today's data.
 
 ### Step 4 — Keep Deep retries in Claude Code
 
@@ -345,7 +339,7 @@ Use these examples in `executors.md`.
 
 > Step 2 — gpt-6.3-astra Medium in Codex will generate the model tables.
 >
-> Step 3 — Opus 5.5 Extra High in Claude Code will plan because Codex is unavailable and Fable has no included allowance.
+> Step 3 — Opus 5.5 Extra High in Claude Code will plan because Codex is unavailable.
 
 Repeat the line for a new Codex handoff even if the choice is unchanged. Report a
 different actual model when discovered. The status line covers unchanged local work.
@@ -389,11 +383,11 @@ that pass either way and report why. Never relax a check to reach green.
 
 | Test file | Cases |
 |---|---|
-| `test/executor-ranking.test.mjs` | Test just below, at and above the floor for Standard, Standard retry, Deep and Deep retry. A cheaper candidate below the floor can win Mechanical on efficiency alone. Cover default effort, exact ties, missing costs, invalid scales and tiny positive quotas. Generate permutations to prove input order cannot change a winner. |
-| `test/models.test.mjs`, `test/livebench.test.mjs` | New supported version, score-only and effort-cost changes, real row replacing a stand-in, invalid refresh, repeated generation and agreement across all outputs. A winning Fable executor fixture must still be excluded. |
-| `test/pick-model.test.mjs` | Source and installed pickers agree in text and JSON. Both Codex plans can change effort. Exercise absent and included Fable, the two Opus efforts, exactly one review, attempts 1–3, unknown tools and malformed arguments. |
+| `test/executor-ranking.test.mjs` | Test just below, at and above the floor for Standard, Standard retry, Deep and Deep retry. A cheaper candidate below the floor can win Mechanical on efficiency alone. Cover default effort, exact ties, missing costs, invalid scales and tiny positive quotas. Generate permutations to prove input order cannot change a winner. Reject a fixed Fable planner and exclude Fable even when it would win execution. |
+| `test/models.test.mjs`, `test/livebench.test.mjs` | New supported version, score-only and effort-cost changes, real row replacing a stand-in, invalid refresh, repeated generation and agreement across all outputs. |
+| `test/pick-model.test.mjs` | Source and installed pickers agree in text and JSON. Both Codex plans can change effort. Exercise both Opus planning efforts, exactly one review, attempts 1–3, unknown tools and malformed arguments. |
 | `test/pick-model.test.mjs`, `test/preflight.test.mjs` | Check both Mechanical winners in Step 4. On Claude Code, accept Haiku 5.5 with effort omitted from the needs file. Reject Haiku with an explicit effort and Opus 5.5 Low for that saved-data slot. |
-| `test/preflight.test.mjs` | Missing executable, full, available and unknown windows, reserve boundary, stale or switched account, credits only, interrupted reading, exhausted Fable, wrong model or effort and precision across many steps. |
+| `test/preflight.test.mjs` | Missing executable, full, available and unknown windows, reserve boundary, wrong model or effort and precision across many steps. |
 | `test/agents-md.test.mjs` | A synced policy carries the handoff and model-change rule. Check an example transcript for repeated Codex handoffs and an unchanged local step during review. |
 
 For the differential test, normalise display precision and compare unchanged routes,
@@ -411,7 +405,7 @@ Record the result of each command from Commands you will need before checking it
   The four Standard and Deep execution pools enforce the 90% minimum.
 - [x] Both Mechanical commands in Step 4 exit 0 and return gpt-6.3-astra Low in
   Codex and Haiku 5.5 with null effort in Claude Code. Preflight rejects Opus 5.5 Low for that slot.
-- [x] **Routing and checks before launch** exits 0 for both pickers, the account cases,
+- [x] **Routing and checks before launch** exits 0 for both pickers, both Opus planning efforts,
   the separate Deep review and the refusal of every Deep Codex execution attempt.
 - [x] **Check the policy** and **Policy tests** both exit 0 for the synced rule and its triggers.
 - [x] **All repository checks** exits 0. The Step 1 record lists the original failure
@@ -426,7 +420,7 @@ Record the result of each command from Commands you will need before checking it
 Stop if the code has drifted from Current state or a required edit falls outside Scope.
 Stop if no safe route exists, permissions must change or a check still fails after three rounds of fixes.
 Stop if a required winner cannot be launched at its stated effort or the data cannot
-distinguish two model versions. A missing Fable reading alone uses the Opus fallback.
+distinguish two model versions.
 Never infer paid access or change account settings to continue.
 
 ## Maintenance notes

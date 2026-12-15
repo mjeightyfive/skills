@@ -22,11 +22,10 @@ Snapshot of 2026-12-08. Score averages the LiveBench role score and CursorBench 
 | Role | # | Model | Tool | Use when | Score | Quota |
 |---|---|---|---|---|---|---|
 | Planner | 1 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Deep plans | 68.81, provisional | 0.7293% per plan |
-| Planner | 2 | Fable 5.2 High | Claude Code (Max 5x) | Deep plans, when Codex is missing or full and included Fable has room | 68.65 | 1.7885% per plan |
-| Planner | 3 | Opus 5.5 Extra High | Claude Code (Max 5x) | Deep plans, when Codex is missing or full without confirmed Fable capacity | 63.22 | 2.2065% per plan |
-| Planner | 4 | Opus 5.5 High | Claude Code (Max 5x) | Deep plan review, to review once | 62.12 | 1.3057% per plan |
-| Planner | 5 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Standard plans | 68.81, provisional | 0.7293% per plan |
-| Planner | 6 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, when Codex is missing or full | 62.12 | 1.3057% per plan |
+| Planner | 2 | Opus 5.5 Extra High | Claude Code (Max 5x) | Deep plans, when Codex is missing or full | 63.22 | 2.2065% per plan |
+| Planner | 3 | Opus 5.5 High | Claude Code (Max 5x) | Deep plan review, to review once | 62.12 | 1.3057% per plan |
+| Planner | 4 | gpt-6.3-astra High | Codex (ChatGPT Pro 5x) | Standard plans | 68.81, provisional | 0.7293% per plan |
+| Planner | 5 | Opus 5.5 High | Claude Code (Max 5x) | Standard plans, when Codex is missing or full | 62.12 | 1.3057% per plan |
 | Executor | 1 | Opus 5.5 High | Claude Code (Max 5x) | Deep steps | 67.17 | 1.2594% per coding step |
 | Executor | 2 | Opus 5.5 Extra High | Claude Code (Max 5x) | Deep steps, after two failed tries | 68.27 | 2.1283% per coding step |
 | Executor | 3 | gpt-6.3-astra Medium | Codex (ChatGPT Pro 5x) | Standard steps | 72.48, provisional | 0.2443% per coding step |
@@ -44,7 +43,7 @@ By tier:
 
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | gpt-6.3-astra High (Codex) · Fable 5.2 High (Claude Code, when Codex is missing or full and included Fable has room) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full without confirmed Fable capacity) · Opus 5.5 High (Claude Code, to review once) | Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging that resists a first guess, work that is hard to undo | gpt-6.3-astra High (Codex) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full) · Opus 5.5 High (Claude Code, to review once) | Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries) |
 | Standard | Feature work against a clear spec, a contained fix, a review | gpt-6.3-astra High (Codex) · Opus 5.5 High (Claude Code, when Codex is missing or full) | gpt-6.3-astra Medium (Codex) · Opus 5.5 Medium (Claude Code, when Codex is missing or full) · gpt-6.3-astra High (Codex, after two failed tries) · Opus 5.5 High (Claude Code, after two failed tries when Codex is missing or full) |
 | Mechanical | Renames, file moves, config edits, executing an already-written plan | none: the plan is already written | gpt-6.3-astra Low (Codex) · Haiku 5.5 (Claude Code) |
 

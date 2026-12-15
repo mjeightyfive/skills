@@ -4,8 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadLiveBench, loadPolicy, loadSnapshot, pickTable, roleNumbers, routingCells } from '../bin/models.mjs';
@@ -34,6 +33,14 @@ function cost(model, role, tool, effort) {
   const price = level => prices.find(row => row.name.startsWith(name + ' ') && row.effort === level).cost;
   return base * (price(effort) / price('high'));
 }
+
+test('the picker rejects removed usage options', () => {
+  for (const option of ['--reading', '--account', '--estimate-high', '--reserve']) {
+    const r = run(SCRIPT, ['--tier', 'deep', '--role', 'plan', '--tool', 'Claude Code', option, '1']);
+    assert.equal(r.code, 2, option);
+    assert.ok(r.err.includes('unknown argument ' + option), r.err);
+  }
+});
 
 test('each tier and role gets the model, effort, tool and cost the tables give it', () => {
   const cases = [
@@ -165,8 +172,7 @@ test('after two failed tries a Deep step goes to the retry row only, and a plan 
   assert.match(again.err, /refused: Deep: the table reviews a plan once/);
 });
 
-test('every cell of the effort table can be picked with its own tool', t => {
-  const evidence = reading(t);
+test('every cell of the effort table can be picked with its own tool', () => {
   const cells = routingCells(policy);
   for (const tier of ['deep', 'standard', 'mechanical']) {
     const listed = { execute: cells[tier].execute.split(' · '), plan: cells[tier].plan.startsWith('none') ? [] : cells[tier].plan.split(' · ') };
@@ -174,7 +180,7 @@ test('every cell of the effort table can be picked with its own tool', t => {
     for (const role of ['plan', 'review', 'execute']) {
       for (const tool of ['Claude Code', 'Codex']) {
         for (const attempt of ['1', '2', '3']) {
-          const r = cli('--tier', tier, '--role', role, '--tool', tool, '--attempt', attempt, ...(attempt === '2' ? evidence : []));
+          const r = cli('--tier', tier, '--role', role, '--tool', tool, '--attempt', attempt);
           const fields = Object.fromEntries(r.out.split('\n').filter(Boolean).map((l) => l.split(/: (.*)/s).slice(0, 2)));
           if (r.code !== 0) continue;
           const label = { xhigh: 'Extra High', high: 'High' }[fields.effort] ?? fields.effort;
@@ -203,27 +209,14 @@ test('the planner script prints Codex effort values for both tiers', () => {
   }
 });
 
-function reading(t) {
-  const dir = mkdtempSync(join(tmpdir(), 'account-'));
-  t.after(() => rmSync(dir, { recursive: true, force: true }));
-  const file = join(dir, 'reading.json');
-  const window = { usedPercent: 20, resetAt: new Date(Date.now() + 3600000).toISOString() };
-  writeFileSync(file, JSON.stringify({ account: 'current', readAt: new Date().toISOString(), weekly: window, fiveHour: window, fableWeekly: { ...window, included: true } }));
-  return ['--reading', file, '--account', 'current', '--estimate-high', '4', '--reserve', '8'];
-}
-
-test('both pickers agree on Claude plans with and without included Fable', t => {
-  const evidence = reading(t);
-  for (const [tier, extra, model, effort] of [
-    ['deep', evidence, 'Fable 5.2', 'high'], ['standard', evidence, 'Opus 5.5', 'high'],
-    ['deep', [], 'Opus 5.5', 'extra-high'], ['standard', [], 'Opus 5.5', 'high'],
-  ]) {
-    const args = ['--tier', tier, '--role', 'plan', '--tool', 'Claude Code', ...extra];
+test('both pickers select Opus 5.5 Extra High for Deep Claude plans and High for Standard', () => {
+  for (const [tier, effort] of [['deep', 'extra-high'], ['standard', 'high']]) {
+    const args = ['--tier', tier, '--role', 'plan', '--tool', 'Claude Code'];
     assert.deepEqual(cli(...args), run(SCRIPT, args));
     const result = pickJson(SCRIPT, args);
     assert.deepEqual(result, pickJson(CLI, ['models', 'pick', ...args]));
     assert.equal(result.code, 0);
-    assert.equal(result.json.model, model);
+    assert.equal(result.json.model, 'Opus 5.5');
     assert.equal(result.json.effort, effort);
   }
 });
@@ -241,15 +234,3 @@ test('old routes and refusals survive except approved changes', () => {
     assert.equal(result.json.effort, effort ?? (code ? undefined : null));
   }
 });
-
-for (const flag of ['--estimate-high', '--reserve']) {
-  test(`both pickers reject malformed ${flag} percentages`, () => {
-    for (const value of ['-1', '4%', '100.01']) {
-      const args = ['--tier', 'deep', '--role', 'plan', flag, value];
-      for (const result of [run(SCRIPT, args), cli(...args)]) {
-        assert.equal(result.code, 2, result.err);
-        assert.ok(result.err.includes(flag + ' needs a percentage'), result.err);
-      }
-    }
-  });
-}

@@ -28,7 +28,7 @@ Step 1 — gpt-6.3-astra Medium in Codex will check the inputs.
 
 Step 2 — gpt-6.3-astra Medium in Codex will generate the model tables.
 
-Step 3 — Opus 5.5 Extra High in Claude Code will plan because Codex is unavailable and Fable has no included allowance.
+Step 3 — Opus 5.5 Extra High in Claude Code will plan because Codex is unavailable.
 
 Report a different actual model as soon as you see it. The status line covers
 unchanged local steps. For example, a local review on the same model needs no announcement.
@@ -105,12 +105,9 @@ An explicit --tool shows that tool's route. Use the selected model and
 effort for both launch and resume, including xhigh for Codex Extra High.
 
 If Codex is missing or full, pick --tool "Claude Code". Standard uses
-Opus 5.5 High. For Deep, pass --account <current-id> --reading <file>
---estimate-high <percent> --reserve <percent> from a fresh Claude usage
-reading as preflight/references/needs.md describes. Check again immediately
-before launch and after any account change. Without proof of included Fable
-capacity, report the limitation and use Opus 5.5 Extra High. Never infer
-access from a plan name, model list or credits, buy usage or try a paid call.
+Opus 5.5 High and Deep uses Opus 5.5 Extra High. Use Fable 5.2 only
+when the author asks for it by name. Then set model.authorAsked to true
+in the preflight needs file.
 Use PLAN IN CLAUDE CODE in prompts.md. The same planner drafts, receives
 the answers and edits only the plan and index. Send the one Deep review
 back to that planner.

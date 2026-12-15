@@ -142,12 +142,11 @@ test('a measured model wins an exact tie until the provisional model has its own
   assert.equal(plan().costPerStep, data.models['gpt-6.3-astra'].perSuccess.research / (p.routing.tools.Codex.weeklyApiDollars * 3) * 100);
 });
 
-test('an executor cannot opt into Fable', () => {
+test('a fixed Claude planner cannot opt into Fable', () => {
   const p = loadPolicy();
-  const rule = p.routing.tiers.deep.execute[0];
-  rule.families.push('fable');
-  rule.requiresFable = true;
-  assert.throws(() => pickTable(p, live), /requiresFable/);
+  const rule = p.routing.tiers.deep.plan.find(cell => cell.tool === 'Claude Code' && !cell.role);
+  rule.model = 'Fable 5.2';
+  assert.throws(() => pickTable(p, live), /No eligible planner for deep in Claude Code/);
 });
 
 for (const score of [-0.01, 5050]) {

@@ -371,7 +371,7 @@ test('the example repeats a Codex handoff and leaves unchanged local review to t
   assert.deepEqual(lines, [
     'Step 1 — gpt-6.3-astra Medium in Codex will check the inputs.',
     'Step 2 — gpt-6.3-astra Medium in Codex will generate the model tables.',
-    'Step 3 — Opus 5.5 Extra High in Claude Code will plan because Codex is unavailable and Fable has no included allowance.',
+    'Step 3 — Opus 5.5 Extra High in Claude Code will plan because Codex is unavailable.',
   ]);
   assert.match(transcript, /status line.*unchanged local steps.*local review on the same model needs no announcement/s);
 });

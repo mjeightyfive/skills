@@ -968,7 +968,7 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
           Fetch CursorBench and the newest LiveBench release, then rewrite model names,
           scores and quotas in this repo (source checkout only). --offline skips the
           fetch. --release <YYYYMMDD> names the LiveBench release instead of the newest.
-  ${c.cyan('models pick')} --tier <tier> --role plan|review|execute [--tool <tool>] [--attempt <n>] [--reading <file> --account <id> --estimate-high <percent> --reserve <percent>] [--json]
+  ${c.cyan('models pick')} --tier <tier> --role plan|review|execute [--tool <tool>] [--attempt <n>] [--json]
           Print the model, effort, tool and cost per step that the role tables give one
           step, or refuse with exit 1 and name the table's answer. Attempt 3 is a step
           that failed twice. Projects run .agents/skills/scope/scripts/pick-model.mjs.
@@ -1000,7 +1000,7 @@ ${c.bold('skills-setup')} — one curated skill set across every project and eve
 Profiles: ${Object.keys(MANIFEST.profiles).join(', ')}
 `;
 
-const PICK_USAGE = 'usage: skills-setup models pick --tier deep|standard|mechanical --role plan|review|execute [--tool <tool>] [--attempt <n>] [--reading <file> --account <id> --estimate-high <percent> --reserve <percent>] [--json]';
+const PICK_USAGE = 'usage: skills-setup models pick --tier deep|standard|mechanical --role plan|review|execute [--tool <tool>] [--attempt <n>] [--json]';
 
 // npm installs the command as a link, so compare real paths: resolve() does not follow links.
 const invokedDirectly = (() => {

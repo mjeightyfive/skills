@@ -27,7 +27,8 @@ recompute from both saved snapshots. Invalid data leaves the previous files in p
 
 Standard and Deep choices need 90% of the best quality in their pool.
 Mechanical has no minimum. The highest quality per percentage point of
-the week wins. Check the new routes and warnings before updating projects.
+the week wins. Fable stays out of every automatic route.
+Check the new routes and warnings before updating projects.
 
 When the newest release cannot be found, name it yourself. The release is the folder date under
 `https://livebench.ai/data/`:
