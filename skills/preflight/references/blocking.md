@@ -24,8 +24,8 @@ pattern, why, the step that needs it, and the exact command. Look for these:
   cannot tell what a project's own tool deletes, so read the plan for these.
 - **Git history, branches and uncommitted work**: `git clean`, `git rm`, `git branch -d`,
   `git push --delete`, `git push --force`, `git worktree remove`, `git stash drop`, and
-  commands that throw away uncommitted changes, such as `git reset --hard`, `git checkout -- .`
-  and `git restore .`.
+  commands that throw away uncommitted changes, such as `git reset --hard`, `git checkout -- .`,
+  `git checkout src/*.ts` and `git restore .`, and `git checkout -B`, which resets a branch.
 - **Anything on a service**, such as a release, a repository or a remote branch.
 
 Write `"deletes": []` only when the run deletes nothing at all, its own scratch files included.
@@ -63,14 +63,17 @@ probe reads:
 
 - **Every line of a shell code block**, one tagged `bash`, `sh`, `zsh`, `shell` or with no
   tag, also inside a list item or a quote. In a block that shows a terminal, tagged `console`,
-  `terminal` or `shell-session`, only the lines after a `$` or `%` prompt, or every line when
-  the block has no prompt. It does not read
+  `terminal` or `shell-session`, only the lines after a `$` or `%` prompt. When the block has no
+  prompt, it reads each line that starts with a command, a path, a test such as `[ -d x ]`, a
+  group such as `(rm -r x)`, or an `if` or `for` with its `then` or `do`. A line of output, such
+  as `[main 1a2b] Add` or `(node:42) Warning`, is skipped. It does not read
   `text` blocks or indented code, which usually show output: put commands the run must run in
   a shell block.
 - **Every inline code span that reads as a command**: a path to a program, such as
   `` `./deploy.sh` ``, or two words or more whose command this machine has, or that the
-  permissions or the needs file name, such as `` `uv run pytest` ``. A file path alone, such
-  as `` `./src/report.py` ``, is not a command.
+  permissions or the needs file name, such as `` `uv run pytest` ``. A program file alone, such
+  as `` `./src/report.py` `` or `` `tools/clean.py` ``, is a command only when a verb such as
+  run, rerun, start or call stands at most three words before it, and not after "not" or "never".
 - **A shell script named under `briefs`**, such as `run-step.sh`, whole. Name every script the
   run starts, because an allow rule for it lets the run do anything the script does. The
   script's lines run inside the one call that starts it, so they need no allow rule of their
@@ -81,14 +84,22 @@ probe reads:
   `nohup`, `time`, `timeout`, `nice`, `caffeinate`, `npx` or `sudo` and their options, and in a
   heredoc given to a shell or written to a `.sh` file, such as `bash <<'EOF'`.
 
-Any other heredoc body, such as a commit message, is not a command. A heredoc given to another
-program, such as `python3 -u - <<'EOF'` or `node --input-type=module <<'EOF'`, fails: the probe
-cannot read it. Put that script in a named file, or have the author read it and approve the
+Any other heredoc body, such as a commit message or the input of `node fill-rows.mjs <<'EOF'`,
+is not a command. A heredoc that another program runs as its script, such as
+`python3 -u - <<'EOF'` or `node --input-type=module <<'EOF'`, fails: the probe cannot read it. Put that script in a named file, or have the author read it and approve the
 exact command under `commands`. The probe checks each command it finds against the run's permissions:
 
 - An allow rule never covers a command with `$( )` or backticks in it, so put such a step in a
   named script and allow the script.
-- `cd` to a folder inside the working folder needs no rule.
+- `cd` to a folder inside the working folder needs no rule. A `cd` or `pushd` line stays in
+  force for the later lines of the same brief, as in a script. The probe looks up a path for
+  `git checkout` both there and in the run's own folder. After a `cd` into `$( )` or an
+  unknown variable, it cannot tell where a path points, so it counts a checkout of a plain
+  name as a delete. The same holds for `git -C "$REPO"`.
+- A publish is found by its subcommand, also through `pnpm exec`, `npx`, `yarn workspace` and a
+  tool's name, as in `pnpm changeset publish`. The word publish as a test name, such as
+  `npm test -- publish`, is no publish.
+- For a Codex run, a git write fails anywhere, inside a script given to a shell too.
 - Shell logic on a line of a code block, such as `for`, `if` or `[ -f x ]`, and a commit
   message in `$(cat <<'EOF')`, need rules that a headless run cannot safely be given. Put such
   steps in a named script, name it under `briefs`, and allow only that script.

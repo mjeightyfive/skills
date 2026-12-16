@@ -1407,3 +1407,167 @@ test('a backtick inside single quotes is no command substitution, and npx rimraf
   assert.doesNotMatch(r.out, /command git commit/);
   assert.match(line(r.out, 'command npx rimraf dist'), /^FAIL .*rimraf deletes files/);
 });
+
+/** Runs the probe on a brief in a folder of its own, with the files `files` names made in it. */
+function probeInFolder(name, lines, permissions, files = []) {
+  const folder = join(DIR, name);
+  for (const f of files) {
+    mkdirSync(join(folder, dirname(f)), { recursive: true });
+    writeFileSync(join(folder, f), '');
+  }
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'brief.md'), `${lines.join('\n')}\n`);
+  writeFileSync(join(folder, 'needs.json'), JSON.stringify({ permissions, briefs: ['brief.md'], deletes: [] }));
+  const r = spawnSync(process.execPath, [SCRIPT, 'needs.json'], { cwd: folder, encoding: 'utf8' });
+  return `${r.stdout}${r.stderr}`;
+}
+
+test('a Codex run fails on a git write inside a script given to a shell', () => {
+  const out = probeInFolder('codex-script-git', ['```bash', "bash <<'EOF'", 'git commit -am save', 'EOF', '```'], { tool: 'codex' });
+  assert.match(line(out, 'command git commit -am save'), /^FAIL .*keeps \.git read-only/);
+});
+
+test('git checkout of a glob, of a path after cd or -C, with -f, or with -B discards work', () => {
+  // The cd stays in force for the lines after it, as in a script, so it comes last.
+  const lines = ['```bash', 'git checkout src/*.ts', 'git -C pkg checkout lib/a.ts', 'git checkout -f -b fresh', 'git checkout -B main origin/main', 'git checkout -b feature origin/main', 'cd pkg && git checkout lib/a.ts', '```'];
+  const out = probeInFolder('checkout-forms', lines, claudeRun({ allow: ['Bash(git checkout:*)', 'Bash(git -C pkg checkout:*)'] }), ['pkg/lib/a.ts', 'src/b.ts']);
+  for (const label of ['git checkout src/*.ts', 'cd pkg && git checkout lib/a.ts', 'git -C pkg checkout lib/a.ts', 'git checkout -f -b fresh']) {
+    assert.match(line(out, `command ${label}`), /^FAIL .*git checkout discards uncommitted changes/, label);
+  }
+  assert.match(line(out, 'command git checkout -B main'), /^FAIL .*resets a branch/);
+  assert.doesNotMatch(out, /command git checkout -b feature/);
+});
+
+test('publishing through a workspace, exec or changeset needs the author\'s yes', () => {
+  const lines = ['```bash', 'pnpm changeset publish', 'yarn workspace pkg npm publish', 'pnpm --filter web exec npm publish', 'npm view pkg --tag publish', '```'];
+  const out = probeInFolder('publish-forms', lines, claudeRun({ allow: ['Bash(pnpm:*)', 'Bash(yarn:*)', 'Bash(npm view:*)'] }));
+  for (const label of ['pnpm changeset publish', 'yarn workspace pkg npm publish', 'pnpm --filter web exec npm publish']) {
+    assert.match(line(out, `command ${label}`), /^FAIL .*publishes a package/, label);
+  }
+  assert.doesNotMatch(out, /command npm view/);
+});
+
+test('an apostrophe inside double quotes does not hide $( ), and cd into $( ) needs a rule', () => {
+  const lines = ['```bash', 'echo "it\'s built on $(date)" \'done\'', 'cd "$(mktemp -d)"', '```'];
+  const out = probeInFolder('substitution-quotes', lines, claudeRun({ allow: ['Bash(echo:*)', 'Bash(date:*)', 'Bash(mktemp:*)'] }));
+  assert.match(line(out, 'command echo "it'), /^FAIL .*command substitution/);
+  assert.match(line(out, 'command cd "$(mktemp -d)"'), /^FAIL .*command substitution/);
+});
+
+test('a heredoc given to a named script file is data, and a run sentence makes a lone script path a command', () => {
+  const lines = ['```bash', "node scripts/fill.mjs <<'EOF'", '{"rows": 3}', 'EOF', '```', '', 'When done, run `./scripts/clean.py`.', '', 'The config lives in `./scripts/settings.py`.'];
+  const out = probeInFolder('script-file-heredoc', lines, claudeRun({ allow: ['Bash(node scripts/fill.mjs:*)'] }));
+  assert.doesNotMatch(out, /standard input/);
+  assert.match(line(out, 'command ./scripts/clean.py'), /^FAIL .*no allow rule covers/);
+  assert.doesNotMatch(out, /settings\.py/);
+});
+
+test('a terminal block of output alone names no command', () => {
+  const out = probeInFolder('console-output', ['The tests end like this:', '', '```console', '===== 12 passed in 0.4s =====', '```'], claudeRun());
+  assert.match(out, /preflight: ready/, out);
+});
+
+test('a program reading its script from a heredoc fails even after options with values', () => {
+  const lines = ['```bash', "python3 -W ignore - <<'EOF'", 'import shutil', 'EOF', "node --input-type module <<'EOF'", 'x()', 'EOF', "node -r ./setup.cjs <<'EOF'", 'y()', 'EOF', '```'];
+  const out = probeInFolder('program-heredoc-values', lines, claudeRun({ allow: ['Bash(node:*)', 'Bash(python3:*)'] }));
+  for (const label of ['python3 -W ignore -', 'node --input-type module', 'node -r ./setup.cjs']) {
+    assert.match(line(out, `command ${label}`), /^FAIL .*script on standard input/, label);
+  }
+});
+
+test('a terminal block with no prompt reads lines that start with shell syntax', () => {
+  const out = probeInFolder('console-syntax', ['```console', '[ -d build ] && rm -r build', 'if true; then git push; fi', '(rm -rf dist)', '```'], claudeRun());
+  assert.match(line(out, 'command [ -d build ]'), /^FAIL .*names a delete/);
+  assert.match(line(out, 'command if true'), /^FAIL .*pushes to a remote/);
+  assert.match(line(out, 'command (rm -rf dist)'), /^FAIL .*names a delete/);
+});
+
+test('git checkout after a cd line, with bundled -f, or in an unknown or chained -C folder discards work', () => {
+  const lines = ['```bash', 'cd pkg', 'git checkout lib/a.ts', '```', '', '```bash', 'git checkout -fb fresh', 'git -C "$REPO" checkout main', 'git -C pkg -C lib checkout a.ts', 'pushd pkg && git checkout lib/a.ts', '```'];
+  const out = probeInFolder('checkout-folders', lines, claudeRun({ allow: ['Bash(git:*)', 'Bash(pushd:*)'] }), ['pkg/lib/a.ts']);
+  for (const label of ['git checkout lib/a.ts', 'git checkout -fb fresh', 'git -C "$REPO" checkout main', 'git -C pkg -C lib checkout a.ts', 'pushd pkg && git checkout lib/a.ts']) {
+    assert.match(line(out, `command ${label}`), /^FAIL .*git checkout discards uncommitted changes/, label);
+  }
+});
+
+test('publish is read as a subcommand: test names stay quiet, and runners and scoped packages are followed', () => {
+  const lines = ['```bash', 'pnpm --filter web test publish', 'npm test -- publish', 'pnpm --filter web exec vitest --testNamePattern publish', 'pnpm add publish',
+    'pnpm exec -- changeset publish', 'npx @changesets/cli publish', 'bun publish', 'python -m twine upload dist/x.whl', '```'];
+  const out = probeInFolder('publish-subcommand', lines, claudeRun({ allow: ['Bash(pnpm:*)', 'Bash(npm:*)', 'Bash(npx:*)', 'Bash(bun:*)', 'Bash(python:*)'] }));
+  for (const label of ['pnpm --filter web test publish', 'npm test -- publish', 'pnpm --filter web exec vitest', 'pnpm add publish']) assert.doesNotMatch(out, new RegExp(`command ${label.replace(/[-]/g, '\\-')}`), label);
+  for (const label of ['pnpm exec -- changeset publish', 'npx @changesets/cli publish', 'bun publish', 'python -m twine upload']) {
+    assert.match(line(out, `command ${label}`), /^FAIL .*publishes a package/, label);
+  }
+});
+
+test('a $\'...\' quote does not hide a substitution after it', () => {
+  const out = probeInFolder('dollar-quote', ['```bash', "echo $'it\\'s' $(date)", '```'], claudeRun({ allow: ['Bash(echo:*)', 'Bash(date:*)'] }));
+  assert.match(line(out, 'command echo $'), /^FAIL .*command substitution/);
+});
+
+test('a lone program file is a command only when a run verb stands just before it', () => {
+  const lines = ['Run the tests, then read `./src/report.py`.', '', 'Rerun `./scripts/rerun.py`.', '', 'Run `scripts/clean2.py`.'];
+  const out = probeInFolder('run-verb', lines, claudeRun());
+  assert.doesNotMatch(out, /report\.py/);
+  assert.match(line(out, 'command ./scripts/rerun.py'), /^FAIL /);
+  assert.match(line(out, 'command scripts/clean2.py'), /^FAIL /);
+});
+
+test('a large brief with many code spans is read in linear time', () => {
+  const lines = Array.from({ length: 40000 }, (_, i) => `Line ${i} mentions \`foo${i}\` and more text here so it is long.`);
+  const started = Date.now();
+  const out = probeInFolder('many-spans', lines, claudeRun());
+  assert.match(out, /preflight: ready/);
+  assert.ok(Date.now() - started < 3000, `took ${Date.now() - started} ms`);
+});
+
+test('publish is found after options with values, through run scripts, nx, uv, versions and package flags', () => {
+  const lines = ['```bash', 'pnpm --reporter silent publish', 'pnpm nx release publish', 'npm run publish', 'npx lerna@8 publish', 'npx -p @changesets/cli changeset publish',
+    'uv run twine upload dist/x.whl', 'uvx twine upload dist/x.whl', 'python -m twine --verbose upload dist/x.whl', 'pnpm --filter web test publish', 'npm view publish', '```'];
+  const out = probeInFolder('publish-more', lines, claudeRun({ allow: ['Bash(pnpm:*)', 'Bash(npm:*)', 'Bash(npx:*)', 'Bash(uv:*)', 'Bash(uvx:*)', 'Bash(python:*)'] }));
+  for (const label of ['pnpm --reporter silent publish', 'pnpm nx release publish', 'npm run publish', 'npx lerna@8 publish', 'npx -p @changesets/cli changeset publish', 'uv run twine upload', 'uvx twine upload', 'python -m twine --verbose upload']) {
+    assert.match(line(out, `command ${label}`), /^FAIL .*publishes a package/, label);
+  }
+  assert.doesNotMatch(out, /command pnpm --filter web test publish|command npm view publish/);
+});
+
+test('terminal output that looks like a group, a test or a path stays quiet', () => {
+  const lines = ['```console', '[main 1a2b3c4] Add the parser', ' ! [rejected] main -> main', '(node:4242) Warning: something', '{', '  "name": "web"', '}', '[INFO] done', '[1/3] Building', '...', '.venv created', 'if all is well the run ends here', 'export done', '```'];
+  const out = probeInFolder('console-quiet', lines, claudeRun());
+  assert.match(out, /preflight: ready/, out);
+});
+
+test('a branch name bundled after -b is no -f, -I is a plain Python flag, and = options still load code', () => {
+  const lines = ['```bash', 'git checkout -bfoo', "python3 -I fill.py <<'EOF'", 'a,b', 'EOF', "node --require=./s.cjs fill.mjs <<'EOF'", 'x', 'EOF', '```'];
+  const out = probeInFolder('flag-forms', lines, claudeRun({ allow: ['Bash(git checkout:*)', 'Bash(python3:*)', 'Bash(node:*)'] }));
+  assert.doesNotMatch(out, /command git checkout -bfoo|command python3 -I/);
+  assert.match(line(out, 'command node --require=./s.cjs'), /^FAIL .*script on standard input/);
+});
+
+test('a program file after not run, or after a verb that does not run it, is no command', () => {
+  const out = probeInFolder('run-verb-negative', ['Do not run `scripts/x.py`.', '', 'Never call `./scripts/y.py` by hand.'], claudeRun());
+  assert.match(out, /preflight: ready/, out);
+});
+
+test('the same command after a cd is checked again in the new folder', () => {
+  const out = probeInFolder('repeat-after-cd', ['```bash', 'git checkout a.ts', 'cd src', 'git checkout a.ts', '```'], claudeRun({ allow: ['Bash(git checkout:*)'] }), ['src/a.ts']);
+  assert.match(line(out, 'command git checkout a.ts'), /^FAIL .*brief\.md:4 names a delete/);
+});
+
+test('a run verb followed by punctuation or a few words still runs the program file', () => {
+  const out = probeInFolder('run-verb-punctuation', ['Run: `./scripts/clean.py`.', '', 'Run **`./scripts/wipe.py`**.', '', 'Run (`./scripts/tidy.py`).', '', 'Run the cleanup script `./scripts/purge.py`.'], claudeRun());
+  for (const name of ['clean', 'wipe', 'tidy', 'purge']) assert.match(line(out, `command ./scripts/${name}.py`), /^FAIL /, name);
+});
+
+test('publish after several options with values is found, and a flag before a subcommand hides no argument', () => {
+  const lines = ['```bash', 'npm --tag next --access public publish', 'npm --json view publish', 'npm -g ls publish', 'pnpm -r test publish', 'npm -D install publish', '```'];
+  const out = probeInFolder('publish-flags', lines, claudeRun({ allow: ['Bash(npm:*)', 'Bash(pnpm:*)'] }));
+  assert.match(line(out, 'command npm --tag next --access public publish'), /^FAIL .*publishes a package/);
+  for (const label of ['npm --json view', 'npm -g ls', 'pnpm -r test', 'npm -D install']) assert.doesNotMatch(out, new RegExp(`command ${label}`), label);
+});
+
+test('a terminal block with no prompt reads source, dot, variable and arithmetic lines', () => {
+  const lines = ['```console', 'source ./env.sh', '. ./env2.sh', '"$HOME"/bin/x.sh', '${BIN:-./bin}/y.sh', '((n++)); rm -rf dist', '```'];
+  const out = probeInFolder('console-shell', lines, claudeRun());
+  for (const label of ['source ./env.sh', '. ./env2.sh', '"$HOME"/bin/x.sh', '${BIN:-./bin}/y.sh', '((n++)); rm -rf dist']) assert.match(line(out, `command ${label}`), /^FAIL /, label);
+});

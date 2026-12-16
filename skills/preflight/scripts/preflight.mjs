@@ -604,6 +604,11 @@ const SHELL_FENCES = ['', 'bash', 'sh', 'zsh', 'shell'];
 // Blocks that show a terminal: only the lines after a $ or % prompt are commands.
 const PROMPT_FENCES = ['console', 'terminal', 'shell-session', 'sh-session', 'bash-session', 'shellsession'];
 const SCRIPT_FILE = /\.(sh|bash|zsh)$/;
+// A line of a terminal block that reads as shell code: a test, a path, a variable assignment, or a
+// loop or if with its then or do. Output such as [main 1a2b] Add, (node:42) or ... is not.
+const SHELL_START = /^(\[\[? |\(\(|(source|\.) \S|"?\$[\w{(]|["']?(\$\{?\w+\}?|~|\.{1,2})?\/[\w.-]|export [A-Za-z_]\w*=|(if|while|until) .*;\s*(then|do)\b|for \w+ in .*;\s*do\b|case .* in\b)/;
+// A group or negation, ( { or !, that holds a command.
+const GROUP_START = /^[({!]\s*/;
 const SHELLS = ['bash', 'sh', 'zsh', 'dash', 'ksh', 'fish'];
 const DELETE_TOOLS = ['rm', 'rmdir', 'unlink', 'trash', 'srm', 'shred', 'rimraf'];
 // Words that start a command even when this machine does not have them on its PATH.
@@ -636,7 +641,36 @@ function closingParen(text, open) {
   return text.length - 1;
 }
 
-const hasSubstitution = (part) => /\$\((?!\()|`|[<>]\(/.test(part.replace(/(?<!\$)'[^']*'/g, "''"));
+/** Whether a command holds $( ), backticks, <( ) or >( ) where the shell runs them: not inside single quotes. */
+function hasSubstitution(part) {
+  let quote = null;
+  for (let i = 0; i < part.length; i++) {
+    const ch = part[i];
+    if (quote === "'") {
+      if (ch === "'") quote = null;
+      continue;
+    }
+    // In $'...' a backslash escapes the next character, \' included.
+    if (quote === "$'") {
+      if (ch === '\\') i++;
+      else if (ch === "'") quote = null;
+      continue;
+    }
+    if (quote === null && ch === '$' && part[i + 1] === "'") {
+      quote = "$'";
+      i++;
+      continue;
+    }
+    if (ch === '\\') {
+      i++;
+      continue;
+    }
+    if (ch === '"') quote = quote === '"' ? null : '"';
+    else if (ch === "'" && quote === null) quote = "'";
+    else if (ch === '`' || (ch === '$' && part[i + 1] === '(' && part[i + 2] !== '(') || ((ch === '<' || ch === '>') && part[i + 1] === '(')) return true;
+  }
+  return false;
+}
 
 /** Takes one layer of grouping off a command: a leading ( or {, and a ) that nothing opened. */
 function ungroup(part) {
@@ -805,14 +839,115 @@ function gitWrites({ sub, rest }) {
   return true;
 }
 
-/** What one command deletes, in words, or null. Discarding uncommitted work counts. */
-function deletes(part) {
+/**
+ * Whether a command publishes a package. The subcommand is the first word after the tool's own
+ * options, so uv run pytest -k publish is not. npm, pnpm and yarn reach another tool through exec,
+ * dlx, workspace and npm, as in pnpm --filter web exec npm publish, so the rest is read again.
+ */
+function publishesPackage(words, depth = 0) {
+  // A leading -- ends the runner's options, as in pnpm exec -- changeset publish.
+  const w = words[0] === '--' ? words.slice(1) : words;
+  // A scoped package keeps its whole name, and a version is dropped: @changesets/cli@latest.
+  const name = (w[0] ?? '').replace(/(.)@[^/]*$/, '$1');
+  const tool = name.startsWith('@') ? name : basename(name);
+  const twine = (from) => {
+    const rest = w.slice(from).filter((x) => !x.startsWith('-'));
+    return rest[0] === 'upload';
+  };
+  if (/^python[\d.]*$/.test(tool)) {
+    const m = w.indexOf('-m');
+    return m > 0 && w[m + 1] === 'twine' && twine(m + 2);
+  }
+  if (tool === 'twine') return twine(1);
+  // The subcommand is the first word after the tool's own options. An option this list does not
+  // know may take a value, as in npm --loglevel warn publish, so the word after that counts too.
+  const takesValue = ['--workspace', '-w', '--filter', '-F', '--prefix', '-C', '--dir', '--registry', '--directory', '--project', '--index', '--repository', '--cwd', '--loglevel', '--reporter', '-p', '--package', '--from', '--with'];
+  // A word after such an option that is no subcommand is its value, as in --tag next.
+  let sub = 1;
+  for (;;) {
+    let unsure = false;
+    while (w[sub]?.startsWith('-') && w[sub] !== '--') {
+      const known = takesValue.includes(w[sub]);
+      unsure = !known && !w[sub].includes('=');
+      sub += known ? 2 : 1;
+    }
+    if (w[sub] === '--') sub++;
+    else if (unsure && w[sub] !== undefined && w[sub + 1] !== undefined && !SUBCOMMANDS.has(w[sub])) {
+      sub++;
+      continue;
+    }
+    return publishesFrom(w, tool, sub, depth);
+  }
+}
+
+// Subcommands of npm, pnpm, yarn and bun, so the word after an unknown option is read rightly.
+const SUBCOMMANDS = new Set(('publish unpublish exec dlx x run run-script test t install i ci add remove rm uninstall update up upgrade view info show ' +
+  'ls list why explain outdated audit init create pack link unlink config cache version start build lint workspace workspaces npm ' +
+  'changeset nx lerna twine prune store dedupe rebuild fund search help login logout whoami owner dist-tag deprecate env bin root ' +
+  'prefix doctor import patch setup set plugin node tool').split(' '));
+
+/** Whether `tool` with the subcommand at `w[sub]` publishes, following runners such as exec. */
+function publishesFrom(w, tool, sub, depth) {
+  const word = w[sub];
+  const publishes = { npm: ['publish'], pnpm: ['publish'], yarn: ['publish'], bun: ['publish'], uv: ['publish'], poetry: ['publish'], cargo: ['publish'], gem: ['push'], changeset: ['publish'], '@changesets/cli': ['publish'], lerna: ['publish'], vsce: ['publish'], ovsx: ['publish'] };
+  if (publishes[tool]?.includes(word)) return true;
+  if (tool === 'nx' && word === 'release') return w.slice(sub + 1).includes('publish');
+  const runners = ['npm', 'pnpm', 'yarn', 'bun', 'npx', 'bunx', 'uv', 'uvx'];
+  if (depth > 3 || !runners.includes(tool)) return false;
+  // What runs next: the command after exec, dlx, x or uv run, a package script named publish, yarn
+  // npm publish, the command after yarn workspace <name> or workspaces foreach, or what npx runs.
+  const next = (from) => {
+    const rest = w.slice(from);
+    while (rest[0]?.startsWith('-')) rest.splice(0, ['-p', '--package', '--from', '--with'].includes(rest[0]) ? 2 : 1);
+    return publishesPackage(rest, depth + 1);
+  };
+  if (['exec', 'dlx', 'x'].includes(word) || (tool === 'uv' && ['run', 'tool'].includes(word))) return next(word === 'tool' ? sub + 2 : sub + 1);
+  if (['run', 'run-script'].includes(word)) return w.slice(sub + 1).find((x) => !x.startsWith('-')) === 'publish';
+  // pnpm, yarn and bun run a package's tool by its name, as in pnpm changeset publish.
+  if (['pnpm', 'yarn', 'bun'].includes(tool) && (publishes[word] || word === 'nx' || word === 'twine')) return next(sub);
+  if (tool === 'yarn' && word === 'npm') return w[sub + 1] === 'publish';
+  if (tool === 'yarn' && word === 'workspace') return publishesPackage(['yarn', ...w.slice(sub + 2)], depth + 1);
+  if (tool === 'yarn' && word === 'workspaces' && w[sub + 1] === 'foreach') return w.slice(sub + 2).includes('publish');
+  if (['npx', 'bunx', 'uvx'].includes(tool)) return next(sub);
+  return false;
+}
+
+/**
+ * What a command line deletes, reading each `cd` and `pushd` on the way so a relative path is looked
+ * up where it runs. `start` is the folder it starts in, or null when unknown; the result gives the
+ * folder it ends in, for the next line of the same block or script.
+ */
+function deletesIn(command, start = process.cwd()) {
+  let base = start;
+  // A cd the probe followed may not hold where the run is, as in a subshell or a later block, so
+  // each cd is also followed from the run's own folder, and a path is looked up in both.
+  let fromRun = process.cwd();
+  let removes = null;
+  for (const part of splitCommand(command)) {
+    const w = words(part);
+    if (['cd', 'pushd'].includes(w[0])) {
+      const target = w.length === 2 && !hasSubstitution(w[1]) ? expandPath(w[1]) : null;
+      base = target === null || base === null ? null : resolve(base, target);
+      fromRun = target === null ? null : resolve(process.cwd(), target);
+      continue;
+    }
+    if (w[0] === 'popd') base = null;
+    removes ??= deletes(part, [base, fromRun]);
+  }
+  return { removes, base };
+}
+
+/**
+ * What one command deletes, in words, or null. Discarding uncommitted work counts. `base` is the
+ * folder it runs in, or a list of folders it may run in; null marks one a `cd` made unknown.
+ */
+function deletes(part, base = process.cwd()) {
   const w = commandWords(part);
   const tool = (x) => DELETE_TOOLS.includes(basename(x ?? ''));
   if (tool(w[0])) return `${w[0]} deletes files`;
   if (w[0] === 'find' && w.includes('-delete')) return 'find -delete deletes files';
   // The command find -exec or xargs runs is read as a command of its own, sh -c '...' included.
-  const nested = (from) => from.length > 0 && splitCommand(from.join(' ')).some((p) => deletes(p));
+  const nested = (from) => from.length > 0 && splitCommand(from.join(' ')).some((p) => deletes(p, base));
   if (w[0] === 'find') {
     const at = w.findIndex((x) => ['-exec', '-execdir', '-ok', '-okdir'].includes(x));
     if (at >= 0 && (tool(w[at + 1]) || nested(w.slice(at + 1).filter((x) => !['{}', ';', '+'].includes(x))))) return 'find -exec deletes files';
@@ -829,6 +964,19 @@ function deletes(part) {
   if (!git) return null;
   const { sub, rest } = git;
   const has = (...flags) => rest.some((x) => flags.includes(x));
+  // git -C <folder> runs there; each -C is read from the one before, and an unknown folder makes it unknown.
+  // `base` may name more than one folder the command could run in, and the run's own folder counts too.
+  const folders = [...new Set([base, process.cwd()].flat())].map((start) => {
+    let where = start;
+    for (let i = 1; i < w.indexOf(sub); i++) {
+      if (w[i] !== '-C' || where === null) continue;
+      const folder = hasSubstitution(w[i + 1] ?? '') ? null : expandPath(w[i + 1] ?? '');
+      where = folder === null ? null : resolve(where, folder);
+    }
+    return where;
+  });
+  // A short flag counts also when bundled with others, as in -fb or -qf.
+  const short = (letter) => rest.some((x) => /^-[A-Za-z]+$/.test(x) && x.slice(1).replace(/([bB]).*$/, '$1').includes(letter));
   if (sub === 'clean' || sub === 'rm') return `git ${sub} deletes files`;
   if ((sub === 'branch' || sub === 'tag') && has('-d', '-D', '--delete')) return `git ${sub} deletes a ${sub}`;
   if (sub === 'push' && (has('-d', '--delete') || rest.some((x) => x.startsWith(':')))) return 'git push deletes a remote branch';
@@ -836,13 +984,19 @@ function deletes(part) {
   if (sub === 'worktree' && ['remove', 'prune'].includes(rest[0])) return 'git worktree deletes a worktree';
   if (sub === 'stash' && ['drop', 'clear'].includes(rest[0])) return 'git stash deletes stashed work';
   if (sub === 'reset' && has('--hard', '--merge', '--keep')) return 'git reset discards uncommitted changes';
-  // git checkout with a path, such as src/ or HEAD a.py, throws away changes to it; one plain name switches branch.
-  const operands = rest.filter((x) => !x.startsWith('-'));
-  // A new branch (-b) discards nothing. Otherwise an operand that is a file or folder here, or a
-  // second operand, is a path, so its changes are thrown away; one other name switches branch.
-  const newBranch = has('-b', '-B', '--orphan');
-  const isPath = (x) => existsSync(resolve(x.replace(/\/+$/, '') || '.'));
-  if (sub === 'checkout' && !newBranch && (has('--', '.', '-f', '--force') || rest.some((x) => x.startsWith('--pathspec')) || operands.length > 1 || operands.some(isPath))) return 'git checkout discards uncommitted changes';
+  if ((sub === 'checkout' && short('B')) || (sub === 'switch' && has('-C', '--force-create'))) return `git ${sub} resets a branch, which can drop its commits`;
+  if (sub === 'checkout') {
+    // -f throws changes away. -b <name> [<start>] only makes a branch. Otherwise a second operand, a
+    // glob, or an operand that is a file or folder where the command runs is a path, so its
+    // changes are thrown away; one other name switches branch. Where the folder is unknown, a
+    // plain name counts as a path.
+    if (short('f') || has('--force', '--', '.') || rest.some((x) => x.startsWith('--pathspec'))) return 'git checkout discards uncommitted changes';
+    if (!short('b') && !has('--orphan')) {
+      const operands = rest.filter((x) => !x.startsWith('-'));
+      const isPath = (x) => /[*?[]/.test(x) || folders.some((where) => where === null || existsSync(resolve(where, x.replace(/\/+$/, '') || '.')));
+      if (operands.length > 1 || operands.some(isPath)) return 'git checkout discards uncommitted changes';
+    }
+  }
   if (sub === 'update-ref' && has('-d', '--delete')) return 'git update-ref deletes a ref';
   if (sub === 'reflog' && ['expire', 'delete'].includes(rest[0])) return 'git reflog deletes history';
   if (sub === 'gc' && rest.some((x) => x.startsWith('--prune'))) return 'git gc --prune deletes unreachable objects';
@@ -892,12 +1046,8 @@ function reachesOutside(part) {
     if (writes[area]?.includes(action)) return `it changes GitHub (gh ${area} ${action})`;
     if (area === 'api' && (httpWrite(w) || w.some((x) => /^(-f|-F|--field|--raw-field|--input)/.test(x)))) return 'it writes through the GitHub API';
   }
-  // The subcommand is the first word after the tool's own options, such as pnpm -r publish.
-  const valueOptions = ['--workspace', '-w', '--filter', '-F', '--prefix', '-C', '--dir', '--registry', '--project', '--directory'];
-  let sub = 1;
-  while (w[sub]?.startsWith('-')) sub += valueOptions.includes(w[sub]) ? 2 : 1;
-  const publishes = { npm: ['publish'], pnpm: ['publish'], yarn: ['publish', 'npm'], uv: ['publish'], twine: ['upload'], cargo: ['publish'], gem: ['push'] };
-  if (publishes[w[0]]?.includes(w[sub])) return 'it publishes a package';
+  // The words as written too, because commandWords shortens npx @changesets/cli to cli.
+  if (publishesPackage(w) || publishesPackage(words(part))) return 'it publishes a package';
   if (w[0] === 'crontab' && !w.includes('-l')) return 'it changes a system setting';
   if (w[0] === 'docker' && ['push', 'login'].includes(w[1])) return 'it reaches a container registry';
   if (w[0] === 'vercel' || (w[0] === 'netlify' && ['deploy', 'env:set'].includes(w[1]))) return 'it deploys';
@@ -1050,7 +1200,7 @@ function verdict(command, permissions, rules, { exact = false } = {}) {
     }
     // Changing folder inside the working folder runs nothing; Claude Code lets it through.
     const cd = words(part);
-    const target = cd[0] === 'cd' && cd.length === 2 && !cd[1].startsWith('-') ? expandPath(cd[1]) : null;
+    const target = cd[0] === 'cd' && cd.length === 2 && !cd[1].startsWith('-') && !hasSubstitution(part) ? expandPath(cd[1]) : null;
     if (target !== null && (resolve(target) === process.cwd() || resolve(target).startsWith(`${process.cwd()}/`))) continue;
     const deny = rules.deny.find((r) => ruleCovers(r, part, true));
     if (deny) {
@@ -1119,17 +1269,35 @@ function sectionOf(text, section) {
 }
 
 /**
+ * Whether a program's arguments start a script file, such as fill.mjs in node --no-warnings fill.mjs,
+ * so a heredoc is that script's input. Only plain flags may come first: an option with a value,
+ * such as -r ./setup.cjs, --import tsx or -W ignore, may load code, and a lone - is the heredoc.
+ */
+function runsScriptFile(args) {
+  let i = args[0] === 'run' ? 1 : 0;
+  while (/^-[A-Za-z-]/.test(args[i] ?? '') && !/^-([cemrWX]|-(eval|print|require|import|loader|experimental-loader|input-type)(=.*)?)$/.test(args[i])) i++;
+  return /^[\w./~-]+\.(m?[jt]s|cjs|cts|py|rb|pl|php|lua|swift|R|r)$/.test(args[i] ?? '');
+}
+
+// A verb that runs what follows it, at most three words before the span, not after not or never.
+const RUN_VERB = /(?<!\b(?:not|never|n't)\s+)\b(re-?run|run|execute|start|launch|call|invoke)(s|ning)?\b[:\s]*(?:[^\s.!?]+\s+){0,3}[\s(*_"'[]*$/i;
+
+/**
  * Whether an inline code span reads as a command: a path to a program, such as ./deploy.sh, or two
  * words or more where the command that runs is one this machine has or the needs file or rules name.
  */
-function looksLikeCommand(span, known) {
+function looksLikeCommand(span, known, sentence = '') {
   const all = words(span);
   const name = all.find((x) => !/^[A-Za-z_]\w*=/.test(x)) ?? '';
   // A path with arguments is a command. A path alone is one only when it names a program: a shell
   // script, or a ./ file with no extension. ./src/report.py alone is a file the brief talks about.
   if (/^(\.{1,2}\/|\/|~\/)\S/.test(name)) {
-    return all.length > 1 || SCRIPT_FILE.test(name) || (/^\.{1,2}\//.test(name) && !basename(name).includes('.'));
+    if (all.length > 1 || SCRIPT_FILE.test(name) || (/^\.{1,2}\//.test(name) && !basename(name).includes('.'))) return true;
+    // A lone program file, such as ./scripts/clean.py, is a command when its sentence runs it.
+    return /\.(py|mjs|cjs|js|ts|rb|pl|php)$/.test(name) && RUN_VERB.test(sentence);
   }
+  // A program path with no ./, such as scripts/clean.py, also counts when the words before run it.
+  if (all.length === 1 && /^[\w.-]+(\/[\w.-]+)+\.(py|mjs|cjs|js|ts|rb|pl|php|sh)$/.test(name)) return RUN_VERB.test(sentence);
   if (all.length < 2) return false;
   const w = commandWords(span);
   if (!w[0] || !/^[a-z][a-z0-9._+-]*$/.test(w[0])) return false;
@@ -1158,7 +1326,12 @@ function heredocOf(line) {
     if (w.some((x) => SHELLS.includes(basename(x))) && !w.includes('-c')) script = 'shell';
     else if (/>\s*\S+\.(sh|bash|zsh)\b/.test(p)) script = 'shell';
     // Another program that reads a script, with or without options, such as node --input-type=module.
-    else if (!script && w.some((x) => /^(python[\d.]*|node|ruby|perl|php|deno|bun|osascript|swift|lua|Rscript)$/.test(basename(x)))) script = 'program';
+    // Another program that reads its script from the heredoc: no script file after its options, or
+    // a lone -, as in node --input-type=module or python3 -u -. node fill.mjs <<EOF gives fill.mjs data.
+    else if (!script) {
+      const at = w.findIndex((x) => /^(python[\d.]*|node|ruby|perl|php|deno|bun|osascript|swift|lua|Rscript)$/.test(basename(x)));
+      if (at >= 0 && !runsScriptFile(w.slice(at + 1))) script = 'program';
+    }
   }
   // The end line is the tag alone, or the tag and what closes the command, such as EOF)".
   return { script, end: new RegExp(`^${tag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w-])`) };
@@ -1214,6 +1387,12 @@ function commandsIn(text, firstLine, file, known) {
     pending = '';
   };
 
+  /** Whether a line starts with a command: a path, or a name this machine has or the needs file names. */
+  const startsWithCommand = (line) => {
+    const name = commandWords(line)[0] ?? '';
+    return /^(\.{0,2}\/|~\/)\S/.test(words(line).find((x) => !/^[A-Za-z_]\w*=/.test(x)) ?? '') || (/^[a-z][a-z0-9._+-]*$/.test(name) && (known.has(name) || onPath(name) !== null));
+  };
+
   /** Ends a block: a heredoc that never ends swallows nothing, so its lines are read as commands. */
   const endBlock = () => {
     if (fence?.prompt) {
@@ -1222,7 +1401,8 @@ function commandsIn(text, firstLine, file, known) {
       for (const s of shown) {
         const m = s.text.match(/^\s*[$%]\s+(.*)$/);
         if (m) shellLine(m[1], s.lineNo);
-        else if (!prompted || pending || heredoc) shellLine(s.text, s.lineNo);
+        // With no prompt, a line is a command when it starts with one; ===== 12 passed ===== is output.
+        else if (pending || heredoc || (!prompted && (startsWithCommand(s.text) || SHELL_START.test(s.text.trim()) || (GROUP_START.test(s.text.trim()) && startsWithCommand(s.text.trim().replace(GROUP_START, '')))))) shellLine(s.text, s.lineNo);
       }
     }
     if (heredoc) for (const h of held) push(h.text, h.lineNo);
@@ -1261,7 +1441,12 @@ function commandsIn(text, firstLine, file, known) {
   // A span opens with a run of backticks and closes with a run of the same length, as in markdown.
   for (const m of rest.matchAll(/(?<!`)(`+)(?!`)([\s\S]+?)(?<!`)\1(?!`)/g)) {
     const span = m[2].trim().replace(/\s+/g, ' ');
-    if (!looksLikeCommand(span, known)) continue;
+    // The sentence before the span, back to the last full stop or blank line.
+    // Only the last 300 characters are read. After a list joiner, as in run `a`, then `b`, the
+    // spans and joiners are dropped so the words before `a` count for `b` too.
+    const before = rest.slice(Math.max(0, m.index - 300), m.index).split(/[.!?](?:\s|$)|\n\s*\n/).pop();
+    const sentence = before.replace(/(`[^`]*`[\s,]*(?:(?:and|or|then)\s+)*)+$/, '');
+    if (!looksLikeCommand(span, known, sentence)) continue;
     const lineNo = firstLine + rest.slice(0, m.index).split('\n').length - 1;
     found.push({ command: span, where: `${file}:${lineNo}`, kind: 'inline' });
   }
@@ -1308,7 +1493,7 @@ function listedCommandCheck(entry, permissions, rules) {
     if (v.runs) return warn('the brief forbids it, but the run\'s permissions let it run', `add a deny rule for it, such as ${suggestRule(splitCommand(entry.command)[0] ?? entry.command, false)}, so a slip cannot run it`);
     return pass('forbidden, and the permissions refuse it');
   }
-  if (splitCommand(entry.command).some(deletes)) return fail('a delete listed under "commands"', 'list it under "deletes", with the path it deletes, why, the step and the author\'s words');
+  if (deletesIn(entry.command).removes) return fail('a delete listed under "commands"', 'list it under "deletes", with the path it deletes, why, the step and the author\'s words');
   const outside = splitCommand(entry.command).map(reachesOutside).find(Boolean);
   const reasons = [outside, v.runs ? null : v.why].filter(Boolean);
   if (reasons.length === 0) return pass(entry.approved ? 'approved, and the permissions let it run' : 'the permissions let it run, and it stays inside the project');
@@ -1346,8 +1531,15 @@ function briefCommandChecks(needs, rules) {
   const forbidden = list(needs.commands).filter((c) => c.forbidden);
   const seen = new Set();
   let quiet = 0;
+  // The folder each file's commands run in, moved by cd and pushd lines in code blocks and scripts.
+  const folders = new Map();
   for (const f of found) {
-    const key = `${f.kind} ${f.command}`;
+    const file = f.where.replace(/:\d+$/, '');
+    const start = folders.has(file) ? folders.get(file) : process.cwd();
+    // A span in prose is checked where the run starts and moves no folder.
+    const moved = f.opaque ? { removes: null, base: start } : deletesIn(f.command, f.kind === 'inline' ? process.cwd() : start);
+    if (f.kind !== 'inline') folders.set(file, moved.base);
+    const key = `${f.kind} ${f.command} ${start}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const label = `command ${f.command}`;
@@ -1363,10 +1555,11 @@ function briefCommandChecks(needs, rules) {
       continue;
     }
     const parts = splitCommand(f.command);
-    const removes = parts.map(deletes).find(Boolean);
+    const removes = moved.removes;
     const outside = parts.map(reachesOutside).find(Boolean);
     // A line of a script runs inside the call that starts the script, so only that call needs a rule.
-    const v = f.kind === 'script' ? { runs: true } : verdict(f.command, permissions, rules, { exact: Boolean(removes) });
+    // Codex has no allow rules, but its sandbox still refuses a git write inside a script.
+    const v = f.kind === 'script' && permissions.tool !== 'codex' ? { runs: true } : verdict(f.command, permissions, rules, { exact: Boolean(removes) });
     if (!removes && !outside && v.runs) {
       quiet++;
       continue;
