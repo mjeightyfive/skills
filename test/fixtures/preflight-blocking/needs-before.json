@@ -1,0 +1,10 @@
+{
+  "_about": "The first draft: the delete is listed but not yet put to the author.",
+  "run": { "unattended": true, "deadlineMinutes": 60, "idleExitMinutes": 3 },
+  "permissions": { "tool": "claude", "settings": ["settings.json"], "allow": ["Bash(uv run:*)"] },
+  "briefs": ["brief-before.md"],
+  "deletes": [
+    { "path": "$TMPDIR/report-fix/pytest", "why": "the test run leaves its temp folder there",
+      "step": "When done", "command": "rm -r \"$TMPDIR/report-fix/pytest\"" }
+  ]
+}

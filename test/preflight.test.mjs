@@ -33,6 +33,11 @@ function probe(needs, args = [], env = {}) {
   });
 }
 
+// An unattended needs file must also say what the run deletes and what it may run. These keys
+// say: nothing to delete, a brief that names no command, and no settings files, so other checks
+// stand alone.
+const NOTHING_BLOCKS = { permissions: { tool: 'claude', settings: [] }, briefs: [join(ROOT, 'test/fixtures/preflight-blocking/brief-quiet.md')], deletes: [] };
+
 const line = (out, label) => out.split('\n').find((l) => l.includes(label)) ?? '';
 const fixAfter = (out, label) => {
   const lines = out.split('\n');
@@ -376,7 +381,7 @@ test('a usage reading outside 0 to 100 gives no reading', async () => {
     assert.match(line(r.out, `usage ${name}`), new RegExp(`^WARN usage ${name}: ${name} unknown: reading out of range$`));
     assert.match(fixAfter(r.out, `usage ${name}`), /fix "pattern" so its group captures the used share/);
   }
-  const needs = (name, command) => ({ usage: { name, command, estimateHigh: 10 }, run: { deadlineMinutes: 60, idleExitMinutes: 3 } });
+  const needs = (name, command) => ({ usage: { name, command, estimateHigh: 10 }, run: { deadlineMinutes: 60, idleExitMinutes: 3 }, ...NOTHING_BLOCKS });
   const awake = fakePmset('pmset-awake-edges', 0, 'AC Power');
   const none = await probe(needs('w10', 'echo 0% used'), ['--mode', 'unattended'], awake);
   assert.match(line(none.out, 'usage w10'), /^PASS usage w10: w10 0 % used/);
@@ -393,7 +398,7 @@ test('a usage capture that is not a plain decimal is no match, even unattended',
     assert.match(line(r.out, `usage ${name}`), new RegExp(`^FAIL usage ${name}: ${name} unknown: no match in the command's output$`));
     assert.equal(r.code, 1, name);
   }
-  const spaced = await probe({ usage: { name: 'w15', command: 'echo "used: 40 ;"', pattern: 'used:([^;]*);', estimateHigh: 10 }, run: { deadlineMinutes: 60, idleExitMinutes: 3 } }, ['--mode', 'unattended'], awake);
+  const spaced = await probe({ usage: { name: 'w15', command: 'echo "used: 40 ;"', pattern: 'used:([^;]*);', estimateHigh: 10 }, run: { deadlineMinutes: 60, idleExitMinutes: 3 }, ...NOTHING_BLOCKS }, ['--mode', 'unattended'], awake);
   assert.match(line(spaced.out, 'usage w15'), /^PASS usage w15: w15 40 % used/);
   assert.equal(spaced.code, 0);
 });
@@ -957,7 +962,7 @@ test('a weekly-only Pro reading lets a Codex step pass without a 5-hour window',
   const { model, steps, usage, run } = JSON.parse(readFileSync(join(ROOT, 'skills/preflight/references/needs-example.json'), 'utf8'));
   const env = fakePmset('pmset-pro', 0, 'AC Power');
   const check = (reading) => probe({
-    model, steps, run, usage: usage.map((entry) => ({ ...entry, command: `echo 'codex usage plan ${reading}'` })),
+    model, steps, run, ...NOTHING_BLOCKS, usage: usage.map((entry) => ({ ...entry, command: `echo 'codex usage plan ${reading}'` })),
   }, [], env);
   const result = await check('prolite: weekly window 0% used, resets 2026-12-21T00:00Z');
   assert.match(line(result.out, 'usage Codex 5-hour'), /^PASS /);
@@ -1055,4 +1060,350 @@ test('Mechanical accepts Haiku without effort and displays the rounded cost', as
   assert.equal(result.code, 0, result.out);
   const haiku = routing.tiers.mechanical.execute.find(c => c.model === model.name);
   assert.ok(result.out.includes(`${haiku.costPerStep.toFixed(1)} % of a week per step`), result.out);
+});
+
+// ---------- deletes and blocking commands ----------
+// An unattended run must list what it deletes and be checked for commands its permissions would
+// refuse or ask about, so it never stops halfway on a prompt nobody can answer.
+
+const BLOCKING = join(ROOT, 'test/fixtures/preflight-blocking');
+
+/** Runs the probe on a needs file in the worked example's folder, where its relative paths point. */
+function probeExample(needs, args = ['--mode', 'unattended']) {
+  const file = join(BLOCKING, `.needs-${++count}.json`);
+  writeFileSync(file, JSON.stringify(needs));
+  const r = spawnSync(process.execPath, [SCRIPT, file, ...args], { cwd: BLOCKING, encoding: 'utf8', env: { ...process.env, ...fakePmset(`pmset-blocking-${count}`, 0, 'AC Power') } });
+  rmSync(file);
+  return { code: r.status, out: `${r.stdout}${r.stderr}` };
+}
+
+const example = (name) => JSON.parse(readFileSync(join(BLOCKING, name), 'utf8'));
+const claudeRun = (permissions = {}) => ({ tool: 'claude', settings: [], ...permissions });
+
+test('an unattended run with no deletes list fails, and so does one with no permissions or briefs', () => {
+  const { deletes, ...noDeletes } = example('needs-after.json');
+  const a = probeExample(noDeletes);
+  assert.match(line(a.out, 'deletes:'), /^FAIL deletes: an unattended run must say what it will delete/);
+  assert.match(fixAfter(a.out, 'deletes:'), /write "deletes": \[\] when the run deletes nothing/);
+  assert.equal(a.code, 1);
+  const { briefs, ...noBriefs } = example('needs-after.json');
+  const b = probeExample(noBriefs);
+  assert.match(line(b.out, 'blocking commands'), /^FAIL blocking commands: no brief in "briefs", so commands that would stop the run halfway are not checked$/);
+  assert.equal(b.code, 1);
+  const c = probeExample({ run: { unattended: true, deadlineMinutes: 60, idleExitMinutes: 3 } }, []);
+  assert.match(line(c.out, 'deletes:'), /^FAIL deletes:/);
+  assert.match(line(c.out, 'blocking commands'), /^FAIL blocking commands: no "permissions" key/);
+  assert.equal(c.code, 1);
+  // Attended, without the unattended flag, neither key is required.
+  const d = probeExample({}, []);
+  assert.doesNotMatch(d.out, /^FAIL (deletes|blocking commands)/m);
+  assert.equal(d.code, 0);
+});
+
+test('the worked example: the first draft is blocked with one question per item, and the answered one is ready', () => {
+  const before = probeExample(example('needs-before.json'));
+  assert.match(line(before.out, 'delete $TMPDIR'), /^FAIL .*not approved yet: step "When done" deletes \$TMPDIR\/report-fix\/pytest .*; also, Bash\(rm -r:\*\) in settings\.json asks before/);
+  assert.match(fixAfter(before.out, 'delete $TMPDIR'), /ask the author: .*Allow it in the brief, or change the plan so the run does not need it\?/);
+  assert.match(line(before.out, 'command git push origin HEAD'), /^FAIL .*brief-before\.md:21: it pushes to a remote; Bash\(git push:\*\) in settings\.json asks before/);
+  assert.match(line(before.out, 'command git commit:'), /^FAIL .*brief-before\.md:7: Bash\(git commit:\*\) in settings\.json refuses `git commit`/);
+  assert.match(line(before.out, 'command git -c core.fsmonitor=false diff'), /^FAIL .*no allow rule covers/);
+  assert.match(fixAfter(before.out, 'command git -c core.fsmonitor=false diff'), /add Bash\(git -c core\.fsmonitor=false diff:\*\) to the run's allow list/);
+  assert.match(before.out, /preflight: blocked\. 3 pass, 0 warn, 4 fail/);
+  assert.equal(before.code, 1);
+  const after = probeExample(example('needs-after.json'));
+  assert.match(line(after.out, 'delete $TMPDIR'), /^PASS .*approved \("yes, delete the pytest folder when the tests pass"\), and the permissions let it run$/);
+  assert.match(after.out, /preflight: ready\. 7 pass, 0 warn, 0 fail/);
+  assert.equal(after.code, 0, after.out);
+});
+
+test('an approved delete still fails when a deny or ask rule covers its command', () => {
+  const entry = { path: 'scratch', why: 'it is scratch', step: 'end', command: 'rm -r scratch', approved: 'yes' };
+  const denied = probeExample({ permissions: claudeRun({ allow: ['Bash(rm -r scratch)'], deny: ['Bash(rm:*)'] }), deletes: [entry] }, []);
+  assert.match(line(denied.out, 'delete scratch'), /^FAIL delete scratch: approved, but Bash\(rm:\*\) in the deny list refuses `rm -r scratch`$/);
+  assert.match(fixAfter(denied.out, 'delete scratch'), /deny rules beat allow rules/);
+  const allowed = probeExample({ permissions: claudeRun({ allow: ['Bash(rm -r scratch)'] }), deletes: [entry] }, []);
+  assert.match(line(allowed.out, 'delete scratch'), /^PASS /);
+  assert.equal(allowed.code, 0);
+  // A prefix rule never stands in for a narrower one: rm -r scratch-other is not rm -r scratch.
+  const other = probeExample({ permissions: claudeRun({ allow: ['Bash(rm -r scratch)'] }), deletes: [{ ...entry, command: 'rm -r scratch-other' }] }, []);
+  assert.match(line(other.out, 'delete scratch'), /^FAIL .*no allow rule covers `rm -r scratch-other`/);
+  assert.match(fixAfter(other.out, 'delete scratch'), /add Bash\(rm -r scratch-other\) to/);
+});
+
+test('a brief that deletes with a command the deletes list lacks fails, wherever the command hides', () => {
+  const brief = join(DIR, 'brief-hidden-deletes.md');
+  writeFileSync(brief, [
+    '# Run', '',
+    'Clean up with `find "$TMPDIR/out" -name "*.tmp" -delete` at the end.', '',
+    '```sh', 'ls out | xargs rm', 'git -C repo branch -D old-work', '```', '',
+    '```json', '{ "note": "rm -rf / is not a command in JSON" }', '```', '',
+  ].join('\n'));
+  const r = probeExample({ permissions: claudeRun({ allow: ['Bash(find:*)', 'Bash(ls:*)', 'Bash(xargs:*)', 'Bash(git -C repo branch:*)'] }), briefs: [brief], deletes: [] }, []);
+  assert.match(line(r.out, 'command find'), /^FAIL .*brief-hidden-deletes\.md:3 names a delete \(find -delete deletes files\)/);
+  assert.match(line(r.out, 'command ls out | xargs rm'), /^FAIL .*:6 names a delete \(xargs deletes files\)/);
+  assert.match(line(r.out, 'command git -C repo branch -D'), /^FAIL .*:7 names a delete \(git branch deletes a branch\)/);
+  assert.doesNotMatch(r.out, /rm -rf \//);
+  assert.equal(r.code, 1);
+});
+
+test('a heredoc body is no command, and the line that closes it starts a new one', () => {
+  const brief = join(DIR, 'brief-heredoc.md');
+  writeFileSync(brief, ['```bash', 'git commit -m "$(cat <<\'EOF\'', 'rm -rf everything', 'EOF', ')" &&', 'git push -u origin HEAD', '```', ''].join('\n'));
+  const r = probeExample({ permissions: claudeRun(), briefs: [brief], commands: [{ command: 'git commit -m "$(cat <<\'EOF\'', forbidden: true }] }, []);
+  assert.doesNotMatch(r.out, /rm -rf everything/);
+  assert.doesNotMatch(r.out, /command \)"/);
+  assert.match(line(r.out, 'command git push -u origin HEAD'), /^FAIL .*:6: it pushes to a remote; no allow rule covers/);
+});
+
+test('a command that reaches past the project needs the author\'s words even when the permissions allow it', () => {
+  const push = { command: 'git push origin HEAD', why: 'to open the preview', step: 'last' };
+  const permissions = claudeRun({ allow: ['Bash(git push:*)'] });
+  const asked = probeExample({ permissions, commands: [push] }, []);
+  assert.match(line(asked.out, 'command git push origin HEAD'), /^FAIL .*not approved yet: step "last" runs `git push origin HEAD`, because to open the preview; it pushes to a remote$/);
+  const yes = probeExample({ permissions, commands: [{ ...push, approved: 'yes, push it' }] }, []);
+  assert.match(line(yes.out, 'command git push origin HEAD'), /^PASS .*approved, it pushes to a remote, and the permissions let it run$/);
+  assert.equal(yes.code, 0);
+});
+
+test('a forbidden command passes when the permissions refuse it and warns when they let it run', () => {
+  const refused = probeExample({ permissions: claudeRun({ deny: ['Bash(git commit:*)'] }), commands: [{ command: 'git commit', forbidden: true }] }, []);
+  assert.match(line(refused.out, 'command git commit'), /^PASS .*forbidden, and the permissions refuse it$/);
+  const open = probeExample({ permissions: claudeRun({ allow: ['Bash(git:*)'] }), commands: [{ command: 'git commit', forbidden: true }] }, []);
+  assert.match(line(open.out, 'command git commit'), /^WARN .*the brief forbids it, but the run's permissions let it run$/);
+});
+
+test('settings files add their rules, and a named one that is missing fails', () => {
+  const settings = join(DIR, 'settings-ask.json');
+  writeFileSync(settings, JSON.stringify({ permissions: { ask: ['Bash(rm -r:*)'] } }));
+  const entry = { path: 'tmp', why: 'scratch', step: 'end', command: 'rm -r tmp', approved: 'yes' };
+  const r = probeExample({ permissions: claudeRun({ settings: [settings], allow: ['Bash(rm -r tmp)'] }), deletes: [entry] }, []);
+  assert.match(line(r.out, 'delete tmp'), /^FAIL .*approved, but Bash\(rm -r:\*\) in .*settings-ask\.json asks before `rm -r tmp`/);
+  assert.match(fixAfter(r.out, 'delete tmp'), /ask rules beat allow rules/);
+  const missing = probeExample({ permissions: claudeRun({ settings: ['no-such-settings.json'] }) }, []);
+  assert.match(line(missing.out, 'permissions:'), /^FAIL permissions: settings file no-such-settings\.json not found$/);
+});
+
+test('a Codex run cannot write .git or delete outside its writable folders', () => {
+  const codex = { tool: 'codex', writable: [DIR] };
+  const r = probeExample({ permissions: codex, commands: [{ command: 'git -c core.fsmonitor=false commit -m x', why: 'save', step: 'end', approved: 'yes' }] }, []);
+  assert.match(line(r.out, 'command git'), /^FAIL .*Codex's workspace-write sandbox keeps \.git read-only/);
+  const inside = { path: `${DIR}/scratch/*`, why: 'scratch', step: 'end', command: `rm ${DIR}/scratch/a`, approved: 'yes' };
+  assert.match(line(probeExample({ permissions: codex, deletes: [inside] }, []).out, 'delete '), /^PASS /);
+  const outside = { ...inside, path: '/Volumes/elsewhere/*', command: 'rm /Volumes/elsewhere/a' };
+  assert.match(line(probeExample({ permissions: codex, deletes: [outside] }, []).out, 'delete '), /^FAIL .*outside the folders Codex's sandbox can write/);
+});
+
+test('a needs file with deletes or commands but no permissions, or a command without why and step, is refused', async () => {
+  for (const [needs, message] of [
+    [{ deletes: [] }, /deletes needs a permissions key/],
+    [{ briefs: ['x.md'] }, /briefs needs a permissions key/],
+    [{ permissions: { tool: 'claude' }, commands: [{ command: 'make' }] }, /commands\[0\] needs why and step, or "forbidden": true/],
+    [{ permissions: { tool: 'claude' }, deletes: [{ path: 'a', why: 'b', step: 'c' }] }, /deletes\[0\] needs command/],
+    [{ permissions: { tool: 'codex', allow: [] } }, /allow, deny and settings are for claude/],
+    [{ permissions: { tool: 'other' } }, /permissions\.tool must be claude or codex/],
+    [{ permissions: { tool: 'claude' }, commands: [{ command: 'x', forbidden: true, approved: 'yes' }] }, /cannot have forbidden with approved/],
+  ]) {
+    const r = await probe(needs);
+    assert.match(r.out, message, JSON.stringify(needs));
+    assert.equal(r.code, 2, JSON.stringify(needs));
+  }
+});
+
+/** Writes a brief, runs the probe with these permissions on it, and returns the output. */
+function scanBrief(name, lines, permissions = claudeRun(), extra = {}) {
+  const brief = join(DIR, `${name}.md`);
+  writeFileSync(brief, `${lines.join('\n')}\n`);
+  return probeExample({ permissions, briefs: [brief], deletes: [], ...extra }, []);
+}
+
+test('the scanner finds commands past comments, here-strings, quoted << and in scripts given to a shell', () => {
+  const r = scanBrief('brief-scanner', [
+    '# Run', '', '## When done', '',
+    '```bash', 'uv run pytest', '# clean up', 'rm -rf build-a', 'cat <<< hello', 'rm -rf build-b',
+    'echo $((1<<2))', 'rm -rf build-c', 'echo "write <<EOF to start"', 'rm -rf build-d',
+    'bash <<\'SCRIPT\'', 'rm -rf build-e', 'SCRIPT', "sh -c 'rm -rf build-f'", '```', '',
+    '```shell-session', '$ rm -rf build-g', '```', '',
+    '```bash', 'cat <<NEVER_ENDS', 'rm -rf build-h', '```', '',
+    'Then run `./scripts/clean.sh --all`.',
+  ], claudeRun({ allow: ['Bash(uv run:*)', 'Bash(cat:*)', 'Bash(echo:*)', 'Bash(bash:*)', 'Bash(sh:*)'] }));
+  for (const name of ['a', 'b', 'c', 'd', 'e', 'g', 'h']) assert.match(line(r.out, `command rm -rf build-${name}`), /^FAIL .*names a delete \(rm deletes files\)/, name);
+  assert.match(line(r.out, "command sh -c 'rm -rf build-f'"), /^FAIL .*names a delete/);
+  assert.match(line(r.out, 'command ./scripts/clean.sh --all'), /^FAIL .*no allow rule covers/);
+  // A section ends at the next heading, not at a # comment in a code block.
+  const section = probeExample({ permissions: claudeRun({ allow: ['Bash(uv run:*)'] }), briefs: [{ path: join(DIR, 'brief-scanner.md'), section: 'When done' }], deletes: [] }, []);
+  assert.match(line(section.out, 'command rm -rf build-a'), /^FAIL /);
+});
+
+test('a delete is found behind variable settings, wrappers, paths, groups and command substitution', () => {
+  const r = scanBrief('brief-wrapped', ['```bash', 'LC_ALL=C rm -rf w1', 'command rm -rf w2', '/bin/rm -rf w3', 'time rm -rf w4',
+    'nohup rm -rf w5 &', '{ rm -rf w6; }', 'if true; then rm -rf w7; fi', 'find . -exec /bin/rm {} +', 'echo $(rm -rf w9)', '```'],
+  claudeRun({ allow: ['Bash(*)'] }));
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 9]) assert.match(r.out, new RegExp(`^FAIL command .*w${n}.*names a delete`, 'm'), `w${n}`);
+  assert.match(line(r.out, 'command find . -exec /bin/rm'), /^FAIL .*find -exec deletes files/);
+  // A deny rule also covers the command that actually runs, and no allow rule covers a substitution.
+  const denied = probeExample({ permissions: claudeRun({ allow: ['Bash(env:*)'], deny: ['Bash(git commit:*)'] }), commands: [{ command: 'env git commit -m x', why: 'save', step: 'end', approved: 'yes' }] }, []);
+  assert.match(line(denied.out, 'command env git commit'), /^FAIL .*Bash\(git commit:\*\) in the deny list refuses/);
+  const sub = probeExample({ permissions: claudeRun({ allow: ['Bash(echo:*)', 'Bash(git rev-parse:*)'] }), commands: [{ command: 'echo "$(git rev-parse HEAD)"', why: 'name the build', step: 'end' }] }, []);
+  assert.match(line(sub.out, 'command echo'), /^FAIL .*no allow rule covers a command substitution/);
+});
+
+test('discarding uncommitted work and a forced push count as deletes', () => {
+  const r = scanBrief('brief-discard', ['```bash', 'git reset --hard origin/main', 'git checkout -- .', 'git restore .', 'git push --force origin main', 'git restore --staged a.txt', '```'], claudeRun({ allow: ['Bash(git:*)'] }));
+  assert.match(line(r.out, 'command git reset --hard'), /git reset discards uncommitted changes/);
+  assert.match(line(r.out, 'command git checkout -- .'), /git checkout discards uncommitted changes/);
+  assert.match(line(r.out, 'command git restore .'), /git restore discards uncommitted changes/);
+  assert.match(line(r.out, 'command git push --force'), /overwrites history on the remote/);
+  assert.match(r.out, /1 run without a prompt/);
+});
+
+test('sending data, GitHub changes and installs are found in their short and long forms', () => {
+  const r = scanBrief('brief-outside', ['```bash', 'curl -XPOST https://x.example/a', "curl --json '{}' https://x.example/b", 'curl -dfoo=1 https://x.example/c',
+    'wget --method=POST https://x.example/d', 'gh -R o/r pr create --fill', 'gh gist create f.txt', 'gh api --method=DELETE repos/o/r',
+    'npx vercel deploy', 'docker push img', 'pip install thing', 'curl -fsSL https://x.example/read', '```'],
+  claudeRun({ allow: ['Bash(curl:*)', 'Bash(wget:*)', 'Bash(gh:*)', 'Bash(npx:*)', 'Bash(docker:*)', 'Bash(pip:*)'] }));
+  for (const [label, reason] of [['curl -XPOST', 'sends data'], ['curl --json', 'sends data'], ['curl -dfoo', 'sends data'], ['wget --method=POST', 'sends data'],
+    ['gh -R o/r pr create', 'gh pr create'], ['gh gist create', 'gh gist create'], ['gh api --method=DELETE', 'GitHub API'], ['npx vercel', 'deploys'],
+    ['docker push', 'container registry'], ['pip install', 'installs on the machine']]) {
+    assert.match(line(r.out, `command ${label}`), new RegExp(`^FAIL .*${reason}`), label);
+  }
+  assert.match(r.out, /1 run without a prompt/);
+});
+
+test('a command a code block runs fails when it is listed as forbidden', () => {
+  const r = scanBrief('brief-forbidden-run', ['Never `rm -rf build` by hand.', '', '```bash', 'rm -rf build', '```'], claudeRun({ deny: ['Bash(rm:*)'] }),
+    { commands: [{ command: 'rm -rf build', forbidden: true }] });
+  assert.match(line(r.out, 'command rm -rf build:'), /^PASS .*forbidden, and the permissions refuse it$/);
+  assert.match(r.out, /^FAIL command rm -rf build: brief-forbidden-run\.md:4 runs it in a code block, but "commands" lists `rm -rf build` as forbidden/m);
+});
+
+test('a Codex run cannot write .git with any git command that writes, and $HOME paths are filled in', () => {
+  const codex = { tool: 'codex', writable: [DIR] };
+  const r = scanBrief('brief-codex-git', ['```bash', 'git config user.name x', 'git remote add up https://x.example', 'git init sub', 'git status', 'git config --get user.name', '```'], codex);
+  for (const label of ['git config user.name', 'git remote add', 'git init sub']) assert.match(line(r.out, `command ${label}`), /^FAIL .*keeps \.git read-only/, label);
+  assert.match(r.out, /2 run without a prompt/);
+  const home = { path: '$HOME/Music/stems', why: 'old stems', step: 'end', command: 'rm -rf "$HOME/Music/stems"', approved: 'yes' };
+  assert.match(line(probeExample({ permissions: codex, deletes: [home] }, []).out, 'delete '), /^FAIL .*outside the folders Codex's sandbox can write/);
+  const unknown = { ...home, path: '$STEMS/old', command: 'rm -rf "$STEMS/old"' };
+  assert.match(line(probeExample({ permissions: codex, deletes: [unknown] }, []).out, 'delete '), /^FAIL .*cannot tell where \$STEMS\/old points/);
+});
+
+test('an unattended run with an empty briefs list fails', () => {
+  const r = probeExample({ ...example('needs-after.json'), briefs: [] });
+  assert.match(line(r.out, 'blocking commands'), /^FAIL blocking commands: no brief in "briefs"/);
+  assert.equal(r.code, 1);
+});
+
+test('fences in list items and quotes, terminal output, nested fences and double-backtick spans are read as markdown reads them', () => {
+  const r = scanBrief('brief-markdown', [
+    '1. ```bash', '   rm -rf "$TMPDIR/list"', '   ```', '',
+    '> ```bash', '> rm -rf quoted', '> ```', '',
+    '```console', '$ uv run pytest', '===== 3 passed =====', '% rm -rf prompt', '```', '',
+    '````bash', '```', 'uv run pytest', '````', '',
+    'Run ``rm -rf `pwd`/span`` and then `./deploy.sh`.',
+  ], claudeRun({ allow: ['Bash(uv run:*)'] }));
+  assert.match(line(r.out, 'command rm -rf "$TMPDIR/list"'), /^FAIL .*names a delete/);
+  assert.match(line(r.out, 'command rm -rf quoted'), /^FAIL .*names a delete/);
+  assert.match(line(r.out, 'command rm -rf prompt'), /^FAIL .*names a delete/);
+  assert.match(line(r.out, 'command rm -rf `pwd`/span'), /^FAIL .*names a delete/);
+  assert.match(line(r.out, 'command ./deploy.sh'), /^FAIL .*no allow rule covers `\.\/deploy\.sh`/);
+  assert.doesNotMatch(r.out, /command (=====|```)/);
+});
+
+test('wrapper options, $\'...\' quotes, function and case bodies, and nested -exec scripts hide no delete', () => {
+  const r = scanBrief('brief-wrappers-2', ['```bash', 'caffeinate -i rm -rf c1', 'time -p rm -rf c2', 'command -p rm -rf c3', 'nice -n 10 rm -rf c4', '\\rm -rf c5',
+    "echo $'it\\'s' ; rm -rf c6", 'case "$m" in clean) rm -rf c7;; esac', 'f() { rm -rf c8; }; f', "find . -exec sh -c 'rm \"$1\"' _ {} \;", 'mv build ~/.Trash/',
+    'git checkout HEAD src/a.py', 'git checkout main', 'git update-ref -d refs/heads/old', 'git gc --prune=now', '```'], claudeRun({ allow: ['Bash(*)'] }));
+  for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) assert.match(r.out, new RegExp(`^FAIL command .*c${n}\\b.*names a delete`, 'm'), `c${n}`);
+  for (const label of ['find . -exec sh -c', 'mv build ~/.Trash/', 'git checkout HEAD src/a.py', 'git update-ref -d', 'git gc --prune=now']) assert.match(line(r.out, `command ${label}`), /^FAIL .*names a delete/, label);
+  assert.match(r.out, /1 run without a prompt/);
+  assert.match(line(r.out, 'permissions Bash(*)'), /^WARN .*lets the run start any command through/);
+});
+
+test('curl -sX, publish with options and crontab need the author\'s yes', () => {
+  const r = scanBrief('brief-outside-2', ['```bash', 'curl -sX POST https://x.example/hook', 'curl -sSX DELETE https://x.example/x', 'uv publish', 'pnpm -r publish', 'npm --workspace web publish', 'crontab job.cron', 'crontab -l', '```'],
+    claudeRun({ allow: ['Bash(curl:*)', 'Bash(uv:*)', 'Bash(pnpm:*)', 'Bash(npm:*)', 'Bash(crontab:*)'] }));
+  for (const [label, reason] of [['curl -sX POST', 'sends data'], ['curl -sSX DELETE', 'sends data'], ['uv publish', 'publishes'], ['pnpm -r publish', 'publishes'], ['npm --workspace web publish', 'publishes'], ['crontab job.cron', 'system setting']]) {
+    assert.match(line(r.out, `command ${label}`), new RegExp(`^FAIL .*${reason}`), label);
+  }
+  assert.match(r.out, /1 run without a prompt/);
+});
+
+test('a script given on standard input is read when a shell runs it, and fails when another program does', () => {
+  const r = scanBrief('brief-stdin', ['```bash', "docker exec -i web bash <<'EOF'", 'rm -rf /srv/cache', 'EOF', "cat > clean.sh <<'EOF'", 'rm -rf built', 'EOF', "uv run python - <<'PY'", 'import shutil; shutil.rmtree("x")', 'PY', '```'], claudeRun());
+  assert.match(line(r.out, 'command rm -rf /srv/cache'), /^FAIL .*names a delete/);
+  assert.match(line(r.out, 'command rm -rf built'), /^FAIL .*names a delete/);
+  assert.match(line(r.out, 'command uv run python -'), /^FAIL .*gives a program a script on standard input, which the probe cannot read/);
+  assert.doesNotMatch(r.out, /shutil/);
+});
+
+test('a shell script named under briefs is read whole, and cd inside the working folder needs no rule', () => {
+  const script = join(DIR, 'run-step.sh');
+  writeFileSync(script, '#!/bin/sh\ncd packages/app && uv run pytest\nrm -rf "$TMPDIR/out"\n');
+  const r = probeExample({ permissions: claudeRun({ allow: ['Bash(uv run:*)'] }), briefs: [script], deletes: [] }, []);
+  assert.match(line(r.out, 'command rm -rf "$TMPDIR/out"'), /^FAIL .*run-step\.sh:3 names a delete/);
+  assert.match(r.out, /2 commands named, 1 run without a prompt/);
+  const up = scanBrief('brief-cd', ['```bash', 'cd ../other && uv run pytest', '```'], claudeRun({ allow: ['Bash(uv run:*)'] }));
+  assert.match(line(up.out, 'command cd ../other'), /^FAIL .*no allow rule covers `cd \.\.\/other`/);
+});
+
+test('a permission rule with many stars is matched in linear time', () => {
+  const started = Date.now();
+  const r = scanBrief('brief-stars', ['```bash', `uv run ${'a'.repeat(60)}`, '```'], claudeRun({ allow: [`Bash(u${'*a'.repeat(14)}*b)`] }));
+  assert.ok(Date.now() - started < 5000, `took ${Date.now() - started} ms`);
+  assert.match(r.out, /^FAIL command uv run a+: .*no allow rule covers/m);
+});
+
+test('ordinary briefs stay quiet: file paths in prose, new branches, lookups, and push as a plain word', () => {
+  const r = scanBrief('brief-ordinary', [
+    'Edit `./src/report.py` and read `../plans/080.md`.', '',
+    '```bash', 'git checkout -b fix/report-totals', 'command -v trash >/dev/null', 'uv run rbx push rekordbox --dry-run', 'uv run pytest -k push', '```',
+  ], claudeRun({ allow: ['Bash(git checkout -b:*)', 'Bash(command -v:*)', 'Bash(uv run:*)'] }));
+  assert.doesNotMatch(r.out, /^(FAIL|WARN) /m, r.out);
+  assert.match(r.out, /4 commands named, 4 run without a prompt/);
+});
+
+test('git checkout of a path that exists here discards changes, and of a branch name does not', () => {
+  const folder = join(DIR, 'checkout-here');
+  mkdirSync(join(folder, 'src'), { recursive: true });
+  const brief = join(folder, 'brief.md');
+  writeFileSync(brief, ['```bash', 'git checkout src', 'git checkout v1.2.0', '```', ''].join('\n'));
+  const needs = join(folder, 'needs.json');
+  writeFileSync(needs, JSON.stringify({ permissions: claudeRun({ allow: ['Bash(git checkout:*)'] }), briefs: ['brief.md'], deletes: [] }));
+  const r = spawnSync(process.execPath, [SCRIPT, needs], { cwd: folder, encoding: 'utf8' });
+  assert.match(line(r.stdout, 'command git checkout src'), /^FAIL .*git checkout discards uncommitted changes/);
+  assert.doesNotMatch(r.stdout, /command git checkout v1\.2\.0/);
+});
+
+test('a terminal block with no prompts is read line by line, and one with prompts only after them', () => {
+  const r = scanBrief('brief-console', ['```console', 'uv run pytest', 'rm -rf "$TMPDIR/fix/pytest"', '```', '', '```console', '$ uv run pytest', 'rm -rf shown-output', '```'], claudeRun({ allow: ['Bash(uv run:*)'] }));
+  assert.match(line(r.out, 'command rm -rf "$TMPDIR/fix/pytest"'), /^FAIL .*names a delete/);
+  assert.doesNotMatch(r.out, /shown-output/);
+});
+
+test('a script\'s lines need no allow rule of their own, but its deletes still count', () => {
+  const script = join(DIR, 'step-plain.sh');
+  writeFileSync(script, ['#!/bin/bash', 'set -euo pipefail', 'out="$TMPDIR/x"', 'mkdir -p "$out"', 'if [ -f x ]; then', '  echo done', 'fi', 'rm -rf "$out/old"', ''].join('\n'));
+  const r = probeExample({ permissions: claudeRun({ allow: [`Bash(${script})`] }), briefs: [script], deletes: [] }, []);
+  assert.match(line(r.out, 'command rm -rf "$out/old"'), /^FAIL .*names a delete/);
+  assert.equal(r.out.split('\n').filter((l) => l.startsWith('FAIL')).length, 1, r.out);
+});
+
+test('a program given a script on standard input fails until the author approves that exact command, options or not', () => {
+  const lines = ['```bash', "node --input-type=module <<'EOF'", "rmSync('dist', { recursive: true })", 'EOF', "python3 -u - <<'PY'", 'import shutil', 'PY', '```'];
+  const r = scanBrief('brief-programs', lines, claudeRun({ allow: ['Bash(node:*)', 'Bash(python3:*)'] }));
+  assert.match(line(r.out, 'command node --input-type=module'), /^FAIL .*gives a program a script on standard input/);
+  assert.match(line(r.out, 'command python3 -u -'), /^FAIL .*gives a program a script on standard input/);
+  const approved = scanBrief('brief-programs-ok', lines, claudeRun({ allow: ['Bash(node:*)', 'Bash(python3:*)'] }), {
+    commands: [
+      { command: "node --input-type=module <<'EOF'", why: 'build step', step: 'Build', approved: 'yes, I read it' },
+      { command: "python3 -u - <<'PY'", why: 'report', step: 'Report', approved: 'yes, I read it' },
+    ],
+  });
+  assert.doesNotMatch(approved.out, /^FAIL /m, approved.out);
+});
+
+test('a backtick inside single quotes is no command substitution, and npx rimraf deletes', () => {
+  const r = scanBrief('brief-quotes', ['```bash', "git commit -m 'Fix the `rm` call'", 'npx rimraf dist', '```'], claudeRun({ allow: ['Bash(git commit:*)', 'Bash(npx:*)'] }));
+  assert.doesNotMatch(r.out, /command git commit/);
+  assert.match(line(r.out, 'command npx rimraf dist'), /^FAIL .*rimraf deletes files/);
 });

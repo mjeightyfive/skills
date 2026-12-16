@@ -20,6 +20,11 @@ work, in the order to run them.
   applicable instructions are missing, read AGENTS.md before starting.
   If you change folders, check for and follow any additional rules there."
 - Then give the task, the plan and steps to run, the files it may touch,
+  each delete I approved before the run, with its path and the exact
+  command, each command I approved that it could not run otherwise, and
+  each command it must never run. A session that nobody watches leaves any
+  other delete or blocked command, lists it in its report, and goes on with
+  the rest: it never waits on a prompt. Then give
   what it must leave alone while other sessions run, its done condition,
   when to stop, the report headings,
   the git commands to print, and the plan file whose stage row holds its

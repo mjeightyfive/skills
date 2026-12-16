@@ -69,6 +69,9 @@ start the run.
     "model": { "tier": "standard", "role": "execute", "tool": "Codex",
                "attempt": 1, "name": "gpt-6.3-astra", "effort": "medium" },
     "steps": 1,
+    "permissions": { "tool": "codex", "writable": [] },
+    "briefs": ["<temp>/prompt.md"],
+    "deletes": [],
     "usage": [
       { "name": "Codex weekly window", "tool": "Codex", "estimateHigh": 3,
         "command": "node <scope>/scripts/codex-usage.mjs",
@@ -81,6 +84,11 @@ start the run.
     ]
   }
   ```
+  List under deletes what the step will delete, and name the brief in
+  briefs, as .agents/skills/preflight/references/blocking.md says. Codex cannot write
+  .git or outside its writable folders, so a git write or an outside delete
+  stays here, after the run. Ask me about each item preflight lists before
+  the launch, and write my answers into the brief.
   Put the step's own high estimate for each window in estimateHigh, and
   the run's time limit in deadlineMinutes. On Pro keep the week first.
   On Plus put the 5-hour window first. Pass that first reading to

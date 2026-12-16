@@ -38,7 +38,10 @@ Read each when it applies, and follow it. Sections below name them in caps.
   say so and give me the command to run myself. Its liveness checks, a
   minute after launch and a few minutes later, read the tool's status for
   the run and its latest output. That status and output are its heartbeat
-  and exit marker. Before the launch, run the preflight check from the
+  and exit marker. Before the launch, list every delete the run will make
+  and every command that would block it, ask me about each in one message,
+  and write my answers into the brief, as
+  .agents/skills/preflight/references/blocking.md says. Then run the preflight check from the
   context the run will use, and launch only when it exits 0. For a new or
   changed needs file, follow .agents/skills/preflight/SKILL.md. For one
   that passed from this context before, run only

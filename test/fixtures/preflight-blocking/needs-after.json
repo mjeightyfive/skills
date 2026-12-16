@@ -1,0 +1,25 @@
+{
+  "_about": "After the author's answers: one delete approved through a named script, the push taken out of the plan.",
+  "run": { "unattended": true, "deadlineMinutes": 60, "idleExitMinutes": 3 },
+  "permissions": {
+    "tool": "claude",
+    "settings": ["settings.json"],
+    "allow": [
+      "Bash(uv run:*)",
+      "Bash(git -c core.fsmonitor=false diff:*)",
+      "Bash(node \"$TMPDIR/report-fix/clear-pytest-folder.mjs\")"
+    ]
+  },
+  "briefs": ["brief-after.md"],
+  "deletes": [
+    { "path": "$TMPDIR/report-fix/pytest", "why": "the test run leaves its temp folder there",
+      "step": "When done", "command": "node \"$TMPDIR/report-fix/clear-pytest-folder.mjs\"",
+      "approved": "yes, delete the pytest folder when the tests pass" }
+  ],
+  "commands": [
+    { "command": "git -c core.fsmonitor=false diff", "why": "the run reads its own changes",
+      "step": "Rules for this run", "approved": "yes, reading the diff is fine" },
+    { "command": "git commit", "forbidden": true },
+    { "command": "git push", "forbidden": true }
+  ]
+}
