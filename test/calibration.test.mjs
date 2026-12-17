@@ -309,10 +309,37 @@ test('checkLog refuses an unknown run value and a result that mixes executor and
   assert.deepEqual(mixedLog.errors, [{ line: 3, problems: ['covers estimates from executor and interactive runs'] }]);
 });
 
-test('advise prints both lines from the command', () => {
+function weekLine(file, tool, plan) {
+  const run = cli(['advise', '--tool', tool, '--model', 'other', '--plan', plan, '--file', fixture(file)]);
+  assert.equal(run.status, 0, run.stderr);
+  return run.stdout.split('\n')[2];
+}
+
+test('advise sums week and window rises across models, including shared readings', () => {
+  assert.equal(weekLine('valid.jsonl', 'Claude Code', 'Max 5x'),
+    'week points per window point: 0.27 (3 samples, Max 5x, measured)');
+});
+
+test('advise reports too few week samples for this tool', () => {
+  assert.equal(weekLine('tools.jsonl', 'Claude Codex', 'Max 5x'),
+    'too few week samples (1 of 3): give week figures as a guess and say so in basis');
+});
+
+test('advise skips a falling week and counts unchanged weeks', () => {
+  assert.equal(weekLine('advise.jsonl', 'Cursor', 'Pro'),
+    'too few week samples (2 of 3): give week figures as a guess and say so in basis');
+});
+
+test('advise excludes week readings from another plan', () => {
+  assert.equal(weekLine('advise.jsonl', 'Claude Code', 'pro'),
+    'too few week samples (2 of 3): give week figures as a guess and say so in basis');
+});
+
+test('advise prints usage, time and week lines from the command', () => {
   const run = cli(['advise', '--tool', 'Claude Code', '--model', 'opus', '--plan', 'Max 5x', '--file', fixture('advise.jsonl')]);
   assert.equal(run.status, 0);
-  assert.equal(run.stdout, 'scale estimates by 1.14 (3 samples, Max 5x, scaled)\nscale time estimates by 1.30 (3 samples, measured)\n');
+  assert.equal(run.stdout, 'scale estimates by 1.14 (3 samples, Max 5x, scaled)\nscale time estimates by 1.30 (3 samples, measured)\n' +
+    'too few week samples (1 of 3): give week figures as a guess and say so in basis\n');
 });
 
 test('advise counts "claude-opus-5-5" and "Opus 5.5" as one model, and keeps versions apart', () => {
@@ -375,10 +402,10 @@ test('advise --plans adds stage-table rows to the log and reports what it used',
   const both = cli([...lookup, '--plans', fixture('plans'), '--file', fixture('tools.jsonl')]);
   assert.equal(both.status, 0, both.stderr);
   assert.equal(both.stdout, 'scale estimates by 1.17 (5 samples, Max 5x, measured)\n' +
-    'scale time estimates by 1.45 (5 samples, measured)\nstage tables: 2 rows used, 2 skipped\n');
+    'scale time estimates by 1.45 (5 samples, measured)\nweek points per window point: 0.00 (3 samples, Max 5x, measured)\nstage tables: 2 rows used, 2 skipped\n');
   const alone = cli([...lookup, '--plans', fixture('plans'), '--file', join(tmp(), 'missing.jsonl')]);
   assert.equal(alone.status, 0, alone.stderr);
-  assert.match(alone.stdout, /^too few samples \(2 of 3\).*\ntoo few time samples \(2 of 3\).*\nstage tables: 2 rows used, 2 skipped\n$/);
+  assert.match(alone.stdout, /^too few samples \(2 of 3\).*\ntoo few time samples \(2 of 3\).*\ntoo few week samples \(0 of 3\): give week figures as a guess and say so in basis\nstage tables: 2 rows used, 2 skipped\n$/);
   assert.equal(cli([...lookup, '--plans', join(tmp(), 'nope')]).status, 1);
 });
 

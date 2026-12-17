@@ -99,12 +99,21 @@ start the run.
   OTHER SESSIONS says: the tier line, the plan file and the steps to run,
   the files it may touch, its done check, when to stop, and "Do not commit,
   stage, switch branches or push."
-- Add two lines for Codex's sandbox, which can block git's file system
-  monitor, process lookup and servers on localhost:
+  Replace the sentence asking Codex to state its model and effort with
+  these two. "The command that started you sets the model and effort. The
+  session that started you checks both in Codex's session files, so do
+  not stop to confirm them."
+  Codex cannot see its model's name, so the usual line makes it stop
+  before any work.
+- Add three lines for Codex's sandbox and the fresh review.
   "Run every git command as git -c core.fsmonitor=false, so a monitor
-  error does not read as a change." and "When the full test suite fails
-  only on tests the sandbox blocks, such as process lookup or localhost,
-  list them and go on: the session that started you runs it again."
+  error does not read as a change."
+  "When the full test suite fails only on tests the sandbox blocks,
+  such as process lookup or localhost, list them and go on: the session
+  that started you runs it again."
+  "Do not start sub-agents, and leave the fresh review that AGENTS.md
+  asks for to the session that started you: it runs one on another model
+  family."
 
 Before each launch, retry or resume, run the checker from the repository
 root. Give each turn its own temporary folder outside the checkout.
@@ -199,6 +208,8 @@ The checker reads the top-level thread.started event in that log and
 compares it with --thread on a resume. It finds the session by ID across
 dates. It matches the new task_started ID to turn_context and task_complete,
 checks permissions and compares the final report with the CLI event.
+It finds each sub-agent's session file and checks its own model, effort
+and permissions. It skips the history copied from the parent.
 Keep the -o file separately. The checker prints one line.
 
 - complete (0) gives the thread ID and turn ID. Read this turn's -o report,

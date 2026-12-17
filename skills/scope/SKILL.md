@@ -210,9 +210,12 @@ BUDGET
 One table in chat, one row per chunk, including coordination, validation
 and likely recovery:
 stage | now, later or parked | chunk | done when | depends on | agent |
-model | effort | % of window (low / likely / high) | confidence | basis
+model | effort | % of window (low / likely / high) | % of week (low /
+likely / high) | week after | start → done | confidence | basis
 - Derive percentages from past estimates and actuals, as CALIBRATION ROWS
-  says, and deltas measured in this session. Mark each row's basis as measured, calibrated or guess. A
+  says, and deltas measured in this session. Work out the week share,
+  week after and clock times as PROPOSING WORK in
+  references/estimates.md says. Mark each row's basis as measured, calibrated or guess. A
   guess is allowed if labelled, with a wide range.
 - Close the table with: the now-stages total, the reserve, the usable
   budget, the headroom left after the now-stages, the later-stages total,

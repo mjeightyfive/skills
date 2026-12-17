@@ -5,9 +5,11 @@ work, in the order to run them.
   shared folders, shared checks, a step a tool cannot do. Say which tool suits
   each, and how the set fits the current window and each tool's limits.
 - Head each block with a two-sentence summary: what changes, and what done
-  looks like. Never a bare label. Then its estimate, low / likely / high, as
-  % of that tool's window on my plan there, and its run time in hours and
-  minutes.
+  looks like. Follow it with the estimate from PROPOSING WORK in
+  `estimates.md`. Give the model and effort per tool and both the window
+  and week shares as low / likely / high. Include the likely weekly total
+  after this step, run time and clock start and finish. Show the author's
+  part separately and include the wait in the finish time.
 - Open each prompt with its tier and the model and effort to use in each tool I
   work with, taken from the effort table in `estimates.md`, or from past plan
   files for a tool the table lacks.
@@ -15,6 +17,9 @@ work, in the order to run them.
   start, and stop if it is below that tier. This is one task: on an unrelated
   request, write the state into the plan file, or into the progress file when
   other streams run, and stop."
+  For a Codex run started from this chat, replace the first sentence
+  with the line in BEFORE THE RUN in `executors.md`. It tells Codex that
+  the starting session checks model and effort in Codex's session files.
 - Name the working folder and include this instruction in each prompt.
   "Follow the repository instructions already in your context. If the
   applicable instructions are missing, read AGENTS.md before starting.
@@ -26,12 +31,14 @@ work, in the order to run them.
   other delete or blocked command, lists it in its report, and goes on with
   the rest: it never waits on a prompt. Then give
   what it must leave alone while other sessions run, its done condition,
-  when to stop, the report headings,
-  the git commands to print, and the plan file whose stage row holds its
-  estimate. Begin the task by asking the receiving session to read its usage
-  and the time before any work and write both into that row. End by asking it
-  to fill in the row's actual % and run time, with its tool and plan, as
-  CALIBRATION ROWS says.
+  when to stop, the report headings, the git commands to print, and the
+  plan file whose stage row holds its estimate.
+  Ask for every estimate in the report to use the same format as the block.
+  Begin the task by asking the receiving session to read its usage, both
+  the window and the week, and the time before any work, and write them
+  into that row. End by asking it to fill in the row's actual % and run
+  time, with its tool and plan, as CALIBRATION ROWS says, and to note the
+  week's rise in the row's basis.
 - Give streams that run at the same time a contract in the plan file: which
   files each owns, an append-only progress file for signals, and one stream
   alone running the repository-wide check. A stream that runs while

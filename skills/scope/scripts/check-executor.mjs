@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { lstatSync, readFileSync, readdirSync, readlinkSync, realpathSync, writeFileSync } from 'node:fs';
+import { closeSync, lstatSync, openSync, readFileSync, readdirSync, readlinkSync, readSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve, basename } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -77,9 +77,14 @@ function permissions(context, before) {
   }
 }
 
-function session(home, thread, live = false) {
+function validateThread(thread) {
   if (typeof thread !== 'string' || !/^[\w-]+$/.test(thread)) unknown('invalid thread');
-  const matches = readdirSync(home, { recursive: true }).filter(path => path.endsWith('-' + thread + '.jsonl'));
+  return thread;
+}
+
+function session(home, thread, live = false, paths = readdirSync(home, { recursive: true })) {
+  validateThread(thread);
+  const matches = paths.filter(path => path.endsWith('-' + thread + '.jsonl'));
   if (!matches.length && live) result('running', thread);
   expect('session count', matches.length, 1);
   const text = read(join(home, matches[0]));
@@ -120,6 +125,7 @@ function runner(log, before) {
   expect('start', lines.shift(), 'start: ' + status.startedAt);
   if (!live && !/^exit: 0 duration: \d+ms end: \S+$/.test(lines.pop())) unknown('missing runner exit');
   let thread, started, complete, report, turn;
+  const children = new Set();
   for (const line of lines) {
     if (!line.trim()) continue;
     if (!/^\s*[{[]/.test(line)) {
@@ -142,16 +148,97 @@ function runner(log, before) {
       turn ??= e.turn_id;
       complete = true;
     } else if (started && ['item.started', 'item.updated', 'item.completed'].includes(e.type)) {
-      if (!['agent_message', 'reasoning', 'command_execution', 'file_change', 'mcp_tool_call', 'web_search', 'todo_list'].includes(e.item.type)) unknown('unknown CLI item');
+      if (e.item.type === 'collab_tool_call') {
+        const { receiver_thread_ids, sender_thread_id } = e.item;
+        if (!Array.isArray(receiver_thread_ids)) unknown('invalid receivers');
+        for (const id of receiver_thread_ids) children.add(validateThread(id));
+        if (sender_thread_id !== thread) children.add(validateThread(sender_thread_id));
+      } else if (!['agent_message', 'reasoning', 'command_execution', 'file_change', 'mcp_tool_call', 'web_search', 'todo_list'].includes(e.item.type)) unknown('unknown CLI item');
       if (e.type === 'item.completed' && e.item.type === 'agent_message') report = e.item.text;
     } else unknown('unexpected CLI event ' + e.type);
   }
   if (!thread && live) result('running', 'waiting for thread');
-  return { thread, turn, report, live, complete };
+  return { thread, turn, report, live, complete, children };
+}
+
+// Gives undefined while a live run's first line is still being written.
+function firstRecord(path, live) {
+  const fd = openSync(path, 'r');
+  const parts = [];
+  let whole = false;
+  try {
+    while (true) {
+      const chunk = Buffer.allocUnsafe(16384);
+      const size = readSync(fd, chunk);
+      if (!size) break;
+      const bytes = chunk.subarray(0, size);
+      const end = bytes.indexOf(10);
+      parts.push(end < 0 ? bytes : bytes.subarray(0, end));
+      if (end >= 0) {
+        whole = true;
+        break;
+      }
+    }
+  } finally {
+    closeSync(fd);
+  }
+  if (!whole && live) return undefined;
+  const line = Buffer.concat(parts).toString('utf8');
+  return line ? JSON.parse(line) : null;
+}
+
+function checkSubagent(path, start, before, live) {
+  let context = false;
+  for (const line of records(read(path), live)) {
+    const record = JSON.parse(line);
+    if (record.type !== 'turn_context') continue;
+    if (start !== undefined && !(record.ordinal >= start)) continue;
+    permissions(record.payload, before);
+    context = true;
+  }
+  if (!context && live) result('running', 'waiting for sub-agent context');
+  if (!context) unknown('missing sub-agent context');
+}
+
+function checkSubagents(before, run, paths) {
+  // Each sub-agent has its own metadata, even when the log omits it.
+  // Following those links also finds nested agents without replaying copied spawn calls.
+  const pending = new Map();
+  for (const name of paths) {
+    if (!name.endsWith('.jsonl')) continue;
+    const path = join(before.home, name);
+    const first = firstRecord(path, run.live);
+    if (first === undefined) result('running', 'waiting for session metadata');
+    if (first?.type !== 'session_meta' || !first.payload?.source?.subagent) continue;
+    // A linked file without a readable time is not skipped as older than the baseline.
+    if (!(Date.parse(first.payload.timestamp) < before.savedAt)) pending.set(path, first.payload);
+  }
+  const found = new Set();
+  let previous;
+  do {
+    previous = found.size;
+    for (const [path, meta] of pending) {
+      if (meta.session_id !== run.thread && !found.has(meta.parent_thread_id)) continue;
+      if (Number.isNaN(Date.parse(meta.timestamp))) unknown('invalid sub-agent timestamp');
+      const id = validateThread(meta.id);
+      const fileId = basename(path, '.jsonl').replace(/^rollout-(?:\d{4}-\d\d-\d\dT\d\d-\d\d-\d\d-)?/, '');
+      expect('sub-agent thread', id, fileId);
+      if (found.has(id)) unknown('duplicate sub-agent session ' + id);
+      found.add(id);
+      pending.delete(path);
+      checkSubagent(path, meta.subagent_history_start_ordinal, before, run.live);
+    }
+  } while (found.size > previous);
+  for (const id of run.children) {
+    if (found.has(id)) continue;
+    if (run.live) result('running', id);
+    unknown('missing sub-agent session ' + id);
+  }
 }
 
 function checkTurn(before, run) {
-  const text = session(before.home, run.thread, run.live);
+  const paths = readdirSync(before.home, { recursive: true });
+  const text = session(before.home, run.thread, run.live, paths);
   const offset = before.offset ?? 0;
   if (offset) expect('session prefix', hash(text.slice(0, offset)), before.prefix);
   let turn, context, completion;
@@ -171,6 +258,8 @@ function checkTurn(before, run) {
       } else if (['turn_aborted', 'task_failed', 'error'].includes(p.type)) {
         if (p.turn_id) expect('failure turn', p.turn_id, turn);
         result('failed', p.type);
+      } else if (p.type === 'item_completed' && p.item?.type === 'SubAgentActivity') {
+        run.children.add(validateThread(p.item.agent_thread_id));
       } else if (!['thread_settings_applied', 'token_count', 'item_completed'].includes(p.type)) {
         unknown('unknown session event ' + p.type);
       }
@@ -180,10 +269,11 @@ function checkTurn(before, run) {
       permissions(p, before);
       context = p;
     } else if (type === 'response_item') {
-      if (!['message', 'reasoning', 'additional_tools', 'custom_tool_call', 'custom_tool_call_output',
+      if (!['message', 'agent_message', 'reasoning', 'additional_tools', 'custom_tool_call', 'custom_tool_call_output',
         'function_call', 'function_call_output', 'web_search_call'].includes(p.type)) unknown('unknown response item');
-    } else if (!['world_state', 'token_usage_record'].includes(type)) unknown('unknown session record ' + type);
+    } else if (!['world_state', 'token_usage_record', 'inter_agent_communication_metadata'].includes(type)) unknown('unknown session record ' + type);
   }
+  checkSubagents(before, run, paths);
   if (run.live) result('running', run.thread);
   if (!run.complete) unknown('missing CLI completion');
   if (!completion) unknown('missing task completion');

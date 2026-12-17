@@ -20,19 +20,33 @@ each tier, and the role table after it says when to use each one.
 
 More than one task gets one row per task:
 
-| # | Step | Tier | Plan with | Execute with | Estimate |
-|---|---|---|---|---|---|
+| # | Step | Tier | Model and effort | % of window | % of week | Week after | Start → done | Author's part |
+|---|---|---|---|---|---|---|---|---|
 
-- The estimate is one column: the share of the usage window on my plan that
-  the step will take, low / likely / high. It comes from the usage log where
-  rows for this tool, model and plan exist, as CALIBRATION ROWS says, and is
-  marked "guess" where none do. PLAN says which plan to use.
-- Every estimate also gives a rough agent run time in hours and minutes.
-- A set of steps adds where the window stands now and when it resets, how
-  many windows the set needs, which steps fit in this one, and the run time
-  of the whole set.
-- A single task carries the same information on one line, followed by its
-  estimate: `<!-- skills:models:proposing-line:begin -->Deep — plan: gpt-6.3-astra High (Codex) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full) · Opus 5.5 High (Claude Code, to review once) · execute: Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries)<!-- skills:models:proposing-line:end -->`.
+- In Model and effort, name the planner and executor. Give the tool, model
+  and effort for each.
+- Give both shares as low / likely / high percentages of the tool's limits.
+  Use the usage log for the window estimate, as CALIBRATION ROWS says.
+  Mark a figure "guess" where no rows exist. On Claude plans the window
+  lasts five hours.
+- Multiply each window figure by the week factor from `calibration advise`.
+  If the plan has only a weekly window, as on Codex with ChatGPT Pro,
+  use the tool's weekly reading and give the same share in both columns.
+- Start Week after at the current weekly reading. Add each row's likely
+  week share to the previous total. Start again at zero when the week resets.
+- Give each step's likely agent run time in hours and minutes, scaled as
+  STAGE REPORTS says. Start the clock when the set starts. Add each run time
+  and any wait for the author to get the likely finish, as in Thu 18:00 → 19:40.
+  List the author's action and wait time in Author's part. Start the next
+  dependent step when that wait and the work are done.
+- For each plan, give current usage and reset times for both window and week.
+  Say which steps fit this window, how many windows the set needs and how
+  long the agents will run in total. Add the high week shares to current use.
+  Name the first row that would pass the weekly limit before it resets.
+- A single task uses the line below. Follow it with the same facts, including
+  both share ranges, Week after, run time, clock start and finish, and any
+  wait for the author.
+  `<!-- skills:models:proposing-line:begin -->Deep — plan: gpt-6.3-astra High (Codex) · Opus 5.5 Extra High (Claude Code, when Codex is missing or full) · Opus 5.5 High (Claude Code, to review once) · execute: Opus 5.5 High (Claude Code) · Opus 5.5 Extra High (Claude Code, after two failed tries)<!-- skills:models:proposing-line:end -->`.
 - A step that needs no model, such as running a gate or a commit, is listed
   as "no model".
 
@@ -49,9 +63,8 @@ The effort table. `skills-setup models` rewrites it and the line above.
 The role table: every planner and executor, in the order to try them.
 `skills-setup models` rewrites it too, with references/routing.json, which
 `node <scope skill folder>/scripts/pick-model.mjs` reads to pick the model
-for one step. Its quota is a share of the week,
-for choosing a model; an estimate is a share of the usage window, from the
-calibration rows.
+for one step. Use its weekly quota to choose a model. Use the calibration
+rows to estimate the shares of the window and week.
 
 <!-- skills:models:role-table:begin -->
 Snapshot of 2026-12-08. Score averages the LiveBench role score and CursorBench at the selected effort. We estimate cost using the ratio of that effort’s price to High on the same model. Default effort uses the LiveBench score and cost directly. Quota is the share of one week's allowance that one successful task uses: at API prices, a week of Max 5x is worth about $785, and a week of ChatGPT Pro 5x is worth about $265.
@@ -142,9 +155,9 @@ Every session watches the usage window, not only a scoped one.
 STAGE REPORTS
 The author sees progress without asking for it.
 - At each stage boundary, report one line and update the plan's status row:
-  Stage 3 of 7 done: <what is verified>. Window 42% used. Left: 4 stages,
-  about 1 h 10 min (2 interactive stages × 0.42, measured; 2 executor runs
-  at 0.5 to 6 min each). Next: <stage>.
+  Stage 3 of 7 done: <what is verified>. Window 42% used, week 51% used.
+  Left: 4 stages, about 1 h 10 min (2 interactive stages × 0.42, measured;
+  2 executor runs at 0.5 to 6 min each). Next: <stage>.
 - The time left is the sum of the remaining stages' likely run times, each
   scaled as the time line of `calibration advise` for its kind of run says,
   not the usage line "scale estimates by". A stage
@@ -185,10 +198,9 @@ it. Never assume one.
   plan ({"Claude Code": "Max 5x"}). When that has no entry for this tool,
   ask me once, offering Max 5x as the default, and save the answer there.
   Unattended, use Max 5x and say so.
-- Estimates are on the plan of the tool that runs the step, in one column.
-  A step that uses more than one tool gets one figure per role in that
-  column, each on its own tool's plan: "plan: …", "review: …" and
-  "execute: …".
+- Use each tool's plan for its estimates. When several tools share a step,
+  label the figures in each column by role, such as plan, review or execute.
+  Keep a separate weekly total for each account.
 - When the tool reports a different plan, say so in one line in the first
   reply and keep the file's. The tool's percentages are readings of the
   real limits either way.
@@ -202,13 +214,20 @@ it. Never assume one.
 - For tools without published multiples, other plans give relative sizes only.
 
 CALIBRATION ROWS
-The usage log is the stage table in this project's plan files. Each row
+The usage log records readings across projects. Stage tables in this
+project's plan files add usage and run time samples. Each stage-table row
 keeps a stage's estimate, written before the stage starts, and its actual %
 and run time, filled in at its boundary. Estimates only improve if each
 estimate is paired with what it actually cost.
 - Before estimating, run `node <scope skill folder>/scripts/calibration.mjs
   advise --tool <tool> --model <model> --plan <plan> --plans plans` and scale
-  by the factor it prints, with the basis it names.
+  the window estimate by the usage factor it prints. Give the basis it names.
+- For plans with separate window and week limits, use the week factor
+  that `advise` prints. It gives the rise in weekly usage for each percentage
+  point of window usage. It uses log readings across models on the same
+  tool and plan, including readings taken while another session shared the
+  account, because both limits belong to the whole account. With too few
+  samples, mark week figures "guess".
 - A stage without an estimate has no sample.
 - Write measured run times as `N min N s`, including `0 min 53 s` and
   `5 min 0 s`. If a run finished and you have only a rough time, write
