@@ -151,14 +151,14 @@ End a run with these headings:
 - **Found** — anything learned that was not a change, and one line on any rule that was unclear or cost a step for nothing.
 - **Not verified** — checks that did not run, and why.
 
-Write out each decision under Needs you, as the example shows, not as a pointer to a plan file. Put it as one question in bold, and say what waits on it. List its options as bullets with bold names, recommended first, marked "(recommended)", each with one short pro and one short con. A decision needs two real options or more. With one, it is an action, such as a sign-in, a secret or a command only the author may run, and gives the exact step or command.
+Write out each decision under Needs you, as the example shows, not as a pointer to a plan file. Put it as one question in bold, and say what waits on it. Assume the author has not read the plan or the code: name the app, items and files as the author sees them, and the step they take. Never make a plan or step number, function, table or ID the question's subject. Leave out a question the author already answered, and say where they answered it. List the options as bullets with bold names, recommended first, marked "(recommended)", each naming what changes for the author, with one short pro and one short con. A decision needs two real options or more. With one, it is an action, such as a sign-in, a secret or a command only the author may run, and gives the exact step or command.
 
 ```markdown
 **Needs you**
 
-1. **Cache the pricing API response?** The checkout plan waits on this.
-   - **Cache for five minutes (recommended)** — pro: halves checkout p95. Con: a price change takes up to five minutes to show.
-   - **No cache** — pro: prices are always current. Con: p95 stays near 900 ms.
+1. **How old may checkout prices be?** Speeding up checkout waits on this.
+   - **Up to five minutes old (recommended)** — pro: 95% of checkout visits load within 450 ms, not 900. Con: a price change takes up to five minutes to show.
+   - **Always current** — pro: price changes show at once. Con: 95% of visits still take up to 900 ms.
 2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. See screenshots in `$TMPDIR/product-grid/`.
 ```
 

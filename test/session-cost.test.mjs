@@ -16,13 +16,14 @@ const { profiles } = JSON.parse(readFileSync(new URL('../skills.json', import.me
 // Every profile raised by 60 for the description of check-links, a user-level skill the model invokes.
 // Every profile raised by 40 on 2026-12-14 for the rule that passes prose as a file or heredoc.
 // Every profile raised by 150 on 2026-12-18 for the rule that hand steps name only confirmed controls.
+// Every profile raised by 130 on 2026-12-18 for the rule that a Needs you decision uses the author's own words.
 const budgets = {
-  core: 5950,
-  web: 6630,
-  motion: 6790,
-  cli: 5950,
-  mobile: 6260,
-  swift: 6140,
+  core: 6080,
+  web: 6760,
+  motion: 6920,
+  cli: 6080,
+  mobile: 6390,
+  swift: 6270,
 };
 
 for (const profile of Object.keys(profiles)) {
