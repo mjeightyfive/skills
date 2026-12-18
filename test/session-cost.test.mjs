@@ -15,13 +15,14 @@ const { profiles } = JSON.parse(readFileSync(new URL('../skills.json', import.me
 // Every profile lowered by 140 when the fresh-review rules moved into the drive skill's reference.
 // Every profile raised by 60 for the description of check-links, a user-level skill the model invokes.
 // Every profile raised by 40 on 2026-12-14 for the rule that passes prose as a file or heredoc.
+// Every profile raised by 150 on 2026-12-18 for the rule that hand steps name only confirmed controls.
 const budgets = {
-  core: 5800,
-  web: 6480,
-  motion: 6640,
-  cli: 5800,
-  mobile: 6110,
-  swift: 5990,
+  core: 5950,
+  web: 6630,
+  motion: 6790,
+  cli: 5950,
+  mobile: 6260,
+  swift: 6140,
 };
 
 for (const profile of Object.keys(profiles)) {
