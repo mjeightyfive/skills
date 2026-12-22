@@ -28,6 +28,10 @@ recompute from both saved snapshots. Invalid data leaves the previous files in p
 Standard and Deep choices need 90% of the best quality in their pool.
 Mechanical has no minimum. The highest quality per percentage point of
 the week wins. Fable stays out of every automatic route.
+An older version, such as Opus 5.5 beside Opus 5.6, competes only when it is clearly cheaper.
+At the same effort it must cost at least 25% less on both LiveBench and CursorBench. The number is
+`olderVersionSaving` in `data/models.json`. A model that runs at its default effort is compared by
+its High row on CursorBench.
 Check the new routes and warnings before updating projects.
 
 When the newest release cannot be found, name it yourself. The release is the folder date under
@@ -35,7 +39,7 @@ When the newest release cannot be found, name it yourself. The release is the fo
 
 ```bash
 cd ~/Dev/skills &&
-node bin/cli.mjs models --release 20261106
+node bin/cli.mjs models --release 20261216
 ```
 
 Two numbers are still entered by hand, because their sources are web pages with no data file:
@@ -45,7 +49,9 @@ Two numbers are still entered by hand, because their sources are web pages with 
 
 After you enter them, set the date in `routing.handEntered`. `models` warns when either date is
 more than 60 days old. New supported versions compete when both sources match the exact version.
-Check warnings for missing rows and supply instruction-following scores when available.
+Check warnings for missing rows and supply instruction-following scores when available. When the
+subscription gives the new version extra usage, enter its `allowanceScale` too. Without it, an
+older version that has one looks cheaper and can win.
 
 Check for skills no one has ruled on yet:
 

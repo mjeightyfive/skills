@@ -79,22 +79,20 @@
     "haiku": "Haiku 4.5"
   },
   "routing": {
-    "plan": "plans/048-choose-models-by-quality-per-token.md",
+    "plan": "plans/050-route-opus-5-6.md",
     "sources": [
       "LiveBench, the release in data/livebench.json (https://livebench.ai)",
       "BenchLM instruction following, December 2026 (https://benchlm.ai/instruction-following)",
       "Wokey quota tracker, week to 2026-12-07; the Plus week to 2026-12-14 read $137 and is marked rechecking, so $53 stays (https://wokey.ai/coding-plan-comparison)",
       "OpenAI Codex pricing, Plus messages per five hours: gpt-6.3-astra 18-150, gpt-6.2-astra 6-50, gpt-6.2-sol 17-180 (https://learn.chatgpt.com/docs/pricing)",
-      "CursorBench cost per task, gpt-6.3-astra High $4.27 against gpt-6.2-astra High $5.36, in data/benchmarks.json (https://cursor.com/cursorbench)",
       "OpenAI Codex pricing, Pro has no five-hour limit (https://learn.chatgpt.com/docs/pricing)",
       "Pro at $100 offers 5 times Plus. Estimated week $265 from 5 × $53 (https://venturebeat.com/orchestration/openai-introduces-chatgpt-pro-usd100-tier-with-5x-usage-limits-for-codex, https://www.macrumors.com/2026/04/09/openai-pro-subscription-tiers/)",
       "Wokey Claude Pro week $205 (https://wokey.ai/coding-plan-comparison)"
     ],
     "handEntered": {
-      "BenchLM instruction following": "2026-12-14",
+      "BenchLM instruction following": "2026-12-22",
       "Wokey weekly quota": "2026-12-14",
       "OpenAI Plus allowance for gpt-6.3-astra": "2026-12-14",
-      "CursorBench cost scale for gpt-6.3-astra": "2026-12-14",
       "OpenAI Pro window": "2026-12-14",
       "Pro $100 multiple of Plus": "2026-12-14",
       "Wokey Claude Pro week": "2026-12-14"
@@ -110,30 +108,26 @@
       }
     },
     "models": {
+      "Opus 5.6": {
+        "livebench": "claude-opus-5.6",
+        "instructionFollowing": null
+      },
       "Opus 5.5": {
         "livebench": "claude-opus-5.5",
-        "instructionFollowing": 76
+        "instructionFollowing": 76.1
       },
       "Fable 5.2": {
         "livebench": "claude-fable-5.2",
-        "instructionFollowing": 87.7
+        "instructionFollowing": 87.6
       },
       "gpt-6.3-astra": {
         "livebench": "gpt-6.3-astra",
-        "standIn": {
-          "livebench": "gpt-6.2-astra",
-          "costScale": 0.8
-        },
         "allowanceScale": 3,
-        "instructionFollowing": 90.2
-      },
-      "gpt-6.2-astra": {
-        "livebench": "gpt-6.2-astra",
-        "instructionFollowing": 82.8
+        "instructionFollowing": 89.5
       },
       "gpt-6.1-terra": {
         "livebench": "gpt-6.1-terra",
-        "instructionFollowing": 73.3
+        "instructionFollowing": 73.4
       },
       "gpt-6.2-sol": {
         "livebench": "gpt-6.2-sol",
@@ -149,19 +143,23 @@
       },
       "Gemini 4 Neon": {
         "livebench": "gemini-4-neon",
-        "instructionFollowing": 87.5
+        "instructionFollowing": 87.7
       },
       "Gemini 4 Hydrogen": {
         "livebench": "gemini-4-hydrogen",
-        "instructionFollowing": 74
+        "instructionFollowing": 73.9
       },
       "Grok 4.7": {
         "livebench": "grok-4.7",
         "instructionFollowing": null
       },
+      "Sonnet 5.6": {
+        "livebench": "claude-sonnet-5.6",
+        "instructionFollowing": null
+      },
       "Sonnet 5.5": {
         "livebench": "claude-sonnet-5.5",
-        "instructionFollowing": null
+        "instructionFollowing": 69.7
       }
     },
     "comparison": [
@@ -179,8 +177,9 @@
       }
     ],
     "qualityFloor": 0.9,
+    "olderVersionSaving": 0.25,
     "minimumVersions": {
-      "astra": "6.2",
+      "astra": "6.3",
       "sol": "6.2",
       "terra": "6.1",
       "opus": "5.5",
@@ -203,14 +202,14 @@
           },
           {
             "tool": "Claude Code",
-            "model": "Opus 5.5",
+            "model": "Opus 5.6",
             "effort": "extra-high",
             "when": "when Codex is missing or full",
             "onlyWhenOut": "Codex"
           },
           {
             "tool": "Claude Code",
-            "model": "Opus 5.5",
+            "model": "Opus 5.6",
             "effort": "high",
             "when": "to review once",
             "role": "review"
@@ -259,7 +258,7 @@
           },
           {
             "tool": "Claude Code",
-            "model": "Opus 5.5",
+            "model": "Opus 5.6",
             "effort": "high",
             "when": "when Codex is missing or full",
             "onlyWhenOut": "Codex"

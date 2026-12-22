@@ -24,11 +24,11 @@ ANNOUNCEMENTS
 Announce each Codex handoff, even for the same model, and each local model
 change before it happens. Give the reason for a change. For example:
 
-Step 1 — gpt-6.3-astra Medium in Codex will check the inputs.
+Step 1 — gpt-6.2-sol Medium in Codex will check the inputs.
 
-Step 2 — gpt-6.3-astra Medium in Codex will generate the model tables.
+Step 2 — gpt-6.2-sol Medium in Codex will generate the model tables.
 
-Step 3 — Opus 5.5 Extra High in Claude Code will plan because Codex is unavailable.
+Step 3 — Opus 5.6 Extra High in Claude Code will plan because Codex is unavailable.
 
 Report a different actual model as soon as you see it. The status line covers
 unchanged local steps. For example, a local review on the same model needs no announcement.
@@ -67,7 +67,7 @@ start the run.
     "tools": [{ "name": "codex", "install": "npm install -g @openai/codex" }],
     "run": { "unattended": true, "deadlineMinutes": 30, "idleExitMinutes": 3 },
     "model": { "tier": "standard", "role": "execute", "tool": "Codex",
-               "attempt": 1, "name": "gpt-6.3-astra", "effort": "medium" },
+               "attempt": 1, "name": "gpt-6.2-sol", "effort": "medium" },
     "steps": 1,
     "permissions": { "tool": "codex", "writable": [] },
     "briefs": ["<temp>/prompt.md"],
@@ -147,7 +147,7 @@ An explicit --tool shows that tool's route. Use the selected model and
 effort for both launch and resume, including xhigh for Codex Extra High.
 
 If Codex is missing or full, pick --tool "Claude Code". Standard uses
-Opus 5.5 High and Deep uses Opus 5.5 Extra High. Use Fable 5.2 only
+Opus 5.6 High and Deep uses Opus 5.6 Extra High. Use Fable 5.2 only
 when the author asks for it by name. Then set model.authorAsked to true
 in the preflight needs file.
 Use PLAN IN CLAUDE CODE in prompts.md. The same planner drafts, receives

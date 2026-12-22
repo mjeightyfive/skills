@@ -78,7 +78,7 @@ plans/NNN-slug.md and plans/README.md.
 After two rounds without a new decision, record the options in the plan.
 
 PLAN REVIEW
-Give a fresh Claude Code helper on Opus 5.5 High this brief once per Deep plan.
+Give a fresh Claude Code helper on Opus 5.6 High this brief once per Deep plan.
 
   Work in <repo>. Follow the repository instructions already in your context.
   If the applicable instructions are missing, read AGENTS.md before starting.

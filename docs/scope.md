@@ -17,7 +17,7 @@ a success test, logs every result to `plans/experiments.md`, and applies the one
 holds the same handoff reserve and reports in the same format as every other run.
 
 Estimates come from the stage table in each plan file in the project's `plans/` folder. Each
-stage row holds the model, effort, tool and plan that run it, such as `Opus 5.5 High (Claude
+stage row holds the model, effort, tool and plan that run it, such as `Opus 5.6 High (Claude
 Code, Max 5x)`, and its estimate, low / likely / high, written before the stage starts. At the
 stage boundary the agent fills in the actual share of the window as one number, and the run
 time it took. Prompts printed for other sessions ask the receiving session to write its usage
@@ -27,7 +27,7 @@ estimates, the agent runs `node <scope skill folder>/scripts/calibration.mjs adv
 the same tool, model and plan, and prints the ratio to scale the next estimate by, once three
 samples exist. It also reads the older usage log in the data folder (`$SKILLS_DATA_DIR`, or
 `~/.ai` when that is unset) where one exists. Tool and model names are compared through one
-spelling each, so `claude-opus-5-5` counts as `Opus 5.5`, and `Claude Code desktop` as `Claude
+spelling each, so `claude-opus-5-6` counts as `Opus 5.6`, and `Claude Code desktop` as `Claude
 Code`. `calibration --help` documents every command, with a runnable example.
 
 Every percentage carries the plan it was measured on, because 10% of a Pro window is about 2%

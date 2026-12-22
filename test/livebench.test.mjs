@@ -23,7 +23,7 @@ import {
 } from '../bin/models.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-const FIXTURE = join(ROOT, 'test', 'fixtures', 'livebench-20261106');
+const FIXTURE = join(ROOT, 'test', 'fixtures', 'livebench-20261216');
 const fixtureFile = (name) => readFileSync(join(FIXTURE, name), 'utf8');
 const policy = loadPolicy(ROOT);
 
@@ -32,8 +32,8 @@ function fixtureSnapshot(overrides = {}) {
     tableCsv: fixtureFile('table.csv'),
     costCsv: fixtureFile('cost.csv'),
     breakdown: JSON.parse(fixtureFile('breakdown.json')),
-    release: '20261106',
-    fetchedAt: '2026-12-08',
+    release: '20261216',
+    fetchedAt: '2026-12-22',
     ...overrides,
   });
 }
@@ -47,23 +47,23 @@ test('Opus 5.5 planner parts with instruction following 75.8 score 69.7', () => 
 });
 
 test('Grok 4.7 with no instruction-following score averages its executor parts alone', () => {
-  assert.equal(roleScore(snapshot.models['grok-4.7'].executor, null).toFixed(1), '47.4');
+  assert.equal(roleScore(snapshot.models['grok-4.7'].executor, null).toFixed(1), '46.9');
 });
 
-test('gpt-6.1-terra coding cost per success over $53 a week is 2.7% of the week', () => {
-  assert.equal(quota(snapshot.models['gpt-6.1-terra'].perSuccess.coding, 53).toFixed(1), '2.7');
+test('gpt-6.1-terra coding cost per success over $53 a week is 4.1% of the week', () => {
+  assert.equal(quota(snapshot.models['gpt-6.1-terra'].perSuccess.coding, 53).toFixed(1), '4.1');
 });
 
 test('a missing part throws, naming the model and the part', () => {
   const parts = [...snapshot.models['claude-opus-5.5'].executor];
   parts[1] = null;
-  assert.throws(() => roleScore(parts, 75.8, { model: 'Opus 5.5', role: 'executor' }), /"Coding › Hard Fixes" score for Opus 5\.5/);
+  assert.throws(() => roleScore(parts, 75.8, { model: 'Opus 5.5', role: 'executor' }), /"Coding › Product, Data & Infrastructure" score for Opus 5\.5/);
 });
 
 test('a renamed LiveBench part stops the snapshot, naming the part', () => {
   const breakdown = JSON.parse(fixtureFile('breakdown.json'));
-  breakdown.Coding.parts = breakdown.Coding.parts.map((p) => (p.name === 'Hard Fixes' ? { ...p, name: 'Hard Repairs' } : p));
-  assert.throws(() => fixtureSnapshot({ breakdown }), /"Coding" has no "Hard Fixes" part/);
+  breakdown.Coding.parts = breakdown.Coding.parts.map((p) => (p.name === 'Product, Data & Infrastructure' ? { ...p, name: 'Products' } : p));
+  assert.throws(() => fixtureSnapshot({ breakdown }), /"Coding" has no "Product, Data & Infrastructure" part/);
 });
 
 // A round trip, not a fixed release, so a refresh keeps this green. It catches a hand edit that
@@ -104,7 +104,7 @@ function standInPolicy(meta = {}) {
   const routing = structuredClone(policy.routing);
   routing.models['gpt-6.3-astra'] = {
     livebench: 'test-astra',
-    standIn: { livebench: 'gpt-6.2-astra', costScale: 0.5 },
+    standIn: { livebench: 'gpt-6.2-sol', costScale: 0.5 },
     allowanceScale: 2,
     instructionFollowing: 90,
     ...meta,
@@ -114,14 +114,14 @@ function standInPolicy(meta = {}) {
 
 test('a model with no LiveBench row is scored from its stand-in row, and its quota scaled', () => {
   const p = standInPolicy();
-  const row = snapshot.models['gpt-6.2-astra'];
+  const row = snapshot.models['gpt-6.2-sol'];
   const got = roleNumbers(p, snapshot, 'gpt-6.3-astra', 'executor', 'Codex');
-  assert.equal(got.standIn, 'gpt-6.2-astra');
+  assert.equal(got.standIn, 'gpt-6.2-sol');
   assert.equal(got.score.toFixed(3), roleScore(row.executor, 90).toFixed(3));
   assert.equal(got.quota.toFixed(3), quota(row.perSuccess.coding * 0.5, 265 * 2).toFixed(3));
   const table = renderRoleTable(p, snapshot);
   assert.match(table, /\| gpt-6.3-astra Medium \| Codex \(ChatGPT Pro 5x\) \| [^|]+ \| [\d.]+, provisional \|/);
-  assert.match(table, /gpt-6.3-astra is provisional: LiveBench release 20261106 has no row for it, so its scores use the gpt-6\.2-astra row/);
+  assert.match(table, /gpt-6.3-astra is provisional: LiveBench release 20261216 has no row for it, so its scores use the gpt-6\.2-sol row/);
   assert.match(table, /ChatGPT Pro 5x gives gpt-6.3-astra 2 times the usage its API price buys, so its quota is divided by 2\./);
 });
 
@@ -140,11 +140,11 @@ test('once LiveBench has the model own row, that row wins and the refresh says t
 
 test('a missing stand-in row or a scale that is not above 0 fails loudly', () => {
   const missing = standInPolicy({ standIn: { livebench: 'gpt-0', costScale: 1 } });
-  assert.throws(() => renderRoleTable(missing, snapshot), /no LiveBench row "test-astra", nor its stand-in row "gpt-0" in release 20261106/);
+  assert.throws(() => renderRoleTable(missing, snapshot), /no LiveBench row "test-astra", nor its stand-in row "gpt-0" in release 20261216/);
   for (const bad of [0, -1, '3', Infinity, Number.NaN]) {
     assert.throws(() => roleNumbers(standInPolicy({ allowanceScale: bad }), snapshot, 'gpt-6.3-astra', 'executor', 'Codex'), /routing\.models "gpt-6.3-astra" allowanceScale must be a finite number above 0/);
     assert.throws(
-      () => roleNumbers(standInPolicy({ standIn: { livebench: 'gpt-6.2-astra', costScale: bad } }), snapshot, 'gpt-6.3-astra', 'executor', 'Codex'),
+      () => roleNumbers(standInPolicy({ standIn: { livebench: 'gpt-6.2-sol', costScale: bad } }), snapshot, 'gpt-6.3-astra', 'executor', 'Codex'),
       /routing\.models "gpt-6.3-astra" standIn\.costScale must be a finite number above 0/,
     );
   }
@@ -155,7 +155,7 @@ test('a comparison model scored from a stand-in row is marked provisional too', 
   routing.models['Gemini 4 Neon'] = { ...routing.models['Gemini 4 Neon'], livebench: 'unpublished-gemini', standIn: { livebench: 'gemini-4-neon' } };
   const table = renderRoleTable({ ...policy, routing }, snapshot);
   assert.match(table, /Gemini 4 Neon \(Google AI Pro\), planner [\d.]+, executor [\d.]+, provisional/);
-  assert.match(table, /Gemini 4 Neon is provisional: LiveBench release 20261106 has no row for it/);
+  assert.match(table, /Gemini 4 Neon is provisional: LiveBench release 20261216 has no row for it/);
   assert.doesNotMatch(renderRoleTable({ ...policy, routing }, snapshot, { comparison: false }), /Gemini/);
 });
 
@@ -165,21 +165,21 @@ const response = (body, status = 200) => ({ ok: status < 400, status, text: asyn
 
 // The committed CursorBench board as the page would show it, so the CursorBench half of the
 // refresh finds nothing new and these tests see only LiveBench.
-function committedCursorBench(astraMedium = {}) {
+function committedCursorBench(solMedium = {}) {
   const board = JSON.parse(readFileSync(join(ROOT, 'data', 'benchmarks.json'), 'utf8'));
-  Object.assign(board.rows.find(row => row.name === 'GPT-6.3 Astra Medium'), astraMedium);
+  Object.assign(board.rows.find(row => row.name === 'GPT-6.2 Sol Medium'), solMedium);
   const version = board.bench.replace('cursorbench-', '');
   const rows = board.rows.map((r) => `| ${r.rank} | ${r.name} | ${r.score}% | $${r.cost} | ${r.tokens} | ${r.steps} |`);
   return [`CursorBench ${version}`, '', ...rows].join('\n');
 }
 
-// The 20261120 release moves Opus 5.5's research score from 88.9 to 93.9, so the refresh has a
+// The 20261230 release moves Opus 5.6's research score from 93.4 to 98.4, so the refresh has a
 // change to print: its planner score and its research-priced quota both move.
-const MOVED_RELEASE = '20261120';
-const moveOpusResearch = (csv) => csv.replace(/^claude-opus-5\.5,72\.8,92\.2,87\.1,88\.4,80\.3,88\.9,/m, 'claude-opus-5.5,72.8,92.2,87.1,88.4,80.3,93.9,');
+const MOVED_RELEASE = '20261230';
+const moveOpusResearch = (csv) => csv.replace(/^claude-opus-5\.6,80\.0,92\.1,88\.5,97\.4,84\.9,93\.4,/m, 'claude-opus-5.6,80.0,92.1,88.5,97.4,84.9,98.4,');
 
 /** A fake site: the page names a script, the script names releases, every release serves the fixture. */
-function fakeSite({ script = 'const r=["20261025","20261106"];', liveBench = true } = {}) {
+function fakeSite({ script = 'const r=["20261106","20261216"];', liveBench = true } = {}) {
   const requests = [];
   const fetcher = async (url) => {
     requests.push(url);
@@ -190,7 +190,7 @@ function fakeSite({ script = 'const r=["20261025","20261106"];', liveBench = tru
     const file = url.match(/^https:\/\/livebench\.ai\/data\/(\d{8})\/(table\.csv|cost\.csv|breakdown\.json)$/);
     if (file && file[1] === MOVED_RELEASE && file[2] === 'table.csv') {
       const moved = moveOpusResearch(fixtureFile('table.csv'));
-      assert.notEqual(moved, fixtureFile('table.csv'), 'the fixture lost the Opus 5.5 row the moved release changes');
+      assert.notEqual(moved, fixtureFile('table.csv'), 'the fixture lost the Opus 5.6 row the moved release changes');
       return response(moved);
     }
     if (file) return response(fixtureFile(file[2]));
@@ -211,7 +211,7 @@ test('a page script with no release date fails and names --release', async () =>
 
 test('fetchLiveBench downloads the three files of the named release', async () => {
   const { fetcher, requests } = fakeSite();
-  const fetched = await fetchLiveBench(fetcher, '20261106', '2026-12-08');
+  const fetched = await fetchLiveBench(fetcher, '20261216', '2026-12-22');
   assert.deepEqual(fetched, snapshot);
   assert.ok(!requests.includes('https://livebench.ai/'), 'a named release skips the page script');
 });
@@ -277,21 +277,21 @@ test('the committed release is not downloaded again', async (t) => {
   const root = checkoutCopy(t);
   const { fetcher, requests } = fakeSite();
   const { log, out } = captureLog();
-  const result = await refreshModels({ root, fetcher, log, today: '2026-12-09' });
+  const result = await refreshModels({ root, fetcher, log, today: '2026-12-31' });
   assert.equal(result.failed, false);
-  assert.ok(out.includes('· LiveBench 20261106 unchanged since 2026-12-08'), out.join('\n'));
+  assert.ok(out.includes('· LiveBench 20261216 unchanged since 2026-12-22'), out.join('\n'));
   assert.ok(!requests.some((url) => url.includes('/data/')), requests.join('\n'));
 });
 
 test('a new release is written, and each routed model prints how it moved', async (t) => {
   const root = checkoutCopy(t);
-  const { fetcher } = fakeSite({ script: 'x=["20261106","20261120"]' });
+  const { fetcher } = fakeSite({ script: 'x=["20261216","20261230"]' });
   const { log, out } = captureLog();
-  const result = await refreshModels({ root, fetcher, log, today: '2026-12-09' });
+  const result = await refreshModels({ root, fetcher, log, today: '2026-12-31' });
   assert.equal(result.failed, false);
-  assert.equal(loadLiveBench(root).release, '20261120');
-  assert.ok(out.includes('✓ LiveBench 20261120 (46 models)'), out.join('\n'));
-  assert.ok(out.includes('  Opus 5.5 planner 69.7 → 70.7, quota 1.3% → 1.2%'), out.join('\n'));
+  assert.equal(loadLiveBench(root).release, '20261230');
+  assert.ok(out.includes('✓ LiveBench 20261230 (36 models)'), out.join('\n'));
+  assert.ok(out.includes('  Opus 5.6 planner 81.3 → 82.5, quota 1.9% → 1.8%'), out.join('\n'));
   const moves = out.filter((line) => / (planner|executor) .* → /.test(line));
   assert.equal(moves.filter(line => line.includes(' planner ')).length, 5);
   assert.equal(moves.filter(line => line.includes(' executor ')).length, 8);
@@ -301,7 +301,7 @@ test('a new release is written, and each routed model prints how it moved', asyn
 test('a new release that drops a routed model is not written, and the error names it', async (t) => {
   const root = checkoutCopy(t);
   const before = readFileSync(join(root, 'data', 'livebench.json'), 'utf8');
-  const { fetcher: site } = fakeSite({ script: 'x=["20261120"]' });
+  const { fetcher: site } = fakeSite({ script: 'x=["20261230"]' });
   const fetcher = async (url) => {
     const res = await site(url);
     if (!url.endsWith('/table.csv')) return res;
@@ -309,17 +309,17 @@ test('a new release that drops a routed model is not written, and the error name
     return response(body.split('\n').filter((line) => !line.startsWith('gpt-6.1-terra,')).join('\n'));
   };
   const { log, err } = captureLog();
-  const result = await refreshModels({ root, fetcher, log, today: '2026-12-09' });
+  const result = await refreshModels({ root, fetcher, log, today: '2026-12-31' });
   assert.equal(result.failed, true);
-  assert.match(err.join('\n'), /"gpt-6\.1-terra" has no LiveBench row "gpt-6\.1-terra" in release 20261120/);
+  assert.match(err.join('\n'), /"gpt-6\.1-terra" has no LiveBench row "gpt-6\.1-terra" in release 20261230/);
   assert.equal(readFileSync(join(root, 'data', 'livebench.json'), 'utf8'), before);
 });
 
 test('a LiveBench model outside routing.models that beats a routed one is reported', async (t) => {
   const root = checkoutCopy(t);
-  const { fetcher } = fakeSite({ script: 'x=["20261120"]' });
+  const { fetcher } = fakeSite({ script: 'x=["20261230"]' });
   const { log, out } = captureLog();
-  await refreshModels({ root, fetcher, log, today: '2026-12-09' });
+  await refreshModels({ root, fetcher, log, today: '2026-12-31' });
   const contenders = out.filter((line) => line.startsWith('  new: '));
   assert.ok(contenders.length > 0, out.join('\n'));
   for (const line of contenders) assert.match(line, /without instruction following, above /);
@@ -353,10 +353,10 @@ test('invalid effort cost keeps both snapshots and generated files on a new rele
   const root = checkoutCopy(t);
   const read = () => ['data/livebench.json', 'data/benchmarks.json', 'docs/models.md', ESTIMATES].map(path => readFileSync(join(root, path)));
   const before = read();
-  const site = fakeSite({ script: 'x=["20261120"]' });
+  const site = fakeSite({ script: 'x=["20261230"]' });
   const fetcher = url => url.includes('cursor.com') ? response(committedCursorBench({ cost: 0 })) : site.fetcher(url);
   const { log, err } = captureLog();
-  assert.equal((await refreshModels({ root, fetcher, log })).failed, true);
+  assert.equal((await refreshModels({ root, fetcher, log, today: '2026-12-31' })).failed, true);
   assert.match(err.join(' '), /cost.*keeping/i);
   assert.deepEqual(read(), before);
 });
@@ -366,8 +366,8 @@ test('score alone changes execution on a cached release', async t => {
   const site = fakeSite();
   const fetcher = url => url.includes('cursor.com') ? response(committedCursorBench({ score: 1 })) : site.fetcher(url);
   const { log, out } = captureLog();
-  assert.equal((await refreshModels({ root, fetcher, log })).failed, false);
-  assert.match(out.join('\n'), /astra.*medium.*→.*astra.*high/i);
+  assert.equal((await refreshModels({ root, fetcher, log, today: '2026-12-31' })).failed, false);
+  assert.match(out.join('\n'), /sol medium.*→.*sol high/i);
   assert.ok(!site.requests.some(url => url.includes('/data/')));
 });
 

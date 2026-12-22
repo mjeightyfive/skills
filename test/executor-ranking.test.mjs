@@ -11,8 +11,8 @@ const live = loadLiveBench();
 const row = (board, name) => board.rows.find(r => r.name === name);
 const outputs = ['docs/models.md', 'docs/improve.md', 'docs/agents.md', 'skills/scope/references/estimates.md', ROUTING_TABLE_FILE];
 
-for (const [effort, cost, plan, execute] of [['High', 8, 'xhigh', 'medium'], ['Medium', 6, 'high', 'high']]) {
-  test(`changing only Astra ${effort} cost updates all outputs and stays byte stable`, async t => {
+for (const [name, cost, plan, model, execute, mechanical] of [['GPT-6.3 Astra High', 8, 'xhigh', 'gpt-6.3-astra', 'medium', 'gpt-6.3-astra Low'], ['GPT-6.2 Sol Medium', 1.2, 'high', 'gpt-6.2-sol', 'high', 'gpt-6.1-terra Low']]) {
+  test(`changing only ${name} cost updates all outputs and stays byte stable`, async t => {
     const root = mkdtempSync(join(tmpdir(), 'ranking-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     mkdirSync(join(root, '.git'));
@@ -21,7 +21,7 @@ for (const [effort, cost, plan, execute] of [['High', 8, 'xhigh', 'medium'], ['M
       cpSync(join(ROOT, path), join(root, path));
     }
     const board = loadSnapshot();
-    row(board, 'GPT-6.3 Astra ' + effort).cost = cost;
+    row(board, name).cost = cost;
     writeFileSync(join(root, 'data/benchmarks.json'), JSON.stringify(board));
     const logs = [];
     const generate = () => refreshModels({ root, fetchPage: false, log: { log: l => logs.push(l), error: assert.fail } });
@@ -32,17 +32,18 @@ for (const [effort, cost, plan, execute] of [['High', 8, 'xhigh', 'medium'], ['M
     for (const tier of ['standard', 'deep']) {
       assert.equal(JSON.parse(runPick(table, ['--tier', tier, '--role', 'plan', '--json']).stdout).effort, plan);
     }
+    assert.equal(table.tiers.standard.execute[0].model, model);
     assert.equal(table.tiers.standard.execute[0].effort, execute);
-    assert.match(logs.join('\n'), /astra.*→.*astra.*quota/i);
+    assert.ok(logs.join('\n').includes(`→ ${model} ${execute}, score`), logs.join('\n'));
     for (const index of [0, 2, 3]) {
       const text = before[index].toString();
       const standard = text.split('\n').find(line => line.startsWith('| Standard |'));
-      assert.ok(standard.split(' | ')[3].startsWith('gpt-6.3-astra ' + (execute === 'medium' ? 'Medium' : 'High')));
+      assert.ok(standard.split(' | ')[3].startsWith(model + ' ' + (execute === 'medium' ? 'Medium' : 'High')));
       for (const tier of ['Standard', 'Deep']) {
         assert.ok(text.split('\n').find(line => line.startsWith('| ' + tier + ' |')).split(' | ')[2].startsWith('gpt-6.3-astra ' + (plan === 'high' ? 'High' : 'Extra High')));
       }
     }
-    assert.match(before[1].toString(), /gpt-6\.3-astra Low/);
+    assert.ok(before[1].toString().includes(mechanical));
     await generate();
     assert.deepEqual(read(), before);
   });
@@ -56,7 +57,7 @@ function competition(score) {
     for (const rule of tier.execute) if (rule.tool === 'Claude Code') rule.families.push('fable');
   }
   for (const [model, quality, cost] of [['Opus', 100, 10], ['Sonnet', score, 1], ['Haiku', 10, 10], ['Fable', 100, 0.001]]) {
-    const name = model + (model === 'Fable' ? ' 5.2' : ' 5.5');
+    const name = model + ({ Fable: ' 5.2', Haiku: ' 5.5' }[model] ?? ' 5.6');
     const source = data.models['claude-' + name.toLowerCase().replace(' ', '-')];
     source.executor.fill(quality);
     source.perSuccess.coding = cost;
@@ -70,13 +71,13 @@ for (const tier of ['standard', 'deep']) for (const attempt of [1, 3]) {
   test(`${tier} attempt ${attempt} includes exactly 90% and excludes Fable`, () => {
     for (const score of [90, 89.9999, 90.0001]) {
       const winner = competition(score)[tier].execute.find(c => c.tool === 'Claude Code' && c.fromAttempt === attempt);
-      assert.equal(winner?.model, score < 90 ? 'Opus 5.5' : 'Sonnet 5.5');
+      assert.equal(winner?.model, score < 90 ? 'Opus 5.6' : 'Sonnet 5.6');
     }
   });
 }
 
 test('Mechanical admits the same efficient candidate below the floor', () => {
-  assert.equal(competition(89).mechanical.execute[1].model, 'Sonnet 5.5');
+  assert.equal(competition(89).mechanical.execute[1].model, 'Sonnet 5.6');
   const haiku = pickTable(policy, live).tiers.mechanical.execute[1];
   assert.equal(haiku.effort, null);
   assert.equal(haiku.costPerStep, live.models['claude-haiku-5.5'].perSuccess.coding / policy.routing.tools['Claude Code'].weeklyApiDollars * 100);
@@ -86,7 +87,7 @@ test('new exact versions compete and ties prefer measured, lower effort then ID 
   const board = loadSnapshot();
   const data = loadLiveBench();
   for (const version of ['6.10', '6.9']) {
-    data.models['gpt-' + version + '-astra'] = { ...data.models['gpt-6.2-astra'], executor: Array(5).fill(99), perSuccess: { coding: 1e-8, research: 1e-8 } };
+    data.models['gpt-' + version + '-astra'] = { ...data.models['gpt-6.3-astra'], executor: Array(5).fill(99), perSuccess: { coding: 1e-8, research: 1e-8 } };
     for (const r of board.rows.filter(r => r.name.startsWith('GPT-6.3 Astra'))) {
       board.rows.push({ ...r, name: r.name.replace('6.3', version), score: 99, cost: 1 });
     }
@@ -123,8 +124,12 @@ test('a measured model wins an exact tie until the provisional model has its own
   const data = loadLiveBench();
   const board = loadSnapshot();
   const astra = p.routing.models['gpt-6.3-astra'];
-  astra.standIn.costScale = 1;
+  // Equal costs drop the older version by default; a saving of 0 lets both reach the tie.
+  p.routing.olderVersionSaving = 0;
+  astra.standIn = { livebench: 'gpt-6.2-astra', costScale: 1 };
   astra.allowanceScale = 1;
+  data.models['gpt-6.2-astra'] = data.models['gpt-6.3-astra'];
+  delete data.models['gpt-6.3-astra'];
   data.models['gpt-6.2-astra'].planner.fill(100);
   astra.instructionFollowing = 100;
   data.models['gpt-6.4-astra'] = structuredClone(data.models['gpt-6.2-astra']);
@@ -156,3 +161,70 @@ for (const score of [-0.01, 5050]) {
     assert.throws(() => pickTable(policy, live, board), /score.*Astra Medium/);
   });
 }
+
+// Opus 5.5 and 5.6 score the same here, so the cheaper one wins whenever both may compete.
+function olderOpus(liveCost, boardCost, newestLive = 10, newestBoard = 10) {
+  const data = loadLiveBench();
+  const board = loadSnapshot();
+  const p = loadPolicy();
+  for (const [name, live, price] of [['Opus 5.6', newestLive, newestBoard], ['Opus 5.5', liveCost, boardCost]]) {
+    p.routing.models[name].instructionFollowing = 100;
+    const source = data.models['claude-' + name.toLowerCase().replace(' ', '-')];
+    source.executor.fill(100);
+    source.perSuccess.coding = live;
+    for (const r of board.rows.filter(r => r.name.startsWith(name + ' '))) Object.assign(r, { score: 100, cost: typeof price === 'number' ? price : price[r.effort] ?? 10 });
+  }
+  return pickTable(p, data, board).tiers.deep.execute[0].model;
+}
+
+test('an older version competes only when both cost sources show the saving', () => {
+  assert.equal(olderOpus(7.4, 7.4), 'Opus 5.5');
+  assert.equal(olderOpus(7.6, 5), 'Opus 5.6');
+  assert.equal(olderOpus(5, 7.6), 'Opus 5.6');
+  assert.equal(olderOpus(0.45, 0.45, 0.6, 0.6), 'Opus 5.5', 'exactly 25% counts, whatever the rounding');
+});
+
+test('an older version is compared with the newest at the same effort', () => {
+  // At Extra High 5.5 saves 10% on 5.6. Against 5.6 at High it would look 55% cheaper.
+  assert.equal(olderOpus(10, { high: 10, 'extra-high': 4.5 }, 10, { high: 10, 'extra-high': 5 }), 'Opus 5.6');
+});
+
+test('extra usage on the subscription counts as a saving for an older version', () => {
+  const pick = allowanceScale => {
+    const p = loadPolicy();
+    const data = loadLiveBench();
+    const board = loadSnapshot();
+    p.routing.models['gpt-6.3-astra'].allowanceScale = allowanceScale;
+    p.routing.models['gpt-6.4-astra'] = { ...p.routing.models['gpt-6.3-astra'], livebench: 'gpt-6.4-astra', allowanceScale: 1 };
+    data.models['gpt-6.4-astra'] = data.models['gpt-6.3-astra'];
+    for (const r of board.rows.filter(r => r.name.startsWith('GPT-6.3 Astra'))) board.rows.push({ ...r, name: r.name.replace('6.3', '6.4') });
+    return pickTable(p, data, board).tiers.deep.plan[0].model;
+  };
+  assert.equal(pick(3), 'gpt-6.3-astra');
+  assert.equal(pick(1.2), 'gpt-6.4-astra');
+});
+
+test('the rule holds at default effort too, on both cost sources', () => {
+  const pick = (liveCost, boardCost) => {
+    const p = loadPolicy();
+    const data = loadLiveBench();
+    const board = loadSnapshot();
+    p.routing.tiers.mechanical.execute.find(rule => rule.defaultFamily).families = [];
+    p.routing.models['Haiku 5.6'] = { ...p.routing.models['Haiku 5.5'], livebench: 'claude-haiku-5.6' };
+    data.models['claude-haiku-5.6'] = structuredClone(data.models['claude-haiku-5.5']);
+    data.models['claude-haiku-5.6'].perSuccess.coding *= liveCost;
+    for (const r of board.rows.filter(r => r.name.startsWith('Haiku 5.5'))) board.rows.push({ ...r, name: r.name.replace('5.5', '5.6'), cost: r.cost * boardCost });
+    return pickTable(p, data, board).tiers.mechanical.execute.find(c => c.tool === 'Claude Code').model;
+  };
+  assert.equal(pick(1.5, 1.5), 'Haiku 5.5');
+  assert.equal(pick(1.5, 0.5), 'Haiku 5.6');
+  assert.equal(pick(1.2, 1.5), 'Haiku 5.6');
+});
+
+test('a missing or impossible saving for older versions stops ranking', () => {
+  for (const saving of [undefined, -0.1, 1, NaN, '0.25']) {
+    const p = loadPolicy();
+    p.routing.olderVersionSaving = saving;
+    assert.throws(() => pickTable(p, live), /olderVersionSaving/);
+  }
+});

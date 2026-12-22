@@ -282,6 +282,21 @@ function rank(a, b) {
     (a.model < b.model ? -1 : a.model > b.model ? 1 : 0);
 }
 
+/**
+ * Drop an older version of a family unless it is clearly cheaper than the newest one at the same
+ * effort. LiveBench and CursorBench can disagree about cost, so the saving must hold in both.
+ */
+function dropOlderVersions(pool, saving) {
+  // The tolerance keeps an exact saving, such as 0.45 against 0.60, from failing on rounding.
+  const share = (1 - saving) * (1 + 1e-9);
+  return pool.filter(old => {
+    const newest = pool.filter(c => c.family === old.family && c.effort === old.effort)
+      .reduce((a, b) => (compareVersions(modelVersion(a.model), modelVersion(b.model)) >= 0 ? a : b));
+    if (newest.model === old.model) return true;
+    return old.quota <= newest.quota * share && old.boardCost <= newest.boardCost * share;
+  });
+}
+
 function choose(policy, livebench, entries, tier, list, rule, warn) {
   const { tool, fromAttempt, onlyWhenOut, role, model } = rule;
   const { tools, qualityFloor } = policy.routing;
@@ -292,7 +307,7 @@ function choose(policy, livebench, entries, tier, list, rule, warn) {
   const basis = list === 'plan' ? 'planner' : 'executor';
   if (model && (list !== 'plan' || !entries.some(e => e.model === model))) throw new Error(model + ' is not a listed ' + basis);
   if (!Object.hasOwn(tools, tool)) throw new Error(`unknown tool "${tool}"`);
-  const pool = [];
+  const all = [];
   for (const entry of entries) {
     if (entry.family === 'fable') continue;
     const isDefault = entry.family === rule.defaultFamily;
@@ -301,6 +316,8 @@ function choose(policy, livebench, entries, tier, list, rule, warn) {
     for (const effort of model ? [rule.effort] : isDefault ? [null] : rule.efforts) {
       if (!effortOrder.includes(effort) || (!effort && !isDefault)) throw new Error('Unknown effort ' + effort);
       let { score, quota } = base;
+      // A default effort has no CursorBench row of its own, so its High row stands for it.
+      const boardCost = (entry.rows.get(effort ?? 'high')?.cost ?? Infinity) / (policy.routing.models[entry.model].allowanceScale ?? 1);
       if (effort) {
         const row = entry.rows.get(effort);
         const high = entry.rows.get('high');
@@ -315,9 +332,10 @@ function choose(policy, livebench, entries, tier, list, rule, warn) {
       }
       positive(quota, entry.model + ' quota');
       if (!Number.isFinite(score / quota)) throw new Error('Invalid score for ' + entry.model);
-      pool.push({ model: entry.model, tool, effort, score, quota, standIn: base.standIn });
+      all.push({ model: entry.model, family: entry.family, tool, effort, score, quota, boardCost, standIn: base.standIn });
     }
   }
+  const pool = dropOlderVersions(all, policy.routing.olderVersionSaving);
   if (!pool.length) throw new Error('No eligible ' + basis + ' for ' + tier + ' in ' + tool);
   const floor = tier === 'mechanical' || model ? -Infinity : qualityFloor * Math.max(...pool.map(c => c.score));
   const winner = pool.filter(c => c.score >= floor).sort(rank)[0];
@@ -335,6 +353,7 @@ function resolvePolicy(policy, livebench, board, warn = () => {}) {
   const copy = structuredClone(policy);
   const routing = copy.routing;
   if (!routing || positive(routing.qualityFloor, 'qualityFloor') > 1) throw new Error('Invalid qualityFloor');
+  if (typeof routing.olderVersionSaving !== 'number' || !(routing.olderVersionSaving >= 0 && routing.olderVersionSaving < 1)) throw new Error('Invalid olderVersionSaving');
   const entries = candidates(copy, livebench, board, warn);
   routing.planners = [];
   routing.executors = [];
@@ -576,7 +595,7 @@ export function renderModelsDoc(snapshot, picks, policy, livebench) {
     '',
     '## Planners and executors',
     '',
-    `The picker ranks eligible models by quality per percentage point of the week. Standard and Deep choices need at least ${policy.routing.qualityFloor * 100}% of the best quality in their pool. Mechanical work has no minimum. Claude planning and review use fixed routes. See [the policy](../data/models.json) and [LiveBench release ${livebench.release}](../data/livebench.json). The LiveBench planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The LiveBench executor score is the mean of LiveBench Coding, Hard Fixes, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. See \`${policy.routing.plan}\`.`,
+    `The picker ranks eligible models by quality per percentage point of the week. Standard and Deep choices need at least ${policy.routing.qualityFloor * 100}% of the best quality in their pool. Mechanical work has no minimum. An older version of a model competes only when, at the same effort, it costs at least ${policy.routing.olderVersionSaving * 100}% less than the newest one on both LiveBench and CursorBench. Claude planning and review use fixed routes. See [the policy](../data/models.json) and [LiveBench release ${livebench.release}](../data/livebench.json). The LiveBench planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The LiveBench executor score is the mean of LiveBench Coding, its Product, Data & Infrastructure part, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. See \`${policy.routing.plan}\`.`,
     '',
     renderRoleTable(policy, livebench),
     '',

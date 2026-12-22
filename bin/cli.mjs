@@ -1189,7 +1189,7 @@ if (invokedDirectly) {
       try {
         const release = arg('--release');
         if (process.argv.includes('--release') && !/^\d{8}$/.test(release ?? '')) {
-          die('--release takes a LiveBench release date as YYYYMMDD, such as 20261106.');
+          die('--release takes a LiveBench release date as YYYYMMDD, such as 20261216.');
         }
         const result = await refreshModels({ fetchPage: !process.argv.includes('--offline'), release });
         if (result.failed) process.exitCode = 1;

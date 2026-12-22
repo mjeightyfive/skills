@@ -56,7 +56,7 @@ to an executor and let it run the gate.
 A mid-sized task is a feature or a fix across a few files.
 
 1. Ask Claude Code to pick the Standard planner. Use Codex if it has room,
-   or Opus 5.5 High if Codex is missing or full. Start with a read-only draft.
+   or Opus 5.6 High if Codex is missing or full. Start with a read-only draft.
 2. Paste the brief, for example "Goal: the orders page can export the current filter as CSV".
    The agent asks its questions in one round. Answer them all in one numbered message.
 3. Return the answers to the same planner. Resume the same Codex thread
@@ -77,11 +77,11 @@ A mid-sized task is a feature or a fix across a few files.
 A large task spans several sessions or usage windows, or is hard to undo.
 
 1. Give the brief to Claude Code. Start the selected planner read-only.
-   When Codex is missing or full, Opus 5.5 Extra High writes the Deep plan in Claude Code.
+   When Codex is missing or full, Opus 5.6 Extra High writes the Deep plan in Claude Code.
 2. Answer up to four questions in one round. The same planner writes the plan
    and index under `plans/`. After two rounds without a new decision, it records
    the remaining options.
-3. A fresh Opus 5.5 High reviewer checks a Deep plan once. Return up to five
+3. A fresh Opus 5.6 High reviewer checks a Deep plan once. Return up to five
    findings to the original planner, which decides what to change.
 4. For several plans, ask for `/scope` to estimate which stages fit this window.
 5. Run one stage per session. Keep the initial route for two attempts.

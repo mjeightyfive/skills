@@ -15,7 +15,7 @@ export const PLANNER_PARTS = [
 
 export const EXECUTOR_PARTS = [
   ['table', 'coding'],
-  ['Coding', 'Hard Fixes'],
+  ['Coding', 'Product, Data & Infrastructure'],
   ['Long Agentic', 'Systems Engineering'],
   ['Long Agentic', 'Operations & Commerce Apps'],
   ['Browser', 'Sequential Planning'],

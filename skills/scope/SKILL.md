@@ -128,7 +128,7 @@ consistent, and a session that stops there leaves nothing half-done.
   reading taken before discovery: window %, cap %, reset time, reserve and
   usable budget. Then one table with a row per stage, now and later alike:
   stage | status | done when | runs as | model, effort, tool and plan, as
-  Opus 5.5 High (Claude Code, Max 5x) | estimate, % of window (low / likely
+  Opus 5.6 High (Claude Code, Max 5x) | estimate, % of window (low / likely
   / high) | actual % | run time, estimated / actual | basis.
   Runs as is executor for an unattended run of a written plan, and
   interactive for the rest.
@@ -269,7 +269,7 @@ Add a decision log limited to choices where a real alternative existed
   with its heartbeat or exit marker as evidence.
 
 THIS SESSION'S MODEL
-Run this session on Opus 5.5 at extra high effort: it decides, routes and
+Run this session on Opus 5.6 at extra high effort: it decides, routes and
 integrates. Run it on Fable 5.2 High only when I ask for it. When neither
 is available, use another model from the role table in
 references/estimates.md at high effort, and say which.

@@ -33,16 +33,6 @@
    }
   ],
   "models": {
-   "claude-fable-5.1": {
-    "scores": {
-     "Finance & Compliance Apps": 94.4,
-     "Operations & Commerce Apps": 77.1,
-     "Long-Run Operations": 39.0,
-     "Delegated Operations": 72.6,
-     "Systems Engineering": 93.2,
-     "Performance Optimisation": 74.8
-    }
-   },
    "claude-fable-5.2": {
     "scores": {
      "Finance & Compliance Apps": 100.0,
@@ -73,6 +63,16 @@
      "Performance Optimisation": 79.3
     }
    },
+   "claude-opus-5.6": {
+    "scores": {
+     "Finance & Compliance Apps": 44.4,
+     "Operations & Commerce Apps": 100.0,
+     "Long-Run Operations": 67.1,
+     "Delegated Operations": 72.6,
+     "Systems Engineering": 97.5,
+     "Performance Optimisation": 109.7
+    }
+   },
    "claude-sonnet-5.5": {
     "scores": {
      "Finance & Compliance Apps": 88.9,
@@ -81,6 +81,16 @@
      "Delegated Operations": 13.8,
      "Systems Engineering": 96.7,
      "Performance Optimisation": 68.7
+    }
+   },
+   "claude-sonnet-5.6": {
+    "scores": {
+     "Finance & Compliance Apps": 77.8,
+     "Operations & Commerce Apps": 85.4,
+     "Long-Run Operations": 56.7,
+     "Delegated Operations": 72.1,
+     "Systems Engineering": 77.2,
+     "Performance Optimisation": 85.6
     }
    },
    "deepseek-v4.1-flash-1017": {
@@ -93,6 +103,16 @@
      "Performance Optimisation": 44.4
     }
    },
+   "deepseek-v4.1-flash-1214": {
+    "scores": {
+     "Finance & Compliance Apps": 33.3,
+     "Operations & Commerce Apps": 52.1,
+     "Long-Run Operations": 41.0,
+     "Delegated Operations": 24.3,
+     "Systems Engineering": 82.8,
+     "Performance Optimisation": 65.0
+    }
+   },
    "ergo-1.0": {
     "scores": {
      "Finance & Compliance Apps": 50.0,
@@ -101,26 +121,6 @@
      "Delegated Operations": 6.3,
      "Systems Engineering": 82.8,
      "Performance Optimisation": 50.4
-    }
-   },
-   "gemini-3.8-flash": {
-    "scores": {
-     "Finance & Compliance Apps": 5.6,
-     "Operations & Commerce Apps": 12.5,
-     "Long-Run Operations": 5.8,
-     "Delegated Operations": 0.7,
-     "Systems Engineering": 65.1,
-     "Performance Optimisation": 39.6
-    }
-   },
-   "gemini-4-argon": {
-    "scores": {
-     "Finance & Compliance Apps": 88.9,
-     "Operations & Commerce Apps": 50.0,
-     "Long-Run Operations": 38.2,
-     "Delegated Operations": 47.4,
-     "Systems Engineering": 95.5,
-     "Performance Optimisation": 45.6
     }
    },
    "gemini-4-carbon": {
@@ -153,14 +153,14 @@
      "Performance Optimisation": 75.4
     }
    },
-   "gemma-4-31b": {
+   "gemini-helium": {
     "scores": {
-     "Finance & Compliance Apps": 0.0,
-     "Operations & Commerce Apps": 0.0,
-     "Long-Run Operations": 0.0,
-     "Delegated Operations": 5.2,
-     "Systems Engineering": 27.8,
-     "Performance Optimisation": 38.7
+     "Finance & Compliance Apps": 88.9,
+     "Operations & Commerce Apps": 83.3,
+     "Long-Run Operations": 61.4,
+     "Delegated Operations": 54.6,
+     "Systems Engineering": 76.6,
+     "Performance Optimisation": 69.9
     }
    },
    "glm-5.3-flash": {
@@ -183,26 +183,6 @@
      "Performance Optimisation": 40.8
     }
    },
-   "gpt-5.6-terra": {
-    "scores": {
-     "Finance & Compliance Apps": 11.1,
-     "Operations & Commerce Apps": 33.3,
-     "Long-Run Operations": 20.7,
-     "Delegated Operations": 2.3,
-     "Systems Engineering": 73.1,
-     "Performance Optimisation": 40.9
-    }
-   },
-   "gpt-6-astra": {
-    "scores": {
-     "Finance & Compliance Apps": 88.9,
-     "Operations & Commerce Apps": 95.8,
-     "Long-Run Operations": 26.1,
-     "Delegated Operations": 71.9,
-     "Systems Engineering": 97.3,
-     "Performance Optimisation": 67.0
-    }
-   },
    "gpt-6-luna": {
     "scores": {
      "Finance & Compliance Apps": 22.2,
@@ -211,16 +191,6 @@
      "Delegated Operations": 1.2,
      "Systems Engineering": 63.2,
      "Performance Optimisation": 35.4
-    }
-   },
-   "gpt-6.1-sol": {
-    "scores": {
-     "Finance & Compliance Apps": 61.1,
-     "Operations & Commerce Apps": 95.8,
-     "Long-Run Operations": 27.5,
-     "Delegated Operations": 50.3,
-     "Systems Engineering": 97.2,
-     "Performance Optimisation": 59.6
     }
    },
    "gpt-6.1-terra": {
@@ -233,16 +203,6 @@
      "Performance Optimisation": 74.6
     }
    },
-   "gpt-6.2-astra": {
-    "scores": {
-     "Finance & Compliance Apps": 66.7,
-     "Operations & Commerce Apps": 93.8,
-     "Long-Run Operations": 48.9,
-     "Delegated Operations": 55.4,
-     "Systems Engineering": 97.3,
-     "Performance Optimisation": 67.9
-    }
-   },
    "gpt-6.2-sol": {
     "scores": {
      "Finance & Compliance Apps": 72.2,
@@ -253,14 +213,14 @@
      "Performance Optimisation": 77.3
     }
    },
-   "grok-4.6": {
+   "gpt-6.3-astra": {
     "scores": {
-     "Finance & Compliance Apps": 16.7,
-     "Operations & Commerce Apps": 8.3,
-     "Long-Run Operations": 6.3,
-     "Delegated Operations": 2.9,
-     "Systems Engineering": 71.2,
-     "Performance Optimisation": 40.6
+     "Finance & Compliance Apps": 88.9,
+     "Operations & Commerce Apps": 75.0,
+     "Long-Run Operations": 63.1,
+     "Delegated Operations": 54.7,
+     "Systems Engineering": 77.5,
+     "Performance Optimisation": 104.9
     }
    },
    "grok-4.7": {
@@ -293,16 +253,6 @@
      "Performance Optimisation": 38.5
     }
    },
-   "inkling": {
-    "scores": {
-     "Finance & Compliance Apps": 0.0,
-     "Operations & Commerce Apps": 0.0,
-     "Long-Run Operations": 1.8,
-     "Delegated Operations": 4.9,
-     "Systems Engineering": 38.6,
-     "Performance Optimisation": 37.5
-    }
-   },
    "kimi-k3.1-pro": {
     "scores": {
      "Finance & Compliance Apps": 27.8,
@@ -311,16 +261,6 @@
      "Delegated Operations": 33.7,
      "Systems Engineering": 73.5,
      "Performance Optimisation": 61.0
-    }
-   },
-   "kimi-k3": {
-    "scores": {
-     "Finance & Compliance Apps": 38.9,
-     "Operations & Commerce Apps": 37.5,
-     "Long-Run Operations": 11.6,
-     "Delegated Operations": 31.8,
-     "Systems Engineering": 52.5,
-     "Performance Optimisation": 57.4
     }
    },
    "mimo-v2.6-pro": {
@@ -353,6 +293,26 @@
      "Performance Optimisation": 42.4
     }
    },
+   "mistral-5-flash": {
+    "scores": {
+     "Finance & Compliance Apps": 50.0,
+     "Operations & Commerce Apps": 77.1,
+     "Long-Run Operations": 30.4,
+     "Delegated Operations": 7.5,
+     "Systems Engineering": 73.7,
+     "Performance Optimisation": 53.3
+    }
+   },
+   "mistral-5-nano": {
+    "scores": {
+     "Finance & Compliance Apps": 50.0,
+     "Operations & Commerce Apps": 52.1,
+     "Long-Run Operations": 25.3,
+     "Delegated Operations": 5.2,
+     "Systems Engineering": 74.4,
+     "Performance Optimisation": 53.2
+    }
+   },
    "mistral-large-4-0": {
     "scores": {
      "Finance & Compliance Apps": 27.8,
@@ -361,16 +321,6 @@
      "Delegated Operations": 25.3,
      "Systems Engineering": 46.4,
      "Performance Optimisation": 36.4
-    }
-   },
-   "mistral-large-4": {
-    "scores": {
-     "Finance & Compliance Apps": 0.0,
-     "Operations & Commerce Apps": 0.0,
-     "Long-Run Operations": 3.6,
-     "Delegated Operations": 5.7,
-     "Systems Engineering": 28.9,
-     "Performance Optimisation": 37.0
     }
    },
    "muse-ember-1.1": {
@@ -391,16 +341,6 @@
      "Delegated Operations": 14.1,
      "Systems Engineering": 85.5,
      "Performance Optimisation": 41.2
-    }
-   },
-   "muse-spark-open": {
-    "scores": {
-     "Finance & Compliance Apps": 0.0,
-     "Operations & Commerce Apps": 4.2,
-     "Long-Run Operations": 2.2,
-     "Delegated Operations": 3.5,
-     "Systems Engineering": 51.0,
-     "Performance Optimisation": 39.7
     }
    },
    "muse-wonder-1.0": {
@@ -433,26 +373,6 @@
      "Performance Optimisation": 34.5
     }
    },
-   "qwen3.8-27b": {
-    "scores": {
-     "Finance & Compliance Apps": 5.6,
-     "Operations & Commerce Apps": 4.2,
-     "Long-Run Operations": 15.5,
-     "Delegated Operations": 3.2,
-     "Systems Engineering": 49.5,
-     "Performance Optimisation": 47.1
-    }
-   },
-   "qwen3.8-max": {
-    "scores": {
-     "Finance & Compliance Apps": 11.1,
-     "Operations & Commerce Apps": 45.8,
-     "Long-Run Operations": 6.5,
-     "Delegated Operations": 6.4,
-     "Systems Engineering": 66.3,
-     "Performance Optimisation": 41.9
-    }
-   },
    "qwen4-35b-a3b": {
     "scores": {
      "Finance & Compliance Apps": 11.1,
@@ -471,26 +391,6 @@
      "Delegated Operations": 24.7,
      "Systems Engineering": 91.9,
      "Performance Optimisation": 62.3
-    }
-   },
-   "smaug-nemotron-3.5-nvfp4": {
-    "scores": {
-     "Finance & Compliance Apps": 0.0,
-     "Operations & Commerce Apps": 0.0,
-     "Long-Run Operations": 3.4,
-     "Delegated Operations": 6.4,
-     "Systems Engineering": 53.2,
-     "Performance Optimisation": 30.4
-    }
-   },
-   "step-5-preview": {
-    "scores": {
-     "Finance & Compliance Apps": 5.6,
-     "Operations & Commerce Apps": 20.8,
-     "Long-Run Operations": 9.9,
-     "Delegated Operations": 1.4,
-     "Systems Engineering": 63.5,
-     "Performance Optimisation": 43.0
     }
    }
   }
@@ -519,14 +419,6 @@
    }
   ],
   "models": {
-   "claude-fable-5.1": {
-    "scores": {
-     "Theory of mind": 80.8,
-     "Zebra puzzles": 100.0,
-     "Spatial": 100.0,
-     "Logic with navigation": 86.0
-    }
-   },
    "claude-fable-5.2": {
     "scores": {
      "Theory of mind": 73.1,
@@ -551,12 +443,28 @@
      "Logic with navigation": 86.0
     }
    },
+   "claude-opus-5.6": {
+    "scores": {
+     "Theory of mind": 86.5,
+     "Zebra puzzles": 100.0,
+     "Spatial": 98.0,
+     "Logic with navigation": 84.0
+    }
+   },
    "claude-sonnet-5.5": {
     "scores": {
      "Theory of mind": 86.5,
      "Zebra puzzles": 100.0,
      "Spatial": 98.0,
      "Logic with navigation": 82.0
+    }
+   },
+   "claude-sonnet-5.6": {
+    "scores": {
+     "Theory of mind": 82.7,
+     "Zebra puzzles": 100.0,
+     "Spatial": 98.0,
+     "Logic with navigation": 76.0
     }
    },
    "deepseek-v4.1-flash-1017": {
@@ -567,28 +475,20 @@
      "Logic with navigation": 70.0
     }
    },
+   "deepseek-v4.1-flash-1214": {
+    "scores": {
+     "Theory of mind": 88.5,
+     "Zebra puzzles": 100.0,
+     "Spatial": 98.0,
+     "Logic with navigation": 78.0
+    }
+   },
    "ergo-1.0": {
     "scores": {
      "Theory of mind": 82.7,
      "Zebra puzzles": 96.0,
      "Spatial": 98.0,
      "Logic with navigation": 74.0
-    }
-   },
-   "gemini-3.8-flash": {
-    "scores": {
-     "Theory of mind": 76.9,
-     "Zebra puzzles": 98.2,
-     "Spatial": 100.0,
-     "Logic with navigation": 82.0
-    }
-   },
-   "gemini-4-argon": {
-    "scores": {
-     "Theory of mind": 92.3,
-     "Zebra puzzles": 100.0,
-     "Spatial": 100.0,
-     "Logic with navigation": 88.0
     }
    },
    "gemini-4-carbon": {
@@ -615,12 +515,12 @@
      "Logic with navigation": 74.0
     }
    },
-   "gemma-4-31b": {
+   "gemini-helium": {
     "scores": {
-     "Theory of mind": 73.1,
-     "Zebra puzzles": 36.0,
-     "Spatial": 96.0,
-     "Logic with navigation": 68.0
+     "Theory of mind": 84.6,
+     "Zebra puzzles": 100.0,
+     "Spatial": 100.0,
+     "Logic with navigation": 76.0
     }
    },
    "glm-5.3-flash": {
@@ -639,36 +539,12 @@
      "Logic with navigation": 72.0
     }
    },
-   "gpt-5.6-terra": {
-    "scores": {
-     "Theory of mind": 86.5,
-     "Zebra puzzles": 100.0,
-     "Spatial": 100.0,
-     "Logic with navigation": 76.0
-    }
-   },
-   "gpt-6-astra": {
-    "scores": {
-     "Theory of mind": 84.6,
-     "Zebra puzzles": 100.0,
-     "Spatial": 98.0,
-     "Logic with navigation": 88.0
-    }
-   },
    "gpt-6-luna": {
     "scores": {
      "Theory of mind": 73.1,
      "Zebra puzzles": 96.0,
      "Spatial": 96.0,
      "Logic with navigation": 62.0
-    }
-   },
-   "gpt-6.1-sol": {
-    "scores": {
-     "Theory of mind": 86.5,
-     "Zebra puzzles": 100.0,
-     "Spatial": 98.0,
-     "Logic with navigation": 86.0
     }
    },
    "gpt-6.1-terra": {
@@ -679,14 +555,6 @@
      "Logic with navigation": 72.0
     }
    },
-   "gpt-6.2-astra": {
-    "scores": {
-     "Theory of mind": 86.5,
-     "Zebra puzzles": 100.0,
-     "Spatial": 98.0,
-     "Logic with navigation": 82.0
-    }
-   },
    "gpt-6.2-sol": {
     "scores": {
      "Theory of mind": 86.5,
@@ -695,12 +563,12 @@
      "Logic with navigation": 78.0
     }
    },
-   "grok-4.6": {
+   "gpt-6.3-astra": {
     "scores": {
-     "Theory of mind": 90.4,
-     "Zebra puzzles": 96.5,
+     "Theory of mind": 86.5,
+     "Zebra puzzles": 100.0,
      "Spatial": 98.0,
-     "Logic with navigation": 80.0
+     "Logic with navigation": 76.0
     }
    },
    "grok-4.7": {
@@ -727,28 +595,12 @@
      "Logic with navigation": 66.0
     }
    },
-   "inkling": {
-    "scores": {
-     "Theory of mind": 65.4,
-     "Zebra puzzles": 88.0,
-     "Spatial": 94.0,
-     "Logic with navigation": 66.0
-    }
-   },
    "kimi-k3.1-pro": {
     "scores": {
      "Theory of mind": 86.5,
      "Zebra puzzles": 100.0,
      "Spatial": 100.0,
      "Logic with navigation": 78.0
-    }
-   },
-   "kimi-k3": {
-    "scores": {
-     "Theory of mind": 82.7,
-     "Zebra puzzles": 100.0,
-     "Spatial": 100.0,
-     "Logic with navigation": 80.0
     }
    },
    "mimo-v2.6-pro": {
@@ -775,20 +627,28 @@
      "Logic with navigation": 84.0
     }
    },
+   "mistral-5-flash": {
+    "scores": {
+     "Theory of mind": 86.5,
+     "Zebra puzzles": 100.0,
+     "Spatial": 100.0,
+     "Logic with navigation": 80.0
+    }
+   },
+   "mistral-5-nano": {
+    "scores": {
+     "Theory of mind": 86.5,
+     "Zebra puzzles": 100.0,
+     "Spatial": 100.0,
+     "Logic with navigation": 74.0
+    }
+   },
    "mistral-large-4-0": {
     "scores": {
      "Theory of mind": 88.5,
      "Zebra puzzles": 94.5,
      "Spatial": 94.0,
      "Logic with navigation": 64.0
-    }
-   },
-   "mistral-large-4": {
-    "scores": {
-     "Theory of mind": 80.8,
-     "Zebra puzzles": 93.0,
-     "Spatial": 94.0,
-     "Logic with navigation": 68.0
     }
    },
    "muse-ember-1.1": {
@@ -805,14 +665,6 @@
      "Zebra puzzles": 98.0,
      "Spatial": 100.0,
      "Logic with navigation": 76.0
-    }
-   },
-   "muse-spark-open": {
-    "scores": {
-     "Theory of mind": 76.9,
-     "Zebra puzzles": 40.0,
-     "Spatial": 100.0,
-     "Logic with navigation": 78.0
     }
    },
    "muse-wonder-1.0": {
@@ -839,22 +691,6 @@
      "Logic with navigation": 58.0
     }
    },
-   "qwen3.8-27b": {
-    "scores": {
-     "Theory of mind": 59.6,
-     "Zebra puzzles": 96.5,
-     "Spatial": 96.0,
-     "Logic with navigation": 68.0
-    }
-   },
-   "qwen3.8-max": {
-    "scores": {
-     "Theory of mind": 78.8,
-     "Zebra puzzles": 100.0,
-     "Spatial": 100.0,
-     "Logic with navigation": 74.0
-    }
-   },
    "qwen4-35b-a3b": {
     "scores": {
      "Theory of mind": 55.8,
@@ -870,568 +706,278 @@
      "Spatial": 98.0,
      "Logic with navigation": 86.0
     }
-   },
-   "smaug-nemotron-3.5-nvfp4": {
-    "scores": {
-     "Theory of mind": 75.0,
-     "Zebra puzzles": 67.5,
-     "Spatial": 98.0,
-     "Logic with navigation": 60.0
-    }
-   },
-   "step-5-preview": {
-    "scores": {
-     "Theory of mind": 75.0,
-     "Zebra puzzles": 90.0,
-     "Spatial": 98.0,
-     "Logic with navigation": 72.0
-    }
    }
   }
  },
  "Coding": {
   "parts": [
    {
-    "name": "LLM API Integration",
-    "gloss": "Provider wire formats and request/response handling.",
-    "tasks": 3
-   },
-   {
-    "name": "Agent Loop",
-    "gloss": "Agent runtime control flow.",
-    "tasks": 3
-   },
-   {
-    "name": "Billing & Limits",
-    "gloss": "Metering, quotas and limit enforcement.",
-    "tasks": 3
-   },
-   {
-    "name": "Cloud Infrastructure",
-    "gloss": "Storage, compute and cloud service plumbing.",
-    "tasks": 3
-   },
-   {
-    "name": "Product & UX",
-    "gloss": "User-facing product behaviour.",
+    "name": "LLM & Model Integration",
+    "gloss": "Provider wire formats and streaming, and what reaches the model from attachments and uploads.",
     "tasks": 4
    },
    {
-    "name": "Memory & Tools",
-    "gloss": "Memory handling and tool integrations.",
-    "tasks": 3
+    "name": "Agents & Tools",
+    "gloss": "Agent runtime, sessions, forks and the tools and computers agents work with.",
+    "tasks": 6
    },
    {
-    "name": "Hard Fixes",
-    "gloss": "Multi-site product fixes whose hidden tests cover every brief-stated requirement; partial credit halves per broken one.",
-    "tasks": 5
+    "name": "Product, Data & Infrastructure",
+    "gloss": "User-facing product behaviour (apps, media generation, notifications) and the data and infrastructure behind it: datasets, feature groups, refresh schedules, jobs, deployments and backups.",
+    "tasks": 12
    }
   ],
   "models": {
-   "claude-fable-5.1": {
-    "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 83.3,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 63.9
-    }
-   },
    "claude-fable-5.2": {
     "scores": {
-     "LLM API Integration": 66.7,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 88.9,
-     "Product & UX": 58.3,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 63.6
+     "LLM & Model Integration": 100.0,
+     "Agents & Tools": 89.1,
+     "Product, Data & Infrastructure": 67.4
     }
    },
    "claude-haiku-5.5": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 66.7,
-     "Product & UX": 66.7,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 62.5
+     "LLM & Model Integration": 100.0,
+     "Agents & Tools": 73.3,
+     "Product, Data & Infrastructure": 56.2
     }
    },
    "claude-opus-5.5": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 96.7,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 83.3,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 53.5
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 85.0,
+     "Product, Data & Infrastructure": 72.4
+    }
+   },
+   "claude-opus-5.6": {
+    "scores": {
+     "LLM & Model Integration": 100.0,
+     "Agents & Tools": 100.0,
+     "Product, Data & Infrastructure": 79.0
     }
    },
    "claude-sonnet-5.5": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 77.8,
-     "Cloud Infrastructure": 96.7,
-     "Product & UX": 75.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 26.0
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 66.7,
+     "Product, Data & Infrastructure": 62.0
+    }
+   },
+   "claude-sonnet-5.6": {
+    "scores": {
+     "LLM & Model Integration": 100.0,
+     "Agents & Tools": 100.0,
+     "Product, Data & Infrastructure": 78.1
     }
    },
    "deepseek-v4.1-flash-1017": {
     "scores": {
-     "LLM API Integration": 83.3,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 66.7,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 91.7,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 62.7
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 65.0,
+     "Product, Data & Infrastructure": 54.5
+    }
+   },
+   "deepseek-v4.1-flash-1214": {
+    "scores": {
+     "LLM & Model Integration": 66.7,
+     "Agents & Tools": 88.3,
+     "Product, Data & Infrastructure": 56.9
     }
    },
    "ergo-1.0": {
     "scores": {
-     "LLM API Integration": 83.3,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 91.7,
-     "Memory & Tools": 66.7,
-     "Hard Fixes": 62.0
-    }
-   },
-   "gemini-3.8-flash": {
-    "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 66.7,
-     "Memory & Tools": 66.7,
-     "Hard Fixes": 38.7
-    }
-   },
-   "gemini-4-argon": {
-    "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 91.7,
-     "Memory & Tools": 91.7,
-     "Hard Fixes": 63.2
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 54.4,
+     "Product, Data & Infrastructure": 62.5
     }
    },
    "gemini-4-carbon": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 100.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 56.7
+     "LLM & Model Integration": 75.0,
+     "Agents & Tools": 90.0,
+     "Product, Data & Infrastructure": 82.6
     }
    },
    "gemini-4-hydrogen": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 88.9,
-     "Product & UX": 50.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 43.6
+     "LLM & Model Integration": 100.0,
+     "Agents & Tools": 71.7,
+     "Product, Data & Infrastructure": 56.6
     }
    },
    "gemini-4-neon": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 91.7,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 57.2
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 77.2,
+     "Product, Data & Infrastructure": 75.7
     }
    },
-   "gemma-4-31b": {
+   "gemini-helium": {
     "scores": {
-     "LLM API Integration": 38.9,
-     "Agent Loop": 16.7,
-     "Billing & Limits": 0.0,
-     "Cloud Infrastructure": 27.8,
-     "Product & UX": 0.0,
-     "Memory & Tools": 57.1,
-     "Hard Fixes": 13.3
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 90.0,
+     "Product, Data & Infrastructure": 59.7
     }
    },
    "glm-5.3-flash": {
     "scores": {
-     "LLM API Integration": 83.5,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 83.3,
-     "Product & UX": 33.3,
-     "Memory & Tools": 95.2,
-     "Hard Fixes": 59.1
+     "LLM & Model Integration": 86.7,
+     "Agents & Tools": 80.4,
+     "Product, Data & Infrastructure": 47.1
     }
    },
    "glm-5.4": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 66.7,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 58.3,
-     "Memory & Tools": 66.7,
-     "Hard Fixes": 50.7
-    }
-   },
-   "gpt-5.6-terra": {
-    "scores": {
-     "LLM API Integration": 83.3,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 75.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 54.3
-    }
-   },
-   "gpt-6-astra": {
-    "scores": {
-     "LLM API Integration": 66.7,
-     "Agent Loop": 83.3,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 100.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 70.0
+     "LLM & Model Integration": 76.7,
+     "Agents & Tools": 85.0,
+     "Product, Data & Infrastructure": 42.6
     }
    },
    "gpt-6-luna": {
     "scores": {
-     "LLM API Integration": 66.7,
-     "Agent Loop": 83.3,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 66.7,
-     "Memory & Tools": 33.3,
-     "Hard Fixes": 56.7
-    }
-   },
-   "gpt-6.1-sol": {
-    "scores": {
-     "LLM API Integration": 77.8,
-     "Agent Loop": 83.3,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 100.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 37.5
+     "LLM & Model Integration": 66.7,
+     "Agents & Tools": 52.5,
+     "Product, Data & Infrastructure": 58.0
     }
    },
    "gpt-6.1-terra": {
     "scores": {
-     "LLM API Integration": 77.8,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 75.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 81.7
-    }
-   },
-   "gpt-6.2-astra": {
-    "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 100.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 61.2
+     "LLM & Model Integration": 75.0,
+     "Agents & Tools": 75.0,
+     "Product, Data & Infrastructure": 79.9
     }
    },
    "gpt-6.2-sol": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 75.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 44.9
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 75.8,
+     "Product, Data & Infrastructure": 74.1
     }
    },
-   "grok-4.6": {
+   "gpt-6.3-astra": {
     "scores": {
-     "LLM API Integration": 66.7,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 75.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 51.3
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 81.7,
+     "Product, Data & Infrastructure": 91.0
     }
    },
    "grok-4.7": {
     "scores": {
-     "LLM API Integration": 16.7,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 83.3,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 34.0
+     "LLM & Model Integration": 21.7,
+     "Agents & Tools": 61.7,
+     "Product, Data & Infrastructure": 54.2
     }
    },
    "inkling-2-mini": {
     "scores": {
-     "LLM API Integration": 16.7,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 66.7,
-     "Cloud Infrastructure": 88.9,
-     "Product & UX": 41.7,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 26.3
+     "LLM & Model Integration": 60.0,
+     "Agents & Tools": 71.7,
+     "Product, Data & Infrastructure": 29.2
     }
    },
    "inkling-2-small": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 83.3,
-     "Memory & Tools": 66.7,
-     "Hard Fixes": 52.0
-    }
-   },
-   "inkling": {
-    "scores": {
-     "LLM API Integration": 66.7,
-     "Agent Loop": 33.3,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 66.7,
-     "Product & UX": 8.3,
-     "Memory & Tools": 57.1,
-     "Hard Fixes": 36.3
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 78.3,
+     "Product, Data & Infrastructure": 58.3
     }
    },
    "kimi-k3.1-pro": {
     "scores": {
-     "LLM API Integration": 66.7,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 88.9,
-     "Product & UX": 33.3,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 48.9
-    }
-   },
-   "kimi-k3": {
-    "scores": {
-     "LLM API Integration": 50.0,
-     "Agent Loop": 0.0,
-     "Billing & Limits": 66.7,
-     "Cloud Infrastructure": 50.0,
-     "Product & UX": 58.3,
-     "Memory & Tools": 62.0,
-     "Hard Fixes": 60.0
+     "LLM & Model Integration": 66.7,
+     "Agents & Tools": 71.4,
+     "Product, Data & Infrastructure": 35.6
     }
    },
    "mimo-v2.6-pro": {
     "scores": {
-     "LLM API Integration": 33.3,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 83.3,
-     "Product & UX": 58.3,
-     "Memory & Tools": 63.3,
-     "Hard Fixes": 55.1
+     "LLM & Model Integration": 25.0,
+     "Agents & Tools": 43.7,
+     "Product, Data & Infrastructure": 46.9
     }
    },
    "minimax-m3.1-flash": {
     "scores": {
-     "LLM API Integration": 33.3,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 66.7,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 83.3,
-     "Memory & Tools": 58.6,
-     "Hard Fixes": 48.3
+     "LLM & Model Integration": 26.7,
+     "Agents & Tools": 77.1,
+     "Product, Data & Infrastructure": 51.0
     }
    },
    "minimax-m4": {
     "scores": {
-     "LLM API Integration": 83.3,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 100.0,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 66.7,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 57.2
+     "LLM & Model Integration": 76.7,
+     "Agents & Tools": 65.0,
+     "Product, Data & Infrastructure": 52.3
+    }
+   },
+   "mistral-5-flash": {
+    "scores": {
+     "LLM & Model Integration": 79.2,
+     "Agents & Tools": 71.0,
+     "Product, Data & Infrastructure": 59.7
+    }
+   },
+   "mistral-5-nano": {
+    "scores": {
+     "LLM & Model Integration": 91.7,
+     "Agents & Tools": 61.7,
+     "Product, Data & Infrastructure": 51.4
     }
    },
    "mistral-large-4-0": {
     "scores": {
-     "LLM API Integration": 83.3,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 58.3,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 47.8
-    }
-   },
-   "mistral-large-4": {
-    "scores": {
-     "LLM API Integration": 83.3,
-     "Agent Loop": 33.3,
-     "Billing & Limits": 61.1,
-     "Cloud Infrastructure": 44.4,
-     "Product & UX": 33.3,
-     "Memory & Tools": 61.9,
-     "Hard Fixes": 16.0
+     "LLM & Model Integration": 46.7,
+     "Agents & Tools": 75.8,
+     "Product, Data & Infrastructure": 49.2
     }
    },
    "muse-ember-1.1": {
     "scores": {
-     "LLM API Integration": 83.3,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 66.7,
-     "Cloud Infrastructure": 88.9,
-     "Product & UX": 75.0,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 71.8
+     "LLM & Model Integration": 66.7,
+     "Agents & Tools": 65.0,
+     "Product, Data & Infrastructure": 49.5
     }
    },
    "muse-spark-1.3": {
     "scores": {
-     "LLM API Integration": 66.7,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 91.7,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 55.3
-    }
-   },
-   "muse-spark-open": {
-    "scores": {
-     "LLM API Integration": 33.3,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 33.3,
-     "Cloud Infrastructure": 83.3,
-     "Product & UX": 58.3,
-     "Memory & Tools": 86.9,
-     "Hard Fixes": 35.8
+     "LLM & Model Integration": 66.7,
+     "Agents & Tools": 68.5,
+     "Product, Data & Infrastructure": 60.8
     }
    },
    "muse-wonder-1.0": {
     "scores": {
-     "LLM API Integration": 50.0,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 91.7,
-     "Memory & Tools": 66.7,
-     "Hard Fixes": 59.7
+     "LLM & Model Integration": 66.7,
+     "Agents & Tools": 63.3,
+     "Product, Data & Infrastructure": 50.3
     }
    },
    "nemotron-super-vl-3.5-nvfp4": {
     "scores": {
-     "LLM API Integration": 55.6,
-     "Agent Loop": 0.0,
-     "Billing & Limits": 33.3,
-     "Cloud Infrastructure": 83.3,
-     "Product & UX": 0.0,
-     "Memory & Tools": 86.9,
-     "Hard Fixes": 11.7
+     "LLM & Model Integration": 27.5,
+     "Agents & Tools": 18.0,
+     "Product, Data & Infrastructure": 12.4
     }
    },
    "nemotron-super-vl-3.5": {
     "scores": {
-     "LLM API Integration": 55.6,
-     "Agent Loop": 50.0,
-     "Billing & Limits": 61.1,
-     "Cloud Infrastructure": 61.1,
-     "Product & UX": 50.0,
-     "Memory & Tools": 95.2,
-     "Hard Fixes": 26.0
-    }
-   },
-   "qwen3.8-27b": {
-    "scores": {
-     "LLM API Integration": 83.3,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 72.2,
-     "Cloud Infrastructure": 72.2,
-     "Product & UX": 58.3,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 29.4
-    }
-   },
-   "qwen3.8-max": {
-    "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 61.1,
-     "Cloud Infrastructure": 58.3,
-     "Product & UX": 50.0,
-     "Memory & Tools": 66.7,
-     "Hard Fixes": 46.9
+     "LLM & Model Integration": 38.3,
+     "Agents & Tools": 30.1,
+     "Product, Data & Infrastructure": 34.0
     }
    },
    "qwen4-35b-a3b": {
     "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 83.3,
-     "Product & UX": 58.3,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 40.1
+     "LLM & Model Integration": 72.9,
+     "Agents & Tools": 73.7,
+     "Product, Data & Infrastructure": 36.1
     }
    },
    "qwen4-max": {
     "scores": {
-     "LLM API Integration": 50.0,
-     "Agent Loop": 66.7,
-     "Billing & Limits": 94.4,
-     "Cloud Infrastructure": 100.0,
-     "Product & UX": 58.3,
-     "Memory & Tools": 66.7,
-     "Hard Fixes": 61.8
-    }
-   },
-   "smaug-nemotron-3.5-nvfp4": {
-    "scores": {
-     "LLM API Integration": 66.7,
-     "Agent Loop": 16.7,
-     "Billing & Limits": 33.3,
-     "Cloud Infrastructure": 61.1,
-     "Product & UX": 75.0,
-     "Memory & Tools": 86.9,
-     "Hard Fixes": 28.3
-    }
-   },
-   "step-5-preview": {
-    "scores": {
-     "LLM API Integration": 100.0,
-     "Agent Loop": 100.0,
-     "Billing & Limits": 61.1,
-     "Cloud Infrastructure": 55.6,
-     "Product & UX": 58.3,
-     "Memory & Tools": 100.0,
-     "Hard Fixes": 27.7
+     "LLM & Model Integration": 39.2,
+     "Agents & Tools": 61.7,
+     "Product, Data & Infrastructure": 42.5
     }
    }
   }
@@ -1465,15 +1011,6 @@
    }
   ],
   "models": {
-   "claude-fable-5.1": {
-    "scores": {
-     "Data Aggregation": 83.3,
-     "Sequential Planning": 71.4,
-     "Analysis-Driven Action": 97.8,
-     "Structural Integrity": 94.8,
-     "Constraint Adherence": 100.0
-    }
-   },
    "claude-fable-5.2": {
     "scores": {
      "Data Aggregation": 72.8,
@@ -1501,6 +1038,15 @@
      "Constraint Adherence": 97.9
     }
    },
+   "claude-opus-5.6": {
+    "scores": {
+     "Data Aggregation": 99.2,
+     "Sequential Planning": 98.2,
+     "Analysis-Driven Action": 97.8,
+     "Structural Integrity": 92.3,
+     "Constraint Adherence": 100.0
+    }
+   },
    "claude-sonnet-5.5": {
     "scores": {
      "Data Aggregation": 82.6,
@@ -1508,6 +1054,15 @@
      "Analysis-Driven Action": 96.4,
      "Structural Integrity": 97.3,
      "Constraint Adherence": 99.3
+    }
+   },
+   "claude-sonnet-5.6": {
+    "scores": {
+     "Data Aggregation": 81.0,
+     "Sequential Planning": 69.6,
+     "Analysis-Driven Action": 84.7,
+     "Structural Integrity": 84.8,
+     "Constraint Adherence": 100.0
     }
    },
    "deepseek-v4.1-flash-1017": {
@@ -1519,6 +1074,15 @@
      "Constraint Adherence": 88.9
     }
    },
+   "deepseek-v4.1-flash-1214": {
+    "scores": {
+     "Data Aggregation": 63.5,
+     "Sequential Planning": 58.9,
+     "Analysis-Driven Action": 79.7,
+     "Structural Integrity": 85.5,
+     "Constraint Adherence": 56.2
+    }
+   },
    "ergo-1.0": {
     "scores": {
      "Data Aggregation": 0.0,
@@ -1526,24 +1090,6 @@
      "Analysis-Driven Action": 0.0,
      "Structural Integrity": 0.0,
      "Constraint Adherence": 0.0
-    }
-   },
-   "gemini-3.8-flash": {
-    "scores": {
-     "Data Aggregation": 39.4,
-     "Sequential Planning": 0.0,
-     "Analysis-Driven Action": 47.5,
-     "Structural Integrity": 53.8,
-     "Constraint Adherence": 96.5
-    }
-   },
-   "gemini-4-argon": {
-    "scores": {
-     "Data Aggregation": 83.3,
-     "Sequential Planning": 83.9,
-     "Analysis-Driven Action": 74.5,
-     "Structural Integrity": 86.1,
-     "Constraint Adherence": 93.8
     }
    },
    "gemini-4-carbon": {
@@ -1573,13 +1119,13 @@
      "Constraint Adherence": 100.0
     }
    },
-   "gemma-4-31b": {
+   "gemini-helium": {
     "scores": {
-     "Data Aggregation": 0.0,
-     "Sequential Planning": 0.0,
-     "Analysis-Driven Action": 0.0,
-     "Structural Integrity": 0.0,
-     "Constraint Adherence": 0.0
+     "Data Aggregation": 97.7,
+     "Sequential Planning": 95.8,
+     "Analysis-Driven Action": 90.8,
+     "Structural Integrity": 99.5,
+     "Constraint Adherence": 100.0
     }
    },
    "glm-5.3-flash": {
@@ -1600,24 +1146,6 @@
      "Constraint Adherence": 81.9
     }
    },
-   "gpt-5.6-terra": {
-    "scores": {
-     "Data Aggregation": 56.1,
-     "Sequential Planning": 78.7,
-     "Analysis-Driven Action": 76.9,
-     "Structural Integrity": 57.0,
-     "Constraint Adherence": 94.4
-    }
-   },
-   "gpt-6-astra": {
-    "scores": {
-     "Data Aggregation": 83.3,
-     "Sequential Planning": 96.4,
-     "Analysis-Driven Action": 97.1,
-     "Structural Integrity": 83.6,
-     "Constraint Adherence": 100.0
-    }
-   },
    "gpt-6-luna": {
     "scores": {
      "Data Aggregation": 72.8,
@@ -1627,30 +1155,12 @@
      "Constraint Adherence": 97.9
     }
    },
-   "gpt-6.1-sol": {
-    "scores": {
-     "Data Aggregation": 83.3,
-     "Sequential Planning": 96.4,
-     "Analysis-Driven Action": 97.1,
-     "Structural Integrity": 93.1,
-     "Constraint Adherence": 100.0
-    }
-   },
    "gpt-6.1-terra": {
     "scores": {
      "Data Aggregation": 91.3,
      "Sequential Planning": 93.8,
      "Analysis-Driven Action": 90.4,
      "Structural Integrity": 94.6,
-     "Constraint Adherence": 100.0
-    }
-   },
-   "gpt-6.2-astra": {
-    "scores": {
-     "Data Aggregation": 83.3,
-     "Sequential Planning": 96.4,
-     "Analysis-Driven Action": 92.3,
-     "Structural Integrity": 98.6,
      "Constraint Adherence": 100.0
     }
    },
@@ -1663,13 +1173,13 @@
      "Constraint Adherence": 100.0
     }
    },
-   "grok-4.6": {
+   "gpt-6.3-astra": {
     "scores": {
-     "Data Aggregation": 17.6,
-     "Sequential Planning": 14.8,
-     "Analysis-Driven Action": 59.3,
-     "Structural Integrity": 72.9,
-     "Constraint Adherence": 96.5
+     "Data Aggregation": 100.0,
+     "Sequential Planning": 96.4,
+     "Analysis-Driven Action": 92.0,
+     "Structural Integrity": 96.9,
+     "Constraint Adherence": 100.0
     }
    },
    "grok-4.7": {
@@ -1699,15 +1209,6 @@
      "Constraint Adherence": 53.5
     }
    },
-   "inkling": {
-    "scores": {
-     "Data Aggregation": 50.0,
-     "Sequential Planning": 0.0,
-     "Analysis-Driven Action": 0.0,
-     "Structural Integrity": 0.0,
-     "Constraint Adherence": 0.0
-    }
-   },
    "kimi-k3.1-pro": {
     "scores": {
      "Data Aggregation": 83.3,
@@ -1715,15 +1216,6 @@
      "Analysis-Driven Action": 63.2,
      "Structural Integrity": 69.0,
      "Constraint Adherence": 81.9
-    }
-   },
-   "kimi-k3": {
-    "scores": {
-     "Data Aggregation": 66.7,
-     "Sequential Planning": 59.2,
-     "Analysis-Driven Action": 88.6,
-     "Structural Integrity": 75.5,
-     "Constraint Adherence": 81.6
     }
    },
    "mimo-v2.6-pro": {
@@ -1753,6 +1245,24 @@
      "Constraint Adherence": 91.0
     }
    },
+   "mistral-5-flash": {
+    "scores": {
+     "Data Aggregation": 57.4,
+     "Sequential Planning": 92.1,
+     "Analysis-Driven Action": 62.8,
+     "Structural Integrity": 57.9,
+     "Constraint Adherence": 99.3
+    }
+   },
+   "mistral-5-nano": {
+    "scores": {
+     "Data Aggregation": 72.8,
+     "Sequential Planning": 14.0,
+     "Analysis-Driven Action": 66.1,
+     "Structural Integrity": 62.2,
+     "Constraint Adherence": 61.1
+    }
+   },
    "mistral-large-4-0": {
     "scores": {
      "Data Aggregation": 4.9,
@@ -1760,15 +1270,6 @@
      "Analysis-Driven Action": 0.0,
      "Structural Integrity": 54.0,
      "Constraint Adherence": 33.3
-    }
-   },
-   "mistral-large-4": {
-    "scores": {
-     "Data Aggregation": 0.0,
-     "Sequential Planning": 0.0,
-     "Analysis-Driven Action": 0.0,
-     "Structural Integrity": 3.0,
-     "Constraint Adherence": 0.0
     }
    },
    "muse-ember-1.1": {
@@ -1787,15 +1288,6 @@
      "Analysis-Driven Action": 6.2,
      "Structural Integrity": 33.6,
      "Constraint Adherence": 83.3
-    }
-   },
-   "muse-spark-open": {
-    "scores": {
-     "Data Aggregation": 34.7,
-     "Sequential Planning": 14.8,
-     "Analysis-Driven Action": 17.6,
-     "Structural Integrity": 21.5,
-     "Constraint Adherence": 52.1
     }
    },
    "muse-wonder-1.0": {
@@ -1825,24 +1317,6 @@
      "Constraint Adherence": 51.4
     }
    },
-   "qwen3.8-27b": {
-    "scores": {
-     "Data Aggregation": 33.3,
-     "Sequential Planning": 7.4,
-     "Analysis-Driven Action": 15.7,
-     "Structural Integrity": 36.7,
-     "Constraint Adherence": 27.8
-    }
-   },
-   "qwen3.8-max": {
-    "scores": {
-     "Data Aggregation": 39.9,
-     "Sequential Planning": 31.6,
-     "Analysis-Driven Action": 59.0,
-     "Structural Integrity": 45.3,
-     "Constraint Adherence": 76.0
-    }
-   },
    "qwen4-35b-a3b": {
     "scores": {
      "Data Aggregation": 34.8,
@@ -1859,24 +1333,6 @@
      "Analysis-Driven Action": 79.7,
      "Structural Integrity": 95.3,
      "Constraint Adherence": 100.0
-    }
-   },
-   "smaug-nemotron-3.5-nvfp4": {
-    "scores": {
-     "Data Aggregation": 1.1,
-     "Sequential Planning": 0.0,
-     "Analysis-Driven Action": 35.8,
-     "Structural Integrity": 32.1,
-     "Constraint Adherence": 74.1
-    }
-   },
-   "step-5-preview": {
-    "scores": {
-     "Data Aggregation": 18.0,
-     "Sequential Planning": 3.4,
-     "Analysis-Driven Action": 17.9,
-     "Structural Integrity": 45.2,
-     "Constraint Adherence": 49.3
     }
    }
   }
@@ -1900,13 +1356,6 @@
    }
   ],
   "models": {
-   "claude-fable-5.1": {
-    "scores": {
-     "Consecutive events": 90.6,
-     "Table join": 56.2,
-     "Table reformat": 94.1
-    }
-   },
    "claude-fable-5.2": {
     "scores": {
      "Consecutive events": 90.6,
@@ -1928,10 +1377,24 @@
      "Table reformat": 98.0
     }
    },
+   "claude-opus-5.6": {
+    "scores": {
+     "Consecutive events": 90.6,
+     "Table join": 66.1,
+     "Table reformat": 98.0
+    }
+   },
    "claude-sonnet-5.5": {
     "scores": {
      "Consecutive events": 40.6,
      "Table join": 39.8,
+     "Table reformat": 98.0
+    }
+   },
+   "claude-sonnet-5.6": {
+    "scores": {
+     "Consecutive events": 73.0,
+     "Table join": 56.2,
      "Table reformat": 98.0
     }
    },
@@ -1942,25 +1405,18 @@
      "Table reformat": 100.0
     }
    },
+   "deepseek-v4.1-flash-1214": {
+    "scores": {
+     "Consecutive events": 90.9,
+     "Table join": 51.2,
+     "Table reformat": 96.1
+    }
+   },
    "ergo-1.0": {
     "scores": {
      "Consecutive events": 86.6,
      "Table join": 50.7,
      "Table reformat": 100.0
-    }
-   },
-   "gemini-3.8-flash": {
-    "scores": {
-     "Consecutive events": 20.6,
-     "Table join": 45.3,
-     "Table reformat": 96.1
-    }
-   },
-   "gemini-4-argon": {
-    "scores": {
-     "Consecutive events": 91.4,
-     "Table join": 69.9,
-     "Table reformat": 94.1
     }
    },
    "gemini-4-carbon": {
@@ -1984,11 +1440,11 @@
      "Table reformat": 98.0
     }
    },
-   "gemma-4-31b": {
+   "gemini-helium": {
     "scores": {
-     "Consecutive events": 13.6,
-     "Table join": 46.3,
-     "Table reformat": 100.0
+     "Consecutive events": 96.6,
+     "Table join": 53.1,
+     "Table reformat": 96.1
     }
    },
    "glm-5.3-flash": {
@@ -2005,31 +1461,10 @@
      "Table reformat": 94.1
     }
    },
-   "gpt-5.6-terra": {
-    "scores": {
-     "Consecutive events": 87.7,
-     "Table join": 50.2,
-     "Table reformat": 100.0
-    }
-   },
-   "gpt-6-astra": {
-    "scores": {
-     "Consecutive events": 90.6,
-     "Table join": 58.4,
-     "Table reformat": 100.0
-    }
-   },
    "gpt-6-luna": {
     "scores": {
      "Consecutive events": 70.5,
      "Table join": 49.6,
-     "Table reformat": 100.0
-    }
-   },
-   "gpt-6.1-sol": {
-    "scores": {
-     "Consecutive events": 90.6,
-     "Table join": 57.4,
      "Table reformat": 100.0
     }
    },
@@ -2040,13 +1475,6 @@
      "Table reformat": 100.0
     }
    },
-   "gpt-6.2-astra": {
-    "scores": {
-     "Consecutive events": 90.6,
-     "Table join": 61.6,
-     "Table reformat": 100.0
-    }
-   },
    "gpt-6.2-sol": {
     "scores": {
      "Consecutive events": 90.5,
@@ -2054,10 +1482,10 @@
      "Table reformat": 100.0
     }
    },
-   "grok-4.6": {
+   "gpt-6.3-astra": {
     "scores": {
-     "Consecutive events": 84.6,
-     "Table join": 43.1,
+     "Consecutive events": 90.4,
+     "Table join": 60.3,
      "Table reformat": 98.0
     }
    },
@@ -2082,24 +1510,10 @@
      "Table reformat": 98.0
     }
    },
-   "inkling": {
-    "scores": {
-     "Consecutive events": 69.9,
-     "Table join": 48.5,
-     "Table reformat": 100.0
-    }
-   },
    "kimi-k3.1-pro": {
     "scores": {
      "Consecutive events": 90.2,
      "Table join": 49.1,
-     "Table reformat": 98.0
-    }
-   },
-   "kimi-k3": {
-    "scores": {
-     "Consecutive events": 89.8,
-     "Table join": 48.4,
      "Table reformat": 98.0
     }
    },
@@ -2124,17 +1538,24 @@
      "Table reformat": 100.0
     }
    },
+   "mistral-5-flash": {
+    "scores": {
+     "Consecutive events": 94.2,
+     "Table join": 52.4,
+     "Table reformat": 98.0
+    }
+   },
+   "mistral-5-nano": {
+    "scores": {
+     "Consecutive events": 89.6,
+     "Table join": 48.3,
+     "Table reformat": 98.0
+    }
+   },
    "mistral-large-4-0": {
     "scores": {
      "Consecutive events": 81.6,
      "Table join": 48.2,
-     "Table reformat": 100.0
-    }
-   },
-   "mistral-large-4": {
-    "scores": {
-     "Consecutive events": 80.5,
-     "Table join": 49.1,
      "Table reformat": 100.0
     }
    },
@@ -2149,13 +1570,6 @@
     "scores": {
      "Consecutive events": 90.5,
      "Table join": 48.2,
-     "Table reformat": 100.0
-    }
-   },
-   "muse-spark-open": {
-    "scores": {
-     "Consecutive events": 36.0,
-     "Table join": 44.5,
      "Table reformat": 100.0
     }
    },
@@ -2180,20 +1594,6 @@
      "Table reformat": 98.0
     }
    },
-   "qwen3.8-27b": {
-    "scores": {
-     "Consecutive events": 84.9,
-     "Table join": 48.8,
-     "Table reformat": 96.1
-    }
-   },
-   "qwen3.8-max": {
-    "scores": {
-     "Consecutive events": 87.1,
-     "Table join": 50.1,
-     "Table reformat": 98.0
-    }
-   },
    "qwen4-35b-a3b": {
     "scores": {
      "Consecutive events": 86.7,
@@ -2205,20 +1605,6 @@
     "scores": {
      "Consecutive events": 99.1,
      "Table join": 53.2,
-     "Table reformat": 98.0
-    }
-   },
-   "smaug-nemotron-3.5-nvfp4": {
-    "scores": {
-     "Consecutive events": 50.3,
-     "Table join": 45.1,
-     "Table reformat": 100.0
-    }
-   },
-   "step-5-preview": {
-    "scores": {
-     "Consecutive events": 42.4,
-     "Table join": 50.1,
      "Table reformat": 98.0
     }
    }
@@ -2253,15 +1639,6 @@
    }
   ],
   "models": {
-   "claude-fable-5.1": {
-    "scores": {
-     "Regulatory & Compliance": 94.2,
-     "Legal": 99.2,
-     "Tax & Finance": 82.2,
-     "Strategy": 66.5,
-     "Science & Evidence": 93.5
-    }
-   },
    "claude-fable-5.2": {
     "scores": {
      "Regulatory & Compliance": 95.3,
@@ -2289,6 +1666,15 @@
      "Science & Evidence": 62.4
     }
    },
+   "claude-opus-5.6": {
+    "scores": {
+     "Regulatory & Compliance": 96.4,
+     "Legal": 98.5,
+     "Tax & Finance": 92.1,
+     "Strategy": 86.2,
+     "Science & Evidence": 89.3
+    }
+   },
    "claude-sonnet-5.5": {
     "scores": {
      "Regulatory & Compliance": 96.7,
@@ -2296,6 +1682,15 @@
      "Tax & Finance": 64.4,
      "Strategy": 89.1,
      "Science & Evidence": 94.8
+    }
+   },
+   "claude-sonnet-5.6": {
+    "scores": {
+     "Regulatory & Compliance": 95.6,
+     "Legal": 98.3,
+     "Tax & Finance": 68.6,
+     "Strategy": 71.2,
+     "Science & Evidence": 93.5
     }
    },
    "deepseek-v4.1-flash-1017": {
@@ -2307,6 +1702,15 @@
      "Science & Evidence": 89.0
     }
    },
+   "deepseek-v4.1-flash-1214": {
+    "scores": {
+     "Regulatory & Compliance": 83.8,
+     "Legal": 88.8,
+     "Tax & Finance": 87.8,
+     "Strategy": 56.4,
+     "Science & Evidence": 87.9
+    }
+   },
    "ergo-1.0": {
     "scores": {
      "Regulatory & Compliance": 87.0,
@@ -2314,24 +1718,6 @@
      "Tax & Finance": 59.7,
      "Strategy": 86.8,
      "Science & Evidence": 90.6
-    }
-   },
-   "gemini-3.8-flash": {
-    "scores": {
-     "Regulatory & Compliance": 78.0,
-     "Legal": 91.5,
-     "Tax & Finance": 74.2,
-     "Strategy": 77.1,
-     "Science & Evidence": 77.6
-    }
-   },
-   "gemini-4-argon": {
-    "scores": {
-     "Regulatory & Compliance": 84.7,
-     "Legal": 99.3,
-     "Tax & Finance": 81.8,
-     "Strategy": 83.5,
-     "Science & Evidence": 86.7
     }
    },
    "gemini-4-carbon": {
@@ -2361,13 +1747,13 @@
      "Science & Evidence": 94.0
     }
    },
-   "gemma-4-31b": {
+   "gemini-helium": {
     "scores": {
-     "Regulatory & Compliance": 29.5,
-     "Legal": 34.3,
-     "Tax & Finance": 54.6,
-     "Strategy": 46.5,
-     "Science & Evidence": 27.3
+     "Regulatory & Compliance": 94.4,
+     "Legal": 100.0,
+     "Tax & Finance": 87.6,
+     "Strategy": 82.3,
+     "Science & Evidence": 88.6
     }
    },
    "glm-5.3-flash": {
@@ -2388,24 +1774,6 @@
      "Science & Evidence": 86.5
     }
    },
-   "gpt-5.6-terra": {
-    "scores": {
-     "Regulatory & Compliance": 85.9,
-     "Legal": 99.7,
-     "Tax & Finance": 58.3,
-     "Strategy": 65.6,
-     "Science & Evidence": 88.6
-    }
-   },
-   "gpt-6-astra": {
-    "scores": {
-     "Regulatory & Compliance": 87.9,
-     "Legal": 94.3,
-     "Tax & Finance": 93.4,
-     "Strategy": 93.6,
-     "Science & Evidence": 84.0
-    }
-   },
    "gpt-6-luna": {
     "scores": {
      "Regulatory & Compliance": 51.0,
@@ -2413,15 +1781,6 @@
      "Tax & Finance": 13.6,
      "Strategy": 58.4,
      "Science & Evidence": 58.3
-    }
-   },
-   "gpt-6.1-sol": {
-    "scores": {
-     "Regulatory & Compliance": 84.1,
-     "Legal": 99.7,
-     "Tax & Finance": 92.1,
-     "Strategy": 90.5,
-     "Science & Evidence": 86.7
     }
    },
    "gpt-6.1-terra": {
@@ -2433,15 +1792,6 @@
      "Science & Evidence": 89.8
     }
    },
-   "gpt-6.2-astra": {
-    "scores": {
-     "Regulatory & Compliance": 92.9,
-     "Legal": 99.5,
-     "Tax & Finance": 90.3,
-     "Strategy": 82.1,
-     "Science & Evidence": 88.7
-    }
-   },
    "gpt-6.2-sol": {
     "scores": {
      "Regulatory & Compliance": 95.5,
@@ -2451,13 +1801,13 @@
      "Science & Evidence": 88.7
     }
    },
-   "grok-4.6": {
+   "gpt-6.3-astra": {
     "scores": {
-     "Regulatory & Compliance": 90.5,
-     "Legal": 93.2,
-     "Tax & Finance": 85.8,
-     "Strategy": 85.9,
-     "Science & Evidence": 86.8
+     "Regulatory & Compliance": 90.7,
+     "Legal": 84.1,
+     "Tax & Finance": 83.8,
+     "Strategy": 84.5,
+     "Science & Evidence": 88.3
     }
    },
    "grok-4.7": {
@@ -2487,15 +1837,6 @@
      "Science & Evidence": 91.3
     }
    },
-   "inkling": {
-    "scores": {
-     "Regulatory & Compliance": 59.3,
-     "Legal": 56.0,
-     "Tax & Finance": 64.2,
-     "Strategy": 63.6,
-     "Science & Evidence": 58.9
-    }
-   },
    "kimi-k3.1-pro": {
     "scores": {
      "Regulatory & Compliance": 89.5,
@@ -2503,15 +1844,6 @@
      "Tax & Finance": 66.8,
      "Strategy": 92.4,
      "Science & Evidence": 58.4
-    }
-   },
-   "kimi-k3": {
-    "scores": {
-     "Regulatory & Compliance": 87.4,
-     "Legal": 93.7,
-     "Tax & Finance": 64.6,
-     "Strategy": 61.1,
-     "Science & Evidence": 87.5
     }
    },
    "mimo-v2.6-pro": {
@@ -2541,6 +1873,24 @@
      "Science & Evidence": 82.8
     }
    },
+   "mistral-5-flash": {
+    "scores": {
+     "Regulatory & Compliance": 77.0,
+     "Legal": 94.4,
+     "Tax & Finance": 65.9,
+     "Strategy": 56.3,
+     "Science & Evidence": 89.4
+    }
+   },
+   "mistral-5-nano": {
+    "scores": {
+     "Regulatory & Compliance": 71.6,
+     "Legal": 98.7,
+     "Tax & Finance": 53.6,
+     "Strategy": 54.3,
+     "Science & Evidence": 59.0
+    }
+   },
    "mistral-large-4-0": {
     "scores": {
      "Regulatory & Compliance": 75.2,
@@ -2548,15 +1898,6 @@
      "Tax & Finance": 76.8,
      "Strategy": 84.4,
      "Science & Evidence": 88.4
-    }
-   },
-   "mistral-large-4": {
-    "scores": {
-     "Regulatory & Compliance": 38.0,
-     "Legal": 36.0,
-     "Tax & Finance": 9.9,
-     "Strategy": 50.5,
-     "Science & Evidence": 22.0
     }
    },
    "muse-ember-1.1": {
@@ -2575,15 +1916,6 @@
      "Tax & Finance": 60.9,
      "Strategy": 70.1,
      "Science & Evidence": 81.8
-    }
-   },
-   "muse-spark-open": {
-    "scores": {
-     "Regulatory & Compliance": 79.5,
-     "Legal": 89.4,
-     "Tax & Finance": 80.0,
-     "Strategy": 82.6,
-     "Science & Evidence": 85.7
     }
    },
    "muse-wonder-1.0": {
@@ -2613,24 +1945,6 @@
      "Science & Evidence": 56.7
     }
    },
-   "qwen3.8-27b": {
-    "scores": {
-     "Regulatory & Compliance": 65.2,
-     "Legal": 74.2,
-     "Tax & Finance": 36.9,
-     "Strategy": 74.0,
-     "Science & Evidence": 62.8
-    }
-   },
-   "qwen3.8-max": {
-    "scores": {
-     "Regulatory & Compliance": 82.1,
-     "Legal": 87.3,
-     "Tax & Finance": 57.2,
-     "Strategy": 76.0,
-     "Science & Evidence": 55.0
-    }
-   },
    "qwen4-35b-a3b": {
     "scores": {
      "Regulatory & Compliance": 78.7,
@@ -2647,24 +1961,6 @@
      "Tax & Finance": 84.8,
      "Strategy": 84.0,
      "Science & Evidence": 92.0
-    }
-   },
-   "smaug-nemotron-3.5-nvfp4": {
-    "scores": {
-     "Regulatory & Compliance": 50.6,
-     "Legal": 71.8,
-     "Tax & Finance": 68.7,
-     "Strategy": 81.7,
-     "Science & Evidence": 79.9
-    }
-   },
-   "step-5-preview": {
-    "scores": {
-     "Regulatory & Compliance": 71.7,
-     "Legal": 71.3,
-     "Tax & Finance": 74.4,
-     "Strategy": 83.3,
-     "Science & Evidence": 84.3
     }
    }
   }
@@ -2688,32 +1984,32 @@
    }
   ],
   "models": {
-   "claude-fable-5.1": {
-    "scores": {
-     "Documents (DOCX)": 89.8,
-     "PDF": 84.1,
-     "Presentations (PPT)": 76.4
-    }
-   },
    "claude-fable-5.2": {
     "scores": {
      "Documents (DOCX)": 92.6,
      "PDF": 87.2,
-     "Presentations (PPT)": 80.5
+     "Presentations (PPT)": 83.4
     }
    },
    "claude-haiku-5.5": {
     "scores": {
      "Documents (DOCX)": 90.1,
      "PDF": 84.6,
-     "Presentations (PPT)": 71.2
+     "Presentations (PPT)": 72.1
     }
    },
    "claude-opus-5.5": {
     "scores": {
      "Documents (DOCX)": 86.0,
      "PDF": 85.6,
-     "Presentations (PPT)": 80.7
+     "Presentations (PPT)": 83.1
+    }
+   },
+   "claude-opus-5.6": {
+    "scores": {
+     "Documents (DOCX)": 93.1,
+     "PDF": 85.7,
+     "Presentations (PPT)": 78.6
     }
    },
    "claude-sonnet-5.5": {
@@ -2723,88 +2019,74 @@
      "Presentations (PPT)": 73.4
     }
    },
+   "claude-sonnet-5.6": {
+    "scores": {
+     "Documents (DOCX)": 92.4,
+     "PDF": 84.1,
+     "Presentations (PPT)": 82.2
+    }
+   },
    "deepseek-v4.1-flash-1017": {
     "scores": {
      "Documents (DOCX)": 79.8,
      "PDF": 86.7,
-     "Presentations (PPT)": 75.2
+     "Presentations (PPT)": 76.0
+    }
+   },
+   "deepseek-v4.1-flash-1214": {
+    "scores": {
+     "Documents (DOCX)": 64.8,
+     "PDF": 88.5,
+     "Presentations (PPT)": 75.0
     }
    },
    "ergo-1.0": {
     "scores": {
-     "Documents (DOCX)": 67.7,
+     "Documents (DOCX)": 77.6,
      "PDF": 76.2,
-     "Presentations (PPT)": 67.2
-    }
-   },
-   "gemini-3.8-flash": {
-    "scores": {
-     "Documents (DOCX)": 80.3,
-     "PDF": 72.3,
-     "Presentations (PPT)": 63.5
-    }
-   },
-   "gemini-4-argon": {
-    "scores": {
-     "Documents (DOCX)": 82.2,
-     "PDF": 69.8,
-     "Presentations (PPT)": 63.4
+     "Presentations (PPT)": 68.6
     }
    },
    "gemini-4-carbon": {
     "scores": {
      "Documents (DOCX)": 92.1,
      "PDF": 86.1,
-     "Presentations (PPT)": 71.2
+     "Presentations (PPT)": 72.5
     }
    },
    "gemini-4-hydrogen": {
     "scores": {
      "Documents (DOCX)": 88.3,
      "PDF": 81.1,
-     "Presentations (PPT)": 70.3
+     "Presentations (PPT)": 71.2
     }
    },
    "gemini-4-neon": {
     "scores": {
      "Documents (DOCX)": 90.2,
      "PDF": 89.1,
-     "Presentations (PPT)": 72.8
+     "Presentations (PPT)": 73.3
     }
    },
-   "gemma-4-31b": {
+   "gemini-helium": {
     "scores": {
-     "Documents (DOCX)": 61.1,
-     "PDF": 52.7,
-     "Presentations (PPT)": 57.2
+     "Documents (DOCX)": 81.6,
+     "PDF": 85.7,
+     "Presentations (PPT)": 67.3
     }
    },
    "glm-5.3-flash": {
     "scores": {
      "Documents (DOCX)": 70.8,
      "PDF": 77.1,
-     "Presentations (PPT)": 72.6
+     "Presentations (PPT)": 72.8
     }
    },
    "glm-5.4": {
     "scores": {
-     "Documents (DOCX)": 78.7,
+     "Documents (DOCX)": 79.0,
      "PDF": 76.2,
-     "Presentations (PPT)": 71.0
-    }
-   },
-   "gpt-5.6-terra": {
-    "scores": {
-     "Documents (DOCX)": 76.4,
-     "PDF": 70.8,
-     "Presentations (PPT)": 68.6
-    }
-   },
-   "gpt-6-astra": {
-    "scores": {
-     "Documents (DOCX)": 81.6,
-     "PDF": 78.3,
-     "Presentations (PPT)": 80.5
+     "Presentations (PPT)": 74.2
     }
    },
    "gpt-6-luna": {
@@ -2814,121 +2096,100 @@
      "Presentations (PPT)": 72.8
     }
    },
-   "gpt-6.1-sol": {
-    "scores": {
-     "Documents (DOCX)": 83.3,
-     "PDF": 78.9,
-     "Presentations (PPT)": 78.4
-    }
-   },
    "gpt-6.1-terra": {
     "scores": {
      "Documents (DOCX)": 89.4,
      "PDF": 74.9,
-     "Presentations (PPT)": 78.8
-    }
-   },
-   "gpt-6.2-astra": {
-    "scores": {
-     "Documents (DOCX)": 92.9,
-     "PDF": 86.8,
-     "Presentations (PPT)": 75.8
+     "Presentations (PPT)": 81.5
     }
    },
    "gpt-6.2-sol": {
     "scores": {
-     "Documents (DOCX)": 79.6,
+     "Documents (DOCX)": 93.6,
      "PDF": 80.7,
-     "Presentations (PPT)": 79.7
+     "Presentations (PPT)": 81.8
     }
    },
-   "grok-4.6": {
+   "gpt-6.3-astra": {
     "scores": {
-     "Documents (DOCX)": 73.5,
-     "PDF": 80.8,
-     "Presentations (PPT)": 74.4
+     "Documents (DOCX)": 93.4,
+     "PDF": 85.3,
+     "Presentations (PPT)": 80.8
     }
    },
    "grok-4.7": {
     "scores": {
      "Documents (DOCX)": 72.0,
      "PDF": 79.3,
-     "Presentations (PPT)": 73.3
+     "Presentations (PPT)": 74.1
     }
    },
    "inkling-2-mini": {
     "scores": {
      "Documents (DOCX)": 83.7,
      "PDF": 73.9,
-     "Presentations (PPT)": 68.8
+     "Presentations (PPT)": 69.7
     }
    },
    "inkling-2-small": {
     "scores": {
      "Documents (DOCX)": 75.1,
      "PDF": 64.1,
-     "Presentations (PPT)": 62.9
-    }
-   },
-   "inkling": {
-    "scores": {
-     "Documents (DOCX)": 65.1,
-     "PDF": 47.7,
-     "Presentations (PPT)": 56.1
+     "Presentations (PPT)": 63.4
     }
    },
    "kimi-k3.1-pro": {
     "scores": {
-     "Documents (DOCX)": 76.8,
+     "Documents (DOCX)": 86.6,
      "PDF": 80.3,
-     "Presentations (PPT)": 68.0
-    }
-   },
-   "kimi-k3": {
-    "scores": {
-     "Documents (DOCX)": 77.3,
-     "PDF": 76.8,
-     "Presentations (PPT)": 67.7
+     "Presentations (PPT)": 69.3
     }
    },
    "mimo-v2.6-pro": {
     "scores": {
      "Documents (DOCX)": 82.1,
      "PDF": 76.9,
-     "Presentations (PPT)": 69.2
+     "Presentations (PPT)": 67.7
     }
    },
    "minimax-m3.1-flash": {
     "scores": {
      "Documents (DOCX)": 82.3,
      "PDF": 76.1,
-     "Presentations (PPT)": 63.4
+     "Presentations (PPT)": 64.1
     }
    },
    "minimax-m4": {
     "scores": {
      "Documents (DOCX)": 85.3,
      "PDF": 80.8,
-     "Presentations (PPT)": 71.5
+     "Presentations (PPT)": 73.1
+    }
+   },
+   "mistral-5-flash": {
+    "scores": {
+     "Documents (DOCX)": 86.9,
+     "PDF": 79.7,
+     "Presentations (PPT)": 75.1
+    }
+   },
+   "mistral-5-nano": {
+    "scores": {
+     "Documents (DOCX)": 82.8,
+     "PDF": 71.9,
+     "Presentations (PPT)": 76.6
     }
    },
    "mistral-large-4-0": {
     "scores": {
-     "Documents (DOCX)": 67.3,
+     "Documents (DOCX)": 77.8,
      "PDF": 79.1,
-     "Presentations (PPT)": 78.2
-    }
-   },
-   "mistral-large-4": {
-    "scores": {
-     "Documents (DOCX)": 77.7,
-     "PDF": 50.1,
-     "Presentations (PPT)": 60.6
+     "Presentations (PPT)": 81.7
     }
    },
    "muse-ember-1.1": {
     "scores": {
-     "Documents (DOCX)": 72.5,
+     "Documents (DOCX)": 72.2,
      "PDF": 75.4,
      "Presentations (PPT)": 67.0
     }
@@ -2937,77 +2198,42 @@
     "scores": {
      "Documents (DOCX)": 80.8,
      "PDF": 80.8,
-     "Presentations (PPT)": 68.4
-    }
-   },
-   "muse-spark-open": {
-    "scores": {
-     "Documents (DOCX)": 60.4,
-     "PDF": 64.4,
-     "Presentations (PPT)": 52.9
+     "Presentations (PPT)": 69.9
     }
    },
    "muse-wonder-1.0": {
     "scores": {
      "Documents (DOCX)": 70.6,
      "PDF": 70.2,
-     "Presentations (PPT)": 71.5
+     "Presentations (PPT)": 72.4
     }
    },
    "nemotron-super-vl-3.5-nvfp4": {
     "scores": {
      "Documents (DOCX)": 59.4,
      "PDF": 57.9,
-     "Presentations (PPT)": 52.6
+     "Presentations (PPT)": 52.9
     }
    },
    "nemotron-super-vl-3.5": {
     "scores": {
      "Documents (DOCX)": 70.1,
      "PDF": 58.9,
-     "Presentations (PPT)": 56.4
-    }
-   },
-   "qwen3.8-27b": {
-    "scores": {
-     "Documents (DOCX)": 76.9,
-     "PDF": 78.8,
-     "Presentations (PPT)": 66.3
-    }
-   },
-   "qwen3.8-max": {
-    "scores": {
-     "Documents (DOCX)": 77.3,
-     "PDF": 80.3,
-     "Presentations (PPT)": 73.9
+     "Presentations (PPT)": 57.3
     }
    },
    "qwen4-35b-a3b": {
     "scores": {
-     "Documents (DOCX)": 73.7,
+     "Documents (DOCX)": 82.4,
      "PDF": 82.4,
-     "Presentations (PPT)": 62.5
+     "Presentations (PPT)": 63.2
     }
    },
    "qwen4-max": {
     "scores": {
      "Documents (DOCX)": 86.2,
      "PDF": 85.6,
-     "Presentations (PPT)": 71.9
-    }
-   },
-   "smaug-nemotron-3.5-nvfp4": {
-    "scores": {
-     "Documents (DOCX)": 66.3,
-     "PDF": 59.9,
-     "Presentations (PPT)": 58.7
-    }
-   },
-   "step-5-preview": {
-    "scores": {
-     "Documents (DOCX)": 78.2,
-     "PDF": 69.2,
-     "Presentations (PPT)": 68.9
+     "Presentations (PPT)": 72.5
     }
    }
   }
