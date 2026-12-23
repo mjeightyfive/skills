@@ -53,5 +53,5 @@ fills the window.
 
 ## How does preflight check a Deep planner?
 
-When Codex is missing or full, preflight expects Opus 5.6 Extra High in
-Claude Code. Set `model.name` to `Opus 5.6` and `model.effort` to `extra-high`.
+When Codex is missing or full, preflight expects Opus 5.6 High in
+Claude Code. Set `model.name` to `Opus 5.6` and `model.effort` to `high`.

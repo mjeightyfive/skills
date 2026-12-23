@@ -118,11 +118,11 @@ test('a model with no LiveBench row is scored from its stand-in row, and its quo
   const got = roleNumbers(p, snapshot, 'gpt-6.3-astra', 'executor', 'Codex');
   assert.equal(got.standIn, 'gpt-6.2-sol');
   assert.equal(got.score.toFixed(3), roleScore(row.executor, 90).toFixed(3));
-  assert.equal(got.quota.toFixed(3), quota(row.perSuccess.coding * 0.5, 265 * 2).toFixed(3));
+  assert.equal(got.quota.toFixed(3), quota(row.perSuccess.coding * 0.5, policy.routing.tools.Codex.weeklyApiDollars * 2).toFixed(3));
   const table = renderRoleTable(p, snapshot);
-  assert.match(table, /\| gpt-6.3-astra Medium \| Codex \(ChatGPT Pro 5x\) \| [^|]+ \| [\d.]+, provisional \|/);
+  assert.match(table, /\| gpt-6.3-astra Medium \| Codex \([^)]+\) \| [^|]+ \| [\d.]+, provisional \|/);
   assert.match(table, /gpt-6.3-astra is provisional: LiveBench release 20261216 has no row for it, so its scores use the gpt-6\.2-sol row/);
-  assert.match(table, /ChatGPT Pro 5x gives gpt-6.3-astra 2 times the usage its API price buys, so its quota is divided by 2\./);
+  assert.match(table, / gives gpt-6.3-astra 2 times the usage its API price buys, so its quota is divided by 2\./);
 });
 
 test('once LiveBench has the model own row, that row wins and the refresh says to drop the stand-in', () => {
@@ -132,7 +132,7 @@ test('once LiveBench has the model own row, that row wins and the refresh says t
   const got = roleNumbers(p, withOwn, 'gpt-6.3-astra', 'executor', 'Codex');
   assert.equal(got.standIn, null);
   assert.equal(got.score.toFixed(3), roleScore(withOwn.models['test-astra'].executor, 90).toFixed(3));
-  assert.equal(got.quota.toFixed(3), quota(withOwn.models['test-astra'].perSuccess.coding, 265 * 2).toFixed(3));
+  assert.equal(got.quota.toFixed(3), quota(withOwn.models['test-astra'].perSuccess.coding, policy.routing.tools.Codex.weeklyApiDollars * 2).toFixed(3));
   assert.doesNotMatch(renderRoleTable(p, withOwn), /provisional/);
   assert.deepEqual(standInsReplaced(p, snapshot), []);
   assert.match(standInsReplaced(p, withOwn).join('\n'), /^gpt-6.3-astra now has its own LiveBench row "test-astra": remove its standIn/);
@@ -165,9 +165,9 @@ const response = (body, status = 200) => ({ ok: status < 400, status, text: asyn
 
 // The committed CursorBench board as the page would show it, so the CursorBench half of the
 // refresh finds nothing new and these tests see only LiveBench.
-function committedCursorBench(solMedium = {}) {
+function committedCursorBench(astraMedium = {}) {
   const board = JSON.parse(readFileSync(join(ROOT, 'data', 'benchmarks.json'), 'utf8'));
-  Object.assign(board.rows.find(row => row.name === 'GPT-6.2 Sol Medium'), solMedium);
+  Object.assign(board.rows.find(row => row.name === 'GPT-6.3 Astra Medium'), astraMedium);
   const version = board.bench.replace('cursorbench-', '');
   const rows = board.rows.map((r) => `| ${r.rank} | ${r.name} | ${r.score}% | $${r.cost} | ${r.tokens} | ${r.steps} |`);
   return [`CursorBench ${version}`, '', ...rows].join('\n');
@@ -291,10 +291,10 @@ test('a new release is written, and each routed model prints how it moved', asyn
   assert.equal(result.failed, false);
   assert.equal(loadLiveBench(root).release, '20261230');
   assert.ok(out.includes('✓ LiveBench 20261230 (36 models)'), out.join('\n'));
-  assert.ok(out.includes('  Opus 5.6 planner 81.3 → 82.5, quota 1.9% → 1.8%'), out.join('\n'));
+  assert.ok(out.includes('  Opus 5.6 planner 81.3 → 82.5, quota 1.2% → 1.1%'), out.join('\n'));
   const moves = out.filter((line) => / (planner|executor) .* → /.test(line));
   assert.equal(moves.filter(line => line.includes(' planner ')).length, 5);
-  assert.equal(moves.filter(line => line.includes(' executor ')).length, 8);
+  assert.equal(moves.filter(line => line.includes(' executor ')).length, 7);
   assert.doesNotMatch(moves.join('\n'), /Fable/);
 });
 
@@ -367,7 +367,7 @@ test('score alone changes execution on a cached release', async t => {
   const fetcher = url => url.includes('cursor.com') ? response(committedCursorBench({ score: 1 })) : site.fetcher(url);
   const { log, out } = captureLog();
   assert.equal((await refreshModels({ root, fetcher, log, today: '2026-12-31' })).failed, false);
-  assert.match(out.join('\n'), /sol medium.*→.*sol high/i);
+  assert.match(out.join('\n'), /astra medium.*→.*sol medium/i);
   assert.ok(!site.requests.some(url => url.includes('/data/')));
 });
 

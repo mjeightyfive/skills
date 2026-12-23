@@ -11,8 +11,8 @@ const live = loadLiveBench();
 const row = (board, name) => board.rows.find(r => r.name === name);
 const outputs = ['docs/models.md', 'docs/improve.md', 'docs/agents.md', 'skills/scope/references/estimates.md', ROUTING_TABLE_FILE];
 
-for (const [name, cost, plan, model, execute, mechanical] of [['GPT-6.3 Astra High', 8, 'xhigh', 'gpt-6.3-astra', 'medium', 'gpt-6.3-astra Low'], ['GPT-6.2 Sol Medium', 1.2, 'high', 'gpt-6.2-sol', 'high', 'gpt-6.1-terra Low']]) {
-  test(`changing only ${name} cost updates all outputs and stays byte stable`, async t => {
+for (const [name, cost, model, mechanical] of [['GPT-6.3 Astra High', 3, 'gpt-6.2-sol', 'gpt-6.1-terra Low'], ['GPT-6.2 Sol Medium', 0.7, 'gpt-6.2-sol', 'gpt-6.3-astra Low']]) {
+  test(`changing only ${name} cost to ${cost} updates all outputs and stays byte stable`, async t => {
     const root = mkdtempSync(join(tmpdir(), 'ranking-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     mkdirSync(join(root, '.git'));
@@ -30,17 +30,17 @@ for (const [name, cost, plan, model, execute, mechanical] of [['GPT-6.3 Astra Hi
     const before = read();
     const table = JSON.parse(before.at(-1));
     for (const tier of ['standard', 'deep']) {
-      assert.equal(JSON.parse(runPick(table, ['--tier', tier, '--role', 'plan', '--json']).stdout).effort, plan);
+      assert.equal(JSON.parse(runPick(table, ['--tier', tier, '--role', 'plan', '--json']).stdout).effort, 'high');
     }
     assert.equal(table.tiers.standard.execute[0].model, model);
-    assert.equal(table.tiers.standard.execute[0].effort, execute);
-    assert.ok(logs.join('\n').includes(`→ ${model} ${execute}, score`), logs.join('\n'));
+    assert.equal(table.tiers.standard.execute[0].effort, 'medium');
+    assert.ok(logs.join('\n').includes(`→ ${model} medium, score`), logs.join('\n'));
     for (const index of [0, 2, 3]) {
       const text = before[index].toString();
       const standard = text.split('\n').find(line => line.startsWith('| Standard |'));
-      assert.ok(standard.split(' | ')[3].startsWith(model + ' ' + (execute === 'medium' ? 'Medium' : 'High')));
+      assert.ok(standard.split(' | ')[3].startsWith(model + ' Medium'));
       for (const tier of ['Standard', 'Deep']) {
-        assert.ok(text.split('\n').find(line => line.startsWith('| ' + tier + ' |')).split(' | ')[2].startsWith('gpt-6.3-astra ' + (plan === 'high' ? 'High' : 'Extra High')));
+        assert.ok(text.split('\n').find(line => line.startsWith('| ' + tier + ' |')).split(' | ')[2].startsWith('gpt-6.3-astra High'));
       }
     }
     assert.ok(before[1].toString().includes(mechanical));
@@ -67,7 +67,7 @@ function competition(score) {
   return pickTable(p, data, board).tiers;
 }
 
-for (const tier of ['standard', 'deep']) for (const attempt of [1, 3]) {
+for (const [tier, attempt] of [['standard', 1], ['standard', 3], ['deep', 1]]) {
   test(`${tier} attempt ${attempt} includes exactly 90% and excludes Fable`, () => {
     for (const score of [90, 89.9999, 90.0001]) {
       const winner = competition(score)[tier].execute.find(c => c.tool === 'Claude Code' && c.fromAttempt === attempt);
@@ -98,7 +98,7 @@ test('new exact versions compete and ties prefer measured, lower effort then ID 
     const winner = table.tiers.standard.execute[0];
     assert.equal(winner.model, 'gpt-6.10-astra');
     assert.equal(winner.effort, 'medium');
-    assert.equal(winner.costPerStep, 1e-8 / 265 * 100);
+    assert.equal(winner.costPerStep, 1e-8 / policy.routing.tools.Codex.weeklyApiDollars * 100);
     assert.doesNotMatch(runPick(table, ['--tier', 'standard', '--role', 'execute']).stdout, /step: 0%/);
   }
 });
@@ -163,7 +163,7 @@ for (const score of [-0.01, 5050]) {
 }
 
 // Opus 5.5 and 5.6 score the same here, so the cheaper one wins whenever both may compete.
-function olderOpus(liveCost, boardCost, newestLive = 10, newestBoard = 10) {
+function olderOpus(liveCost, boardCost, newestLive = 10, newestBoard = 10, tier = 'deep') {
   const data = loadLiveBench();
   const board = loadSnapshot();
   const p = loadPolicy();
@@ -174,7 +174,7 @@ function olderOpus(liveCost, boardCost, newestLive = 10, newestBoard = 10) {
     source.perSuccess.coding = live;
     for (const r of board.rows.filter(r => r.name.startsWith(name + ' '))) Object.assign(r, { score: 100, cost: typeof price === 'number' ? price : price[r.effort] ?? 10 });
   }
-  return pickTable(p, data, board).tiers.deep.execute[0].model;
+  return pickTable(p, data, board).tiers[tier].execute.find(c => c.tool === 'Claude Code').model;
 }
 
 test('an older version competes only when both cost sources show the saving', () => {
@@ -185,8 +185,8 @@ test('an older version competes only when both cost sources show the saving', ()
 });
 
 test('an older version is compared with the newest at the same effort', () => {
-  // At Extra High 5.5 saves 10% on 5.6. Against 5.6 at High it would look 55% cheaper.
-  assert.equal(olderOpus(10, { high: 10, 'extra-high': 4.5 }, 10, { high: 10, 'extra-high': 5 }), 'Opus 5.6');
+  // At Medium 5.5 saves 10% on 5.6. Against 5.6 at High it would look 55% cheaper.
+  assert.equal(olderOpus(10, { high: 10, medium: 4.5 }, 10, { high: 10, medium: 5 }, 'standard'), 'Opus 5.6');
 });
 
 test('extra usage on the subscription counts as a saving for an older version', () => {
@@ -226,5 +226,34 @@ test('a missing or impossible saving for older versions stops ranking', () => {
     const p = loadPolicy();
     p.routing.olderVersionSaving = saving;
     assert.throws(() => pickTable(p, live), /olderVersionSaving/);
+  }
+});
+
+test('no shipped route goes above High, and a route that asks for more stops ranking', () => {
+  const cells = Object.values(pickTable(policy, live).tiers).flatMap(slots => Object.values(slots).flat());
+  assert.ok(cells.length > 0);
+  for (const cell of cells) assert.ok([null, 'low', 'medium', 'high'].includes(cell.effort), `${cell.model} ${cell.effort}`);
+  const ranked = loadPolicy();
+  ranked.routing.tiers.deep.execute[0].efforts.push('extra-high');
+  assert.throws(() => pickTable(ranked, live), /deep execute asks for extra-high, above maxEffort high/);
+  const fixed = loadPolicy();
+  fixed.routing.tiers.deep.plan.find(cell => cell.model).effort = 'extra-high';
+  assert.throws(() => pickTable(fixed, live), /deep plan asks for extra-high, above maxEffort high/);
+  fixed.routing.maxEffort = 'extra-high';
+  assert.equal(pickTable(fixed, live).tiers.deep.plan.find(c => c.tool === 'Claude Code').effort, 'extra-high');
+});
+
+test('cost decides the effort as well as the model', () => {
+  const board = loadSnapshot();
+  for (const name of ['GPT-6.3 Astra Medium', 'GPT-6.2 Sol Medium']) row(board, name).cost = 4;
+  const { model, effort } = pickTable(policy, live, board).tiers.standard.execute[0];
+  assert.deepEqual({ model, effort }, { model: 'gpt-6.2-sol', effort: 'high' });
+});
+
+test('a missing or unknown effort limit stops ranking', () => {
+  for (const limit of [undefined, null, 'huge']) {
+    const p = loadPolicy();
+    p.routing.maxEffort = limit;
+    assert.throws(() => pickTable(p, live), /Invalid maxEffort/);
   }
 });

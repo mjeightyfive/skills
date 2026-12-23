@@ -32,6 +32,9 @@ An older version, such as Opus 5.5 beside Opus 5.6, competes only when it is cle
 At the same effort it must cost at least 25% less on both LiveBench and CursorBench. The number is
 `olderVersionSaving` in `data/models.json`. A model that runs at its default effort is compared by
 its High row on CursorBench.
+No route goes above High. `maxEffort` in `data/models.json` sets that limit, and `models` stops
+with an error when a route asks for more. On 2026-12-22 Opus 5.6 Extra High cost 42% more than High
+on CursorBench and scored 60.9 against 61. Raise the limit only when the author decides to.
 Check the new routes and warnings before updating projects.
 
 When the newest release cannot be found, name it yourself. The release is the folder date under
@@ -45,7 +48,8 @@ node bin/cli.mjs models --release 20261216
 Two numbers are still entered by hand, because their sources are web pages with no data file:
 
 - **BenchLM instruction following** goes in `instructionFollowing` under `routing.models`.
-- **The Wokey weekly quota** goes in `weeklyApiDollars` under `routing.tools`.
+- **The weekly allowance** goes in `weeklyApiDollars` under `routing.tools`. Prefer a figure measured
+  from your own session logs, and use Wokey's until you have one.
 
 After you enter them, set the date in `routing.handEntered`. `models` warns when either date is
 more than 60 days old. New supported versions compete when both sources match the exact version.
@@ -399,3 +403,19 @@ adding a line there. If that list grows past a handful, move it into `skills.jso
 `vercel-` prefix, mapped under `installNames` in the manifest. A silent partial install — fewer
 skills than the profile lists, reported as success — is this. Compare
 `ls .agents/skills | wc -l` against `node bin/cli.mjs list --profile <name>`.
+
+## What changes when a new model comes out?
+
+1. Run `node bin/cli.mjs models`. The new version competes once both sources have scored it.
+2. Read the printed changes. Each line shows the old and new model, effort, score and weekly share.
+3. Keep the effort limit at High, even when the new model offers a higher setting.
+4. Leave short promotions out of `weeklyApiDollars`. The tables must hold after the promotion ends.
+
+## What changes when a subscription changes?
+
+1. In `data/models.json`, change `subscription` and `weeklyApiDollars` for that tool. The plan
+   that `routing.plan` names keeps the values for the next change.
+2. In `subscriptions.json` in the data folder, change the plan for the same tool.
+3. Run `node bin/cli.mjs models --offline`, then the tests.
+4. After the first full week, measure the plan. Add up the tokens in the session logs at API
+   prices, then divide by the share of the week the tool reports. Enter that number.

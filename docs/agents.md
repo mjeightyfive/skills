@@ -124,9 +124,9 @@ each step. The table names both for each tier; it comes from `routing` in
 <!-- skills:models:effort-table:begin -->
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo | gpt-6.3-astra High (Codex) · Opus 5.6 Extra High (Claude Code, when Codex is missing or full) · Opus 5.6 High (Claude Code, to review once) | Opus 5.6 High (Claude Code) · Opus 5.6 Extra High (Claude Code, after two failed tries) |
-| Standard | Feature work against a clear spec, a contained bug fix, a review | gpt-6.3-astra High (Codex) · Opus 5.6 High (Claude Code, when Codex is missing or full) | gpt-6.2-sol Medium (Codex) · Opus 5.6 Medium (Claude Code, when Codex is missing or full) · gpt-6.2-sol High (Codex, after two failed tries) · Opus 5.6 High (Claude Code, after two failed tries when Codex is missing or full) |
-| Mechanical | Renames, file moves, config edits, boilerplate, anything where the answer is already decided | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo | gpt-6.3-astra High (Codex) · Opus 5.6 High (Claude Code, when Codex is missing or full) · Opus 5.6 High (Claude Code, to review once) | Opus 5.6 High (Claude Code) |
+| Standard | Feature work against a clear spec, a contained bug fix, a review | gpt-6.3-astra High (Codex) · Opus 5.6 High (Claude Code, when Codex is missing or full) | gpt-6.3-astra Medium (Codex) · Opus 5.6 Medium (Claude Code, when Codex is missing or full) · gpt-6.3-astra High (Codex, after two failed tries) · Opus 5.6 High (Claude Code, after two failed tries when Codex is missing or full) |
+| Mechanical | Renames, file moves, config edits, boilerplate, anything where the answer is already decided | none: the plan is already written | gpt-6.3-astra Low (Codex) · Haiku 5.5 (Claude Code) |
 <!-- skills:models:effort-table:end -->
 
 Notes that bite in practice:

@@ -20,7 +20,7 @@
 ["standard","review","Codex","3",1,"Standard: the table gives Codex no plan reviewer; review the work as Verifying in AGENTS.md says",null],
 ["standard","execute","Claude Code","1",0,"Opus 5.6","medium"],
 ["standard","execute","Claude Code","3",0,"Opus 5.6","medium"],
-["standard","execute","Codex","1",0,"gpt-6.2-sol","medium"],
+["standard","execute","Codex","1",0,"gpt-6.3-astra","medium"],
 ["standard","execute","Codex","3",0,"gpt-6.3-astra","medium"],
 ["mechanical","plan","Claude Code","1",1,"Mechanical: the table gives Claude Code no planner: the plan is already written",null],
 ["mechanical","plan","Claude Code","3",1,"Mechanical: the table gives Claude Code no planner: the plan is already written",null],

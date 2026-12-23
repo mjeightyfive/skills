@@ -77,7 +77,7 @@ A mid-sized task is a feature or a fix across a few files.
 A large task spans several sessions or usage windows, or is hard to undo.
 
 1. Give the brief to Claude Code. Start the selected planner read-only.
-   When Codex is missing or full, Opus 5.6 Extra High writes the Deep plan in Claude Code.
+   When Codex is missing or full, Opus 5.6 High writes the Deep plan in Claude Code.
 2. Answer up to four questions in one round. The same planner writes the plan
    and index under `plans/`. After two rounds without a new decision, it records
    the remaining options.
@@ -85,8 +85,8 @@ A large task spans several sessions or usage windows, or is hard to undo.
    findings to the original planner, which decides what to change.
 4. For several plans, ask for `/scope` to estimate which stages fit this window.
 5. Run one stage per session. Keep the initial route for two attempts.
-   From attempt 3 use the selected retry for Standard and Deep. Deep execution
-   stays in Claude Code. Mechanical keeps the same route.
+   From attempt 3 use the selected retry for Standard. Deep execution
+   stays in Claude Code. Deep and Mechanical keep the same route.
 
    ```text
    Continue plans/NNN-slug.md from the first step its status row does not list as verified.

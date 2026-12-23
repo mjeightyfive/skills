@@ -299,11 +299,14 @@ function dropOlderVersions(pool, saving) {
 
 function choose(policy, livebench, entries, tier, list, rule, warn) {
   const { tool, fromAttempt, onlyWhenOut, role, model } = rule;
-  const { tools, qualityFloor } = policy.routing;
+  const { tools, qualityFloor, maxEffort } = policy.routing;
   if (role !== undefined && (list !== 'plan' || role !== 'review')) throw new Error('only a plan cell may say "review"');
   if (fromAttempt !== undefined && (list !== 'execute' || !Number.isSafeInteger(fromAttempt) || fromAttempt < 2)) throw new Error('invalid fromAttempt ' + fromAttempt);
   if (onlyWhenOut !== undefined && !Object.hasOwn(tools, onlyWhenOut)) throw new Error(`invalid onlyWhenOut "${onlyWhenOut}"`);
   if (rule.effort && !effortOrder.includes(rule.effort)) throw new Error(`"${rule.effort}" is not a known effort`);
+  for (const effort of model ? [rule.effort] : rule.efforts ?? []) {
+    if (effortOrder.indexOf(effort) > effortOrder.indexOf(maxEffort)) throw new Error(`${tier} ${list} asks for ${effort}, above maxEffort ${maxEffort}: a higher effort runs only when the author asks`);
+  }
   const basis = list === 'plan' ? 'planner' : 'executor';
   if (model && (list !== 'plan' || !entries.some(e => e.model === model))) throw new Error(model + ' is not a listed ' + basis);
   if (!Object.hasOwn(tools, tool)) throw new Error(`unknown tool "${tool}"`);
@@ -354,6 +357,7 @@ function resolvePolicy(policy, livebench, board, warn = () => {}) {
   const routing = copy.routing;
   if (!routing || positive(routing.qualityFloor, 'qualityFloor') > 1) throw new Error('Invalid qualityFloor');
   if (typeof routing.olderVersionSaving !== 'number' || !(routing.olderVersionSaving >= 0 && routing.olderVersionSaving < 1)) throw new Error('Invalid olderVersionSaving');
+  if (!routing.maxEffort || !effortOrder.includes(routing.maxEffort)) throw new Error('Invalid maxEffort');
   const entries = candidates(copy, livebench, board, warn);
   routing.planners = [];
   routing.executors = [];
@@ -595,7 +599,7 @@ export function renderModelsDoc(snapshot, picks, policy, livebench) {
     '',
     '## Planners and executors',
     '',
-    `The picker ranks eligible models by quality per percentage point of the week. Standard and Deep choices need at least ${policy.routing.qualityFloor * 100}% of the best quality in their pool. Mechanical work has no minimum. An older version of a model competes only when, at the same effort, it costs at least ${policy.routing.olderVersionSaving * 100}% less than the newest one on both LiveBench and CursorBench. Claude planning and review use fixed routes. See [the policy](../data/models.json) and [LiveBench release ${livebench.release}](../data/livebench.json). The LiveBench planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The LiveBench executor score is the mean of LiveBench Coding, its Product, Data & Infrastructure part, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. See \`${policy.routing.plan}\`.`,
+    `The picker ranks eligible models by quality per percentage point of the week. Standard and Deep choices need at least ${policy.routing.qualityFloor * 100}% of the best quality in their pool. Mechanical work has no minimum. An older version of a model competes only when, at the same effort, it costs at least ${policy.routing.olderVersionSaving * 100}% less than the newest one on both LiveBench and CursorBench. No route goes above ${EFFORT_LABELS[policy.routing.maxEffort]} effort. Claude planning and review use fixed routes. See [the policy](../data/models.json) and [LiveBench release ${livebench.release}](../data/livebench.json). The LiveBench planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The LiveBench executor score is the mean of LiveBench Coding, its Product, Data & Infrastructure part, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. See \`${policy.routing.plan}\`.`,
     '',
     renderRoleTable(policy, livebench),
     '',
