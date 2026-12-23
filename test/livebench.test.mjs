@@ -120,7 +120,7 @@ test('a model with no LiveBench row is scored from its stand-in row, and its quo
   assert.equal(got.score.toFixed(3), roleScore(row.executor, 90).toFixed(3));
   assert.equal(got.quota.toFixed(3), quota(row.perSuccess.coding * 0.5, policy.routing.tools.Codex.weeklyApiDollars * 2).toFixed(3));
   const table = renderRoleTable(p, snapshot);
-  assert.match(table, /\| gpt-6.3-astra Medium \| Codex \([^)]+\) \| [^|]+ \| [\d.]+, provisional \|/);
+  assert.match(table, /\| gpt-6.3-astra High \| Codex \([^)]+\) \| [^|]+ \| [\d.]+, provisional \|/);
   assert.match(table, /gpt-6.3-astra is provisional: LiveBench release 20261216 has no row for it, so its scores use the gpt-6\.2-sol row/);
   assert.match(table, / gives gpt-6.3-astra 2 times the usage its API price buys, so its quota is divided by 2\./);
 });
@@ -165,9 +165,9 @@ const response = (body, status = 200) => ({ ok: status < 400, status, text: asyn
 
 // The committed CursorBench board as the page would show it, so the CursorBench half of the
 // refresh finds nothing new and these tests see only LiveBench.
-function committedCursorBench(astraMedium = {}) {
+function committedCursorBench(solMedium = {}) {
   const board = JSON.parse(readFileSync(join(ROOT, 'data', 'benchmarks.json'), 'utf8'));
-  Object.assign(board.rows.find(row => row.name === 'GPT-6.3 Astra Medium'), astraMedium);
+  Object.assign(board.rows.find(row => row.name === 'GPT-6.2 Sol Medium'), solMedium);
   const version = board.bench.replace('cursorbench-', '');
   const rows = board.rows.map((r) => `| ${r.rank} | ${r.name} | ${r.score}% | $${r.cost} | ${r.tokens} | ${r.steps} |`);
   return [`CursorBench ${version}`, '', ...rows].join('\n');
@@ -253,12 +253,12 @@ test('a CursorBench page that lacks a row a role needs keeps the committed board
     const res = await site(url);
     if (url !== 'https://cursor.com/cursorbench') return res;
     const page = await res.text();
-    return response(page.split('\n').filter((line) => !/ GPT-[\d.]+ Astra High \|/.test(line)).join('\n'));
+    return response(page.split('\n').filter((line) => !/ GPT-[\d.]+ Sol High \|/.test(line)).join('\n'));
   };
   const { log, err } = captureLog();
   const result = await refreshModels({ root, fetcher, log, today: '2026-12-14' });
   assert.equal(result.failed, true);
-  assert.match(err.join('\n'), /error fetching CursorBench: no astra high row in snapshot \(role high\)/);
+  assert.match(err.join('\n'), /error fetching CursorBench: no sol high row in snapshot \(role ceiling\)/);
   assert.equal(readFileSync(join(root, 'data', 'benchmarks.json'), 'utf8'), before);
 });
 
@@ -367,7 +367,7 @@ test('score alone changes execution on a cached release', async t => {
   const fetcher = url => url.includes('cursor.com') ? response(committedCursorBench({ score: 1 })) : site.fetcher(url);
   const { log, out } = captureLog();
   assert.equal((await refreshModels({ root, fetcher, log, today: '2026-12-31' })).failed, false);
-  assert.match(out.join('\n'), /astra medium.*→.*sol medium/i);
+  assert.match(out.join('\n'), /sol medium.*→.*sol high/i);
   assert.ok(!site.requests.some(url => url.includes('/data/')));
 });
 

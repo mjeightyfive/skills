@@ -24,11 +24,11 @@ ANNOUNCEMENTS
 Announce each Codex handoff, even for the same model, and each local model
 change before it happens. Give the reason for a change. For example:
 
-Step 1 — gpt-6.3-astra Medium in Codex will check the inputs.
+Step 1 — gpt-6.2-sol Medium in Codex will check the inputs.
 
-Step 2 — gpt-6.3-astra Medium in Codex will generate the model tables.
+Step 2 — gpt-6.2-sol Medium in Codex will generate the model tables.
 
-Step 3 — Opus 5.6 High in Claude Code will plan because Codex is unavailable.
+Step 3 — Opus 5.6 Medium in Claude Code will build because Codex is full.
 
 Report a different actual model as soon as you see it. The status line covers
 unchanged local steps. For example, a local review on the same model needs no announcement.
@@ -67,7 +67,7 @@ start the run.
     "tools": [{ "name": "codex", "install": "npm install -g @openai/codex" }],
     "run": { "unattended": true, "deadlineMinutes": 30, "idleExitMinutes": 3 },
     "model": { "tier": "standard", "role": "execute", "tool": "Codex",
-               "attempt": 1, "name": "gpt-6.3-astra", "effort": "medium" },
+               "attempt": 1, "name": "gpt-6.2-sol", "effort": "medium" },
     "steps": 1,
     "permissions": { "tool": "codex", "writable": [] },
     "briefs": ["<temp>/prompt.md"],
@@ -142,14 +142,13 @@ Continue only after saved (exit 0). Use a new file each time.
 
 PLANNER RUNS
 Run the picker with --role plan and --tier standard or deep. Without
---tool it returns the preferred route. Check LIMITS before launching it.
-An explicit --tool shows that tool's route. Use the selected model and
+--tool it returns the preferred route, Opus 5.6 High in Claude Code. With
+--tool Codex it returns Astra, which plans only when the author asks for
+it by name. Check LIMITS before launching it. Use the selected model and
 effort for both launch and resume.
 
-If Codex is missing or full, pick --tool "Claude Code". Standard and
-Deep both use Opus 5.6 High. Use Fable 5.2 only
-when the author asks for it by name. Then set model.authorAsked to true
-in the preflight needs file.
+Use Fable 5.2 only when the author asks for it by name too. For either
+model, then set model.authorAsked to true in the preflight needs file.
 Use PLAN IN CLAUDE CODE in prompts.md. The same planner drafts, receives
 the answers and edits only the plan and index. Send the one Deep review
 back to that planner.

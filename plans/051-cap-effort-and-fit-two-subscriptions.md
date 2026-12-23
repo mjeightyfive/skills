@@ -18,6 +18,7 @@
 - Subscriptions cost at most $120 a month, before tax.
 - No route goes above High effort. Extra High and Max run only when the author asks.
 - Routes use normal limits. Promotions never enter the tables.
+- The default is the best value. Astra and Fable run only when the author names them.
 
 ## Why these two subscriptions?
 
@@ -42,12 +43,13 @@ It runs from 2026-12-23 to 2027-01-13, with Claude Max 5x and the ChatGPT Pro 5x
 
 | Dates | Claude Max 5x | ChatGPT Pro 5x |
 |---|---|---|
-| 23 and 24 December | Hard steps on Opus 5.6 High. Usage counts half. | All plans on Astra High, standard steps on Astra Medium |
+| 23 and 24 December | Plans and hard steps on Opus 5.6 High, standard steps on Opus 5.6 Medium. Usage counts half. | Extra standard steps on Sol Medium, and Astra when the author names it |
 | By 07:59 UTC on 25 December | Use the one-time limit reset in Settings > Usage. The weekly reset time stays the same. | No change |
 | 25 December to 3 January | Do the largest work here. Usage counts half until midnight UTC at the end of 3 January. | Same as above |
 | 4 to 13 January | Normal limits return | Trial of Plus: stop at 20% of each Pro week, which is about one Plus week |
 
-The [promotion page](https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion)
+The [cheatsheet](christmas-2026-cheatsheet.md) says which model to use for each kind of work. The
+[promotion page](https://support.claude.com/en/articles/19096155-holiday-2026-usage-promotion)
 gives the dates in Pacific time.
 
 ## What is the plan after Christmas?
@@ -57,22 +59,21 @@ It starts when ChatGPT Pro ends, around 2027-01-14, with Claude Max 5x and ChatG
 | Work | First choice | When Plus is full |
 |---|---|---|
 | Chat session | Opus 5.6 High (Claude Code) | no change |
-| All plans | gpt-6.3-astra High (Codex) | Opus 5.6 High (Claude Code) |
+| All plans | Opus 5.6 High (Claude Code) | no change |
 | Review of a Deep plan | Opus 5.6 High (Claude Code) | no change |
 | Deep steps | Opus 5.6 High (Claude Code) | no change |
-| Standard steps | gpt-6.3-astra Medium (Codex) | Opus 5.6 Medium (Claude Code) |
-| Mechanical steps | gpt-6.3-astra Low (Codex) | Haiku 5.5 (Claude Code) |
+| Standard steps | gpt-6.2-sol Medium (Codex) | Opus 5.6 Medium (Claude Code) |
+| Mechanical steps | gpt-6.1-terra Low (Codex) | Haiku 5.5 (Claude Code) |
 
-One plan takes about 6% of a Plus week and one standard step about 3.6%. Plus also has a five-hour
-limit. Plan first each week, then give the rest of Plus to standard steps.
+One standard step takes about 3.5% of a Plus week, so Plus holds about 28 of them. One Astra plan
+takes about 6%. Plus also has a five-hour limit.
 
 ## Steps
 
 1. Set the measured allowances in `data/models.json`. Done.
 2. Add `maxEffort` and remove Extra High from every route. Deep steps lose their separate
-   retry row. The Codex retry for Standard steps is now Astra only, because Sol High scores lower
-   than the Astra Medium run that failed. Done.
-3. Correct the rules and docs that named Extra High. Done.
+   retry row. Done.
+3. Add `onlyWhenAsked` for Astra and Fable, with a planner row the author can ask for. Done.
 4. Regenerate the tables and run `npm test`. Done.
 5. On the day ChatGPT Plus starts:
    - In `data/models.json`, under `routing.tools.Codex`, set `subscription` to `ChatGPT Plus` and

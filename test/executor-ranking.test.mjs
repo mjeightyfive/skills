@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { ROOT, ROUTING_TABLE_FILE, loadPolicy, loadLiveBench, loadSnapshot, pickTable, refreshModels } from '../bin/models.mjs';
+import { ROOT, ROUTING_TABLE_FILE, loadPolicy, loadLiveBench, loadSnapshot, pair, pickTable, refreshModels } from '../bin/models.mjs';
 import { runPick } from '../skills/scope/scripts/pick-model.mjs';
 
 const policy = loadPolicy();
@@ -11,7 +11,7 @@ const live = loadLiveBench();
 const row = (board, name) => board.rows.find(r => r.name === name);
 const outputs = ['docs/models.md', 'docs/improve.md', 'docs/agents.md', 'skills/scope/references/estimates.md', ROUTING_TABLE_FILE];
 
-for (const [name, cost, model, mechanical] of [['GPT-6.3 Astra High', 3, 'gpt-6.2-sol', 'gpt-6.1-terra Low'], ['GPT-6.2 Sol Medium', 0.7, 'gpt-6.2-sol', 'gpt-6.3-astra Low']]) {
+for (const [name, cost, execute, mechanical, moved] of [['GPT-6.2 Sol Medium', 4, 'High', 'gpt-6.1-terra Low', 'gpt-6.2-sol high'], ['GPT-6.2 Sol Low', 0.05, 'Medium', 'gpt-6.2-sol Low', 'gpt-6.2-sol low']]) {
   test(`changing only ${name} cost to ${cost} updates all outputs and stays byte stable`, async t => {
     const root = mkdtempSync(join(tmpdir(), 'ranking-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -32,15 +32,15 @@ for (const [name, cost, model, mechanical] of [['GPT-6.3 Astra High', 3, 'gpt-6.
     for (const tier of ['standard', 'deep']) {
       assert.equal(JSON.parse(runPick(table, ['--tier', tier, '--role', 'plan', '--json']).stdout).effort, 'high');
     }
-    assert.equal(table.tiers.standard.execute[0].model, model);
-    assert.equal(table.tiers.standard.execute[0].effort, 'medium');
-    assert.ok(logs.join('\n').includes(`→ ${model} medium, score`), logs.join('\n'));
+    assert.equal(table.tiers.standard.execute[0].model, 'gpt-6.2-sol');
+    assert.equal(table.tiers.standard.execute[0].effort, execute.toLowerCase());
+    assert.ok(logs.join('\n').includes(`→ ${moved}, score`), logs.join('\n'));
     for (const index of [0, 2, 3]) {
       const text = before[index].toString();
       const standard = text.split('\n').find(line => line.startsWith('| Standard |'));
-      assert.ok(standard.split(' | ')[3].startsWith(model + ' Medium'));
+      assert.ok(standard.split(' | ')[3].startsWith('gpt-6.2-sol ' + execute));
       for (const tier of ['Standard', 'Deep']) {
-        assert.ok(text.split('\n').find(line => line.startsWith('| ' + tier + ' |')).split(' | ')[2].startsWith('gpt-6.3-astra High'));
+        assert.ok(text.split('\n').find(line => line.startsWith('| ' + tier + ' |')).split(' | ')[2].startsWith('Opus 5.6 High'));
       }
     }
     assert.ok(before[1].toString().includes(mechanical));
@@ -83,6 +83,13 @@ test('Mechanical admits the same efficient candidate below the floor', () => {
   assert.equal(haiku.costPerStep, live.models['claude-haiku-5.5'].perSuccess.coding / policy.routing.tools['Claude Code'].weeklyApiDollars * 100);
 });
 
+// Astra runs only when asked, so a test that ranks Astra lifts that limit first.
+function openPolicy() {
+  const p = loadPolicy();
+  p.routing.onlyWhenAsked = ['fable'];
+  return p;
+}
+
 test('new exact versions compete and ties prefer measured, lower effort then ID across permutations', () => {
   const board = loadSnapshot();
   const data = loadLiveBench();
@@ -94,7 +101,7 @@ test('new exact versions compete and ties prefer measured, lower effort then ID 
   }
   for (let i = 0; i < board.rows.length; i++) {
     board.rows.push(board.rows.shift());
-    const table = pickTable(policy, data, board);
+    const table = pickTable(openPolicy(), data, board);
     const winner = table.tiers.standard.execute[0];
     assert.equal(winner.model, 'gpt-6.10-astra');
     assert.equal(winner.effort, 'medium');
@@ -137,7 +144,7 @@ test('a measured model wins an exact tie until the provisional model has its own
     Object.assign(r, { score: 100, cost: 1 });
     board.rows.push({ ...r, name: r.name.replace('6.3', '6.4') });
   }
-  const plan = () => pickTable(p, data, board).tiers.deep.plan[0];
+  const plan = () => pickTable(p, data, board).tiers.deep.plan.find(c => c.tool === 'Codex');
   assert.equal(plan().model, 'gpt-6.4-astra');
   data.models['gpt-6.3-astra'] = structuredClone(data.models['gpt-6.2-astra']);
   astra.allowanceScale = 3;
@@ -198,7 +205,7 @@ test('extra usage on the subscription counts as a saving for an older version', 
     p.routing.models['gpt-6.4-astra'] = { ...p.routing.models['gpt-6.3-astra'], livebench: 'gpt-6.4-astra', allowanceScale: 1 };
     data.models['gpt-6.4-astra'] = data.models['gpt-6.3-astra'];
     for (const r of board.rows.filter(r => r.name.startsWith('GPT-6.3 Astra'))) board.rows.push({ ...r, name: r.name.replace('6.3', '6.4') });
-    return pickTable(p, data, board).tiers.deep.plan[0].model;
+    return pickTable(p, data, board).tiers.deep.plan.find(c => c.tool === 'Codex').model;
   };
   assert.equal(pick(3), 'gpt-6.3-astra');
   assert.equal(pick(1.2), 'gpt-6.4-astra');
@@ -255,5 +262,39 @@ test('a missing or unknown effort limit stops ranking', () => {
     const p = loadPolicy();
     p.routing.maxEffort = limit;
     assert.throws(() => pickTable(p, live), /Invalid maxEffort/);
+  }
+});
+
+test('Astra never wins an automatic route, however cheap, and stays listed for the author to ask for', () => {
+  const board = loadSnapshot();
+  for (const r of board.rows.filter(r => r.name.startsWith('GPT-6.3 Astra'))) Object.assign(r, { score: 100, cost: 0.01 });
+  const slots = p => Object.values(pickTable(p, live, board).tiers).flatMap(tier => Object.values(tier).flat());
+  const astra = slots(loadPolicy()).filter(c => c.model === 'gpt-6.3-astra');
+  assert.deepEqual(astra.map(c => [c.tool, c.effort, c.askOnly]), [['Codex', 'high', true], ['Codex', 'high', true]]);
+  assert.ok(slots(openPolicy()).some(c => c.model === 'gpt-6.3-astra' && !c.askOnly), 'without the limit Astra would win');
+});
+
+test('a missing or unknown ask-only family stops ranking', () => {
+  for (const families of [undefined, 'astra', ['gemini']]) {
+    const p = loadPolicy();
+    p.routing.onlyWhenAsked = families;
+    assert.throws(() => pickTable(p, live), /Invalid onlyWhenAsked/);
+  }
+});
+
+test('askOnly must be exactly true, and never on the default route', () => {
+  const text = loadPolicy();
+  text.routing.tiers.standard.plan.at(-1).askOnly = 'yes';
+  assert.throws(() => pickTable(text, live), /askOnly must be true/);
+  const first = loadPolicy();
+  first.routing.tiers.standard.plan.reverse();
+  assert.throws(() => pickTable(first, live), /first standard plan route cannot be askOnly/);
+});
+
+test('an /improve role above High, or on an ask-only model, is refused', () => {
+  for (const [change, error] of [[{ family: 'astra' }, /ceiling names astra/], [{ effort: 'max' }, /ceiling asks for max/], [{ effort: 'extra-high' }, /ceiling asks for extra-high/]]) {
+    const p = loadPolicy();
+    Object.assign(p.roles.ceiling[1], change);
+    assert.throws(() => pair(loadSnapshot(), p), error);
   }
 });

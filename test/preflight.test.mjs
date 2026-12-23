@@ -734,7 +734,7 @@ test('wrong arguments are refused with exit 2', async () => {
 const routing = JSON.parse(readFileSync(join(ROOT, 'skills/scope/references/routing.json'), 'utf8'));
 const retryCost = routing.tiers.standard.execute.find((c) => c.tool === 'Codex' && c.fromAttempt === 3).costPerStep;
 const retryCostShown = Number(retryCost.toFixed(2));
-const standardCodexRetry = { tier: 'standard', role: 'execute', tool: 'Codex', attempt: 3, name: 'gpt-6.3-astra', effort: 'high' };
+const standardCodexRetry = { tier: 'standard', role: 'execute', tool: 'Codex', attempt: 3, name: 'gpt-6.2-sol', effort: 'high' };
 
 test('a model the role tables give the step passes, naming the table cell', async () => {
   const r = await probe({ model: { tier: 'deep', role: 'execute', tool: 'Claude Code', attempt: 1, name: 'Opus 5.6', effort: 'high' } });
@@ -745,7 +745,7 @@ test('a model the role tables give the step passes, naming the table cell', asyn
 test('a model or effort other than the table gives fails, with the table answer as the fix', async () => {
   const r = await probe({ model: { ...standardCodexRetry, name: 'gpt-6.3-astra', effort: 'medium' } });
   assert.match(line(r.out, 'model standard execute'), /^FAIL .*gpt-6\.3-astra medium on Codex differs from the role tables/);
-  assert.match(fixAfter(r.out, 'model standard execute'), /fix: run gpt-6\.3-astra High \(Codex, after two failed tries\): set "name": "gpt-6\.3-astra", "effort": "high"\./);
+  assert.match(fixAfter(r.out, 'model standard execute'), /fix: run gpt-6\.2-sol High \(Codex, after two failed tries\): set "name": "gpt-6\.2-sol", "effort": "high"\./);
   assert.equal(r.code, 1);
   const name = await probe({ model: { ...standardCodexRetry, name: 'gpt-6.2-astra' } });
   assert.match(line(name.out, 'model standard execute'), /^FAIL .*gpt-6\.2-astra high on Codex differs from the role tables/);
@@ -832,13 +832,13 @@ test('a fallback the tables give only once another tool runs out fails when no w
   const r = await probe({ model: fallback });
   assert.match(line(r.out, 'model standard execute'), /^FAIL .*only once Codex has run out/);
   assert.equal(r.code, 1);
-  assert.match(fixAfter(r.out, 'model standard execute'), /while it has room, run gpt-6\.3-astra Medium \(Codex\)/);
+  assert.match(fixAfter(r.out, 'model standard execute'), /while it has room, run gpt-6\.2-sol Medium \(Codex\)/);
 });
 
 test('a fallback fails while its tool has room, and passes once that tool is full', async () => {
   const room = await probe({ model: fallback, usage: [{ name: 'Codex window', tool: 'Codex', usedPercent: 0 }] });
   assert.match(line(room.out, 'fallback Opus 5.6'), /^FAIL .*Codex has room/);
-  assert.match(fixAfter(room.out, 'fallback Opus 5.6'), /fix: run gpt-6\.3-astra Medium \(Codex\)\./);
+  assert.match(fixAfter(room.out, 'fallback Opus 5.6'), /fix: run gpt-6\.2-sol Medium \(Codex\)\./);
   assert.equal(room.code, 1);
   const full = await probe({ model: fallback, usage: [{ name: 'Codex window', tool: 'Codex', usedPercent: 95 }] });
   assert.match(line(full.out, 'fallback Opus 5.6'), /^PASS .*Codex has run out/);
@@ -1035,17 +1035,29 @@ test('authorAsked picks the model but not a step the tables refuse', async () =>
   assert.doesNotMatch(r.out, /estimate is unknown/);
 });
 
-test('missing Codex needs no probe and a planning estimate can fill an installed window', async () => {
-  const missing = await probe({ model: claudePlan }, [], { PATH: '/usr/bin:/bin' });
+test('missing Codex lets the Standard fallback run, and a Claude plan never waits for Codex', async () => {
+  const missing = await probe({ model: fallback }, [], { PATH: '/usr/bin:/bin' });
   assert.equal(missing.code, 0, missing.out);
-  const usage = [{ tool: 'Codex', usedPercent: 82, estimateHigh: 10 }];
-  assert.equal((await probe({ model: claudePlan, usage })).code, 0);
-  usage[0].usedPercent = 81.99;
-  assert.equal((await probe({ model: claudePlan, usage })).code, 1);
+  assert.match(line(missing.out, 'fallback Opus 5.6'), /^PASS .*Codex executable is missing/);
+  const plan = await probe({ model: claudePlan, usage: [{ tool: 'Codex', usedPercent: 0 }] });
+  assert.equal(plan.code, 0, plan.out);
+  assert.doesNotMatch(plan.out, /fallback/);
+});
+
+test('an Astra plan fails until the author asks for Astra by name', async () => {
+  for (const tier of ['deep', 'standard']) {
+    const model = { tier, role: 'plan', tool: 'Codex', name: 'gpt-6.3-astra', effort: 'high' };
+    const unasked = await probe({ model });
+    assert.equal(unasked.code, 1, unasked.out);
+    assert.match(line(unasked.out, `model ${tier} plan`), /^FAIL .*the author has not asked for it by name/);
+    assert.match(fixAfter(unasked.out, `model ${tier} plan`), /run Opus 5\.6 High \(Claude Code\)/);
+    const asked = await probe({ model: { ...model, authorAsked: true } });
+    assert.match(line(asked.out, `model ${tier} plan`), /^PASS .*the author asked for it by name/);
+  }
 });
 
 test('Mechanical validates both tools and preserves precision across many steps', async () => {
-  const model = { tier: 'mechanical', role: 'execute', tool: 'Codex', name: 'gpt-6.3-astra', effort: 'low' };
+  const model = { tier: 'mechanical', role: 'execute', tool: 'Codex', name: 'gpt-6.1-terra', effort: 'low' };
   assert.equal((await probe({ model })).code, 0);
   for (const name of ['Haiku 5.5', 'Opus 5.6']) assert.equal((await probe({ model: { ...model, tool: 'Claude Code', name } })).code, 1);
   const codex = routing.tiers.mechanical.execute.find(c => c.tool === model.tool);

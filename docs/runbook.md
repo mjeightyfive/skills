@@ -2,7 +2,8 @@
 
 This page shows how to run a task with this skill set, from the first message to the commit, at
 three sizes. The picker in `skills/scope/scripts/pick-model.mjs` gives the current model
-and effort. Claude Code announces every Codex handoff and every model change.
+and effort. [Choosing a model and effort](choosing-models.md) explains the pattern. Claude Code
+announces every Codex handoff and every model change.
 
 ## What do I type first?
 
@@ -55,12 +56,11 @@ to an executor and let it run the gate.
 
 A mid-sized task is a feature or a fix across a few files.
 
-1. Ask Claude Code to pick the Standard planner. Use Codex if it has room,
-   or Opus 5.6 High if Codex is missing or full. Start with a read-only draft.
+1. Ask Claude Code to plan with Opus 5.6 High. Name Astra only when you want
+   it for this plan. Start with a read-only draft.
 2. Paste the brief, for example "Goal: the orders page can export the current filter as CSV".
    The agent asks its questions in one round. Answer them all in one numbered message.
-3. Return the answers to the same planner. Resume the same Codex thread
-   with writes limited to `plans/`. The planner writes only the plan and index.
+3. Return the answers to the same planner, with writes limited to `plans/`. The planner writes only the plan and index.
 4. Build in a fresh session using the Standard executor from the picker.
 
    ```text
@@ -76,8 +76,8 @@ A mid-sized task is a feature or a fix across a few files.
 
 A large task spans several sessions or usage windows, or is hard to undo.
 
-1. Give the brief to Claude Code. Start the selected planner read-only.
-   When Codex is missing or full, Opus 5.6 High writes the Deep plan in Claude Code.
+1. Give the brief to Claude Code. Opus 5.6 High starts read-only and writes the
+   Deep plan. Name Astra only when you want it for this plan.
 2. Answer up to four questions in one round. The same planner writes the plan
    and index under `plans/`. After two rounds without a new decision, it records
    the remaining options.

@@ -504,8 +504,8 @@ function usageBudget(entry, name, used, fromTable, unattended) {
  * fallback check after all windows decides, since one full window is enough to stop that tool.
  */
 function outWindow(entry, usedOverride, unattended, first, condition) {
-  // A plan uses its high estimate. Execution tests one step of the preferred route.
-  const r = usageWindow(condition.planning ? entry : { ...entry, estimateHigh: undefined }, usedOverride, unattended, first, condition.estimate);
+  // Only execution has a fallback, so this tests one step of the preferred route.
+  const r = usageWindow({ ...entry, estimateHigh: undefined }, usedOverride, unattended, first, condition.estimate);
   condition.readings.push(r.full);
   if (r.full === true) return pass(`${r.detail}: ${condition.tool} has run out here`);
   if (r.full === false) return pass(`${r.detail}: ${condition.tool} has room here`);
@@ -561,6 +561,10 @@ function modelCheck(entry, answer, loaded, watched) {
   const c = answer.choice;
   const want = `"name": "${c.model}"${c.effort ? `, "effort": "${c.effort}"` : ' and no "effort"'}`;
   if (!matchesChoice(entry, c, picker)) return fail(`${given} differs from the role tables`, `run ${picker.describe(c)}: set ${want}`);
+  if (c.askOnly) {
+    const first = picker.pick(loaded.table, { tier: entry.tier, role: entry.role, attempt: entry.attempt ?? 1 }).choice;
+    return fail(`${picker.describe(c)}: the author has not asked for it by name`, `run ${picker.describe(first)}, or set "authorAsked": true once the author names this model`);
+  }
   if (c.onlyWhenOut && !watched) {
     const first = picker.pick(loaded.table, { tier: entry.tier, role: entry.role, attempt: entry.attempt ?? 1 }).choice;
     return fail(`${picker.describe(c)}: the role tables give it only once ${c.onlyWhenOut} has run out`, `add a usage window with "tool": "${c.onlyWhenOut}", so this probe checks it; while it has room, run ${picker.describe(first)}`);
@@ -1687,7 +1691,7 @@ function planChecks(needs, mode, ctx, state, usedOverride, loaded) {
       // in executors.md says: while one fits, that step goes to the first choice.
       const firstChoice = loaded.picker.pick(loaded.table, { tier: m.tier, role: m.role, attempt: m.attempt ?? 1 }).choice;
       const estimate = { tool: outTool, percent: firstChoice.costPerStep, basis: `one step of ${loaded.picker.describe(firstChoice)}, from the role table` };
-      condition ??= { tool: outTool, first: loaded.picker.describe(firstChoice), estimate, planning: m.role.toLowerCase() === 'plan', readings: [] };
+      condition ??= { tool: outTool, first: loaded.picker.describe(firstChoice), estimate, readings: [] };
       add(rest, `usage ${e.name ?? 'window'}`, () => outWindow(e, first ? usedOverride : undefined, unattended, first, condition));
       continue;
     }

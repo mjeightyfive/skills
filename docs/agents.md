@@ -124,21 +124,22 @@ each step. The table names both for each tier; it comes from `routing` in
 <!-- skills:models:effort-table:begin -->
 | Tier | Work | Plan with | Execute with |
 |---|---|---|---|
-| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo | gpt-6.3-astra High (Codex) · Opus 5.6 High (Claude Code, when Codex is missing or full) · Opus 5.6 High (Claude Code, to review once) | Opus 5.6 High (Claude Code) |
-| Standard | Feature work against a clear spec, a contained bug fix, a review | gpt-6.3-astra High (Codex) · Opus 5.6 High (Claude Code, when Codex is missing or full) | gpt-6.3-astra Medium (Codex) · Opus 5.6 Medium (Claude Code, when Codex is missing or full) · gpt-6.3-astra High (Codex, after two failed tries) · Opus 5.6 High (Claude Code, after two failed tries when Codex is missing or full) |
-| Mechanical | Renames, file moves, config edits, boilerplate, anything where the answer is already decided | none: the plan is already written | gpt-6.3-astra Low (Codex) · Haiku 5.5 (Claude Code) |
+| Deep | Architecture, multi-file refactor, repo audits, debugging something that resists a first guess, work that is hard to undo | Opus 5.6 High (Claude Code) · Opus 5.6 High (Claude Code, to review once) · gpt-6.3-astra High (Codex, only when the author asks for it) | Opus 5.6 High (Claude Code) |
+| Standard | Feature work against a clear spec, a contained bug fix, a review | Opus 5.6 High (Claude Code) · gpt-6.3-astra High (Codex, only when the author asks for it) | gpt-6.2-sol Medium (Codex) · Opus 5.6 Medium (Claude Code, when Codex is missing or full) · gpt-6.2-sol High (Codex, after two failed tries) · Opus 5.6 High (Claude Code, after two failed tries when Codex is missing or full) |
+| Mechanical | Renames, file moves, config edits, boilerplate, anything where the answer is already decided | none: the plan is already written | gpt-6.1-terra Low (Codex) · Haiku 5.5 (Claude Code) |
 <!-- skills:models:effort-table:end -->
 
 Notes that bite in practice:
 
-- Run the picker before each step. Codex plans when it has room. Claude Code
-  handles planning when Codex is missing or full, and always handles Deep execution.
+- Run the picker before each step. Claude Code handles planning and Deep execution. Codex
+  runs Standard and Mechanical steps while it has room. [Choosing a model and
+  effort](choosing-models.md) explains when to name another model.
 - Plan 048 explains how each refresh ranks eligible models by quality per percentage
   point of the week. The policy lives in [data/models.json](../data/models.json).
 - Announce every Codex handoff and each local model change with the step, model,
   effort and tool. Explain changes. The status line covers unchanged local work.
 - The `improve` skill is explicit-invoke and read-only. Advisor commands use the High knobs
-  (`/improve deep` uses Opus High, with the newest GPT Astra at Max in Codex). That split — expensive model writes `plans/`, cheaper one
+  (`/improve deep` uses Opus High, with the newest GPT Sol at High in Codex). That split — expensive model writes `plans/`, cheaper one
   executes them — is the whole point. Plan mode is an optional harness in the
   [improve runbook](improve.md), not a substitute for the plan file.
 - Fast mode is worth it for Plan-mode back-and-forth. Leave it off for `/improve deep` and for runs nobody watches.

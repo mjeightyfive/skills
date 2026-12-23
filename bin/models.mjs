@@ -191,6 +191,9 @@ export function pair(snapshot, policy) {
     const byFamily = {};
     const names = [];
     for (const spec of specs) {
+      if (policy.routing.onlyWhenAsked.includes(spec.family)) throw new Error(`role ${role} names ${spec.family}, which runs only when the author asks`);
+      const level = effortOrder.indexOf(spec.effort);
+      if (level < 0 || level > effortOrder.indexOf(policy.routing.maxEffort)) throw new Error(`role ${role} asks for ${spec.effort}, above maxEffort ${policy.routing.maxEffort}`);
       const row = pickRow(rows, spec.family, spec.effort, { newest: spec.newest === true });
       const name = displayName(row, spec, spec.fallback ? policy.fallbacks[spec.fallback] : null);
       if (!name) {
@@ -299,7 +302,8 @@ function dropOlderVersions(pool, saving) {
 
 function choose(policy, livebench, entries, tier, list, rule, warn) {
   const { tool, fromAttempt, onlyWhenOut, role, model } = rule;
-  const { tools, qualityFloor, maxEffort } = policy.routing;
+  const { tools, qualityFloor, maxEffort, onlyWhenAsked } = policy.routing;
+  if (rule.askOnly !== undefined && rule.askOnly !== true) throw new Error('askOnly must be true or left out');
   if (role !== undefined && (list !== 'plan' || role !== 'review')) throw new Error('only a plan cell may say "review"');
   if (fromAttempt !== undefined && (list !== 'execute' || !Number.isSafeInteger(fromAttempt) || fromAttempt < 2)) throw new Error('invalid fromAttempt ' + fromAttempt);
   if (onlyWhenOut !== undefined && !Object.hasOwn(tools, onlyWhenOut)) throw new Error(`invalid onlyWhenOut "${onlyWhenOut}"`);
@@ -312,7 +316,7 @@ function choose(policy, livebench, entries, tier, list, rule, warn) {
   if (!Object.hasOwn(tools, tool)) throw new Error(`unknown tool "${tool}"`);
   const all = [];
   for (const entry of entries) {
-    if (entry.family === 'fable') continue;
+    if (!rule.askOnly && onlyWhenAsked.includes(entry.family)) continue;
     const isDefault = entry.family === rule.defaultFamily;
     if (model ? entry.model !== model : !isDefault && !rule.families.includes(entry.family)) continue;
     const base = roleNumbers(policy, livebench, entry.model, basis, tool);
@@ -343,7 +347,7 @@ function choose(policy, livebench, entries, tier, list, rule, warn) {
   const floor = tier === 'mechanical' || model ? -Infinity : qualityFloor * Math.max(...pool.map(c => c.score));
   const winner = pool.filter(c => c.score >= floor).sort(rank)[0];
   const use = tier[0].toUpperCase() + tier.slice(1) + (role ? ' plan review' : list === 'plan' ? ' plans' : ' steps');
-  return { ...winner, role, fromAttempt, onlyWhenOut, when: rule.when,
+  return { ...winner, role, fromAttempt, onlyWhenOut, askOnly: rule.askOnly === true, when: rule.when,
     use: use + (rule.when ? ', ' + rule.when : '') };
 }
 
@@ -357,6 +361,7 @@ function resolvePolicy(policy, livebench, board, warn = () => {}) {
   const routing = copy.routing;
   if (!routing || positive(routing.qualityFloor, 'qualityFloor') > 1) throw new Error('Invalid qualityFloor');
   if (typeof routing.olderVersionSaving !== 'number' || !(routing.olderVersionSaving >= 0 && routing.olderVersionSaving < 1)) throw new Error('Invalid olderVersionSaving');
+  if (!Array.isArray(routing.onlyWhenAsked) || routing.onlyWhenAsked.some(f => f !== 'fable' && !policy.families[f])) throw new Error('Invalid onlyWhenAsked');
   if (!routing.maxEffort || !effortOrder.includes(routing.maxEffort)) throw new Error('Invalid maxEffort');
   const entries = candidates(copy, livebench, board, warn);
   routing.planners = [];
@@ -365,6 +370,7 @@ function resolvePolicy(policy, livebench, board, warn = () => {}) {
     const spec = routing.tiers[tier];
     if (!spec) throw new Error('no routing for tier ' + tier);
     for (const list of ['plan', 'execute']) {
+      if (spec[list][0]?.askOnly) throw new Error(`the first ${tier} ${list} route cannot be askOnly: it is the default`);
       spec[list] = spec[list].map(rule => choose(copy, livebench, entries, tier, list, rule, warn));
       (list === 'plan' ? routing.planners : routing.executors).push(...spec[list]);
     }
@@ -490,6 +496,7 @@ export function pickTable(policy, livebench, board) {
           when: cell.when ?? null,
           fromAttempt: cell.fromAttempt ?? 1,
           onlyWhenOut: cell.onlyWhenOut ?? null,
+          askOnly: cell.askOnly,
           provisional: Boolean(cell.standIn),
           score: cell.score,
           costPerStep: cell.quota,
@@ -599,7 +606,7 @@ export function renderModelsDoc(snapshot, picks, policy, livebench) {
     '',
     '## Planners and executors',
     '',
-    `The picker ranks eligible models by quality per percentage point of the week. Standard and Deep choices need at least ${policy.routing.qualityFloor * 100}% of the best quality in their pool. Mechanical work has no minimum. An older version of a model competes only when, at the same effort, it costs at least ${policy.routing.olderVersionSaving * 100}% less than the newest one on both LiveBench and CursorBench. No route goes above ${EFFORT_LABELS[policy.routing.maxEffort]} effort. Claude planning and review use fixed routes. See [the policy](../data/models.json) and [LiveBench release ${livebench.release}](../data/livebench.json). The LiveBench planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The LiveBench executor score is the mean of LiveBench Coding, its Product, Data & Infrastructure part, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. See \`${policy.routing.plan}\`.`,
+    `The picker ranks eligible models by quality per percentage point of the week. Standard and Deep choices need at least ${policy.routing.qualityFloor * 100}% of the best quality in their pool. Mechanical work has no minimum. An older version of a model competes only when, at the same effort, it costs at least ${policy.routing.olderVersionSaving * 100}% less than the newest one on both LiveBench and CursorBench. No route goes above ${EFFORT_LABELS[policy.routing.maxEffort]} effort. ${policy.routing.onlyWhenAsked.map(f => f[0].toUpperCase() + f.slice(1)).join(' and ')} run only when the author asks for them by name. Claude planning and review use fixed routes. See [the policy](../data/models.json) and [LiveBench release ${livebench.release}](../data/livebench.json). The LiveBench planner score is the mean of LiveBench Delegated Operations, Long-Run Operations, Reasoning and Research, and BenchLM instruction following. The LiveBench executor score is the mean of LiveBench Coding, its Product, Data & Infrastructure part, Systems Engineering, Operations and Commerce Apps, Browser Sequential Planning, and instruction following. See \`${policy.routing.plan}\`.`,
     '',
     renderRoleTable(policy, livebench),
     '',

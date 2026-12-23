@@ -27,7 +27,8 @@ recompute from both saved snapshots. Invalid data leaves the previous files in p
 
 Standard and Deep choices need 90% of the best quality in their pool.
 Mechanical has no minimum. The highest quality per percentage point of
-the week wins. Fable stays out of every automatic route.
+the week wins. Families in `onlyWhenAsked`, now Astra and Fable, stay out of every automatic
+route. A row marked `askOnly` lists one for the author to ask for by name.
 An older version, such as Opus 5.5 beside Opus 5.6, competes only when it is clearly cheaper.
 At the same effort it must cost at least 25% less on both LiveBench and CursorBench. The number is
 `olderVersionSaving` in `data/models.json`. A model that runs at its default effort is compared by

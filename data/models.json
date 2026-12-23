@@ -30,8 +30,8 @@
         "effort": "high"
       },
       {
-        "family": "astra",
-        "effort": "max",
+        "family": "sol",
+        "effort": "high",
         "newest": true
       }
     ],
@@ -41,7 +41,7 @@
         "effort": "high"
       },
       {
-        "family": "astra",
+        "family": "sol",
         "effort": "high",
         "newest": true
       }
@@ -52,7 +52,7 @@
         "effort": "medium"
       },
       {
-        "family": "astra",
+        "family": "sol",
         "effort": "medium",
         "newest": true
       }
@@ -69,7 +69,7 @@
         "fallback": "haiku"
       },
       {
-        "family": "astra",
+        "family": "terra",
         "effort": "low",
         "newest": true
       }
@@ -178,6 +178,10 @@
       }
     ],
     "maxEffort": "high",
+    "onlyWhenAsked": [
+      "astra",
+      "fable"
+    ],
     "qualityFloor": 0.9,
     "olderVersionSaving": 0.25,
     "minimumVersions": {
@@ -192,21 +196,9 @@
       "deep": {
         "plan": [
           {
-            "tool": "Codex",
-            "families": [
-              "astra",
-              "sol"
-            ],
-            "efforts": [
-              "high"
-            ]
-          },
-          {
             "tool": "Claude Code",
             "model": "Opus 5.6",
-            "effort": "high",
-            "when": "when Codex is missing or full",
-            "onlyWhenOut": "Codex"
+            "effort": "high"
           },
           {
             "tool": "Claude Code",
@@ -214,6 +206,17 @@
             "effort": "high",
             "when": "to review once",
             "role": "review"
+          },
+          {
+            "tool": "Codex",
+            "families": [
+              "astra"
+            ],
+            "efforts": [
+              "high"
+            ],
+            "askOnly": true,
+            "when": "only when the author asks for it"
           }
         ],
         "execute": [
@@ -233,21 +236,20 @@
       "standard": {
         "plan": [
           {
+            "tool": "Claude Code",
+            "model": "Opus 5.6",
+            "effort": "high"
+          },
+          {
             "tool": "Codex",
             "families": [
-              "astra",
-              "sol"
+              "astra"
             ],
             "efforts": [
               "high"
-            ]
-          },
-          {
-            "tool": "Claude Code",
-            "model": "Opus 5.6",
-            "effort": "high",
-            "when": "when Codex is missing or full",
-            "onlyWhenOut": "Codex"
+            ],
+            "askOnly": true,
+            "when": "only when the author asks for it"
           }
         ],
         "execute": [
@@ -279,7 +281,8 @@
           {
             "tool": "Codex",
             "families": [
-              "astra"
+              "astra",
+              "sol"
             ],
             "efforts": [
               "high"
