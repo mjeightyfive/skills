@@ -34,7 +34,7 @@ took most of a window. A fresh agent reviewing a finished change cost a fraction
 checked. So the rules move the work into checks that print a short pass or fail. The gate (one
 command that runs lint, type checks, tests and the build) and an app driver are set up once and
 run locally at no model cost. A passing gate run in a consuming repository printed 17 to 63 KB,
-about 4,000 to 16,000 tokens. So the gate runs through a runner that prints one line and keeps
+about 6,000 to 21,000 tokens. So the gate runs through a runner that prints one line and keeps
 the rest in a log. A fresh agent reviews changes to behaviour or checks and changes
 that match a review rule. A plan file carries the work to a new session before the conversation grows long.
 The chart is drawn from [docs/diagrams/tokens.json](docs/diagrams/tokens.json), which gives
@@ -46,14 +46,14 @@ ones ran high or low. [Using scope and explore](docs/scope.md) has the details.
 
 ## What does the skill set cost, and what does it save?
 
-With the core profile it costs about 5,690 tokens on every request in Claude Code. Nobody has
+With the core profile it costs about 6,070 tokens on every request in Claude Code. Nobody has
 measured yet whether it saves more than that. A token is about three characters of text that a
 model reads. Claude Code reports how many tokens each part of a session's context takes, and on
 2026-12-07 it showed this ratio for the instruction files: `CLAUDE.md`, `AGENTS.md` and the
 memory index that load into every request.
 
 That fixed cost has three parts. The first is the whole `AGENTS.md` a new project receives,
-about 4,990 tokens. The second is the list of which skill owns what, about 350 tokens. The
+about 5,350 tokens. The second is the list of which skill owns what, about 310 tokens. The
 third is the skill list: the name and description of each installed skill, including the
 user-level ones, about 410 tokens. A skill that sets `disable-model-invocation: true` adds
 nothing, because Claude Code leaves it out of that list. Six of the eight skills this
@@ -62,8 +62,8 @@ repository owns set it.
 `node scripts/session-cost.mjs` measures each profile, and a test fails when a profile goes
 over its budget. Skills from other sources are not in this repository, so their description
 sizes come from `data/skill-descriptions.json`. Run `skills-setup descriptions` to refresh it
-after adding a skill. The web profile costs about 6,370 tokens and the motion profile about
-6,530. Both would cost more, but `userInvoked` in `skills.json` marks the rarely needed skills
+after adding a skill. The web profile costs about 6,750 tokens and the motion profile about
+6,910. Both would cost more, but `userInvoked` in `skills.json` marks the rarely needed skills
 from other sources. They still install and run when someone types their name, and Claude Code
 leaves their descriptions out, which saves about 425 tokens per request in web and 2,120 in
 motion. [How the set is put together](docs/manifest.md) explains how.
@@ -81,25 +81,26 @@ more than it saves.
 
 ## How much do plans 006 to 020 save per task?
 
-They take about 1,670 tokens off every request in the core profile. A typical task then reads
-about 47,000 fewer tokens. Most of those tokens are cache reads, which cost little, so the
-saving is under 1% of what a typical request reads. Three techniques give these figures, and
-each works for any change to the rules.
+They took about 1,670 tokens off every request in the core profile. Rules added since then have
+put about 380 of them back, so the figures below compare the two versions right before and
+right after those plans. A typical task then read about 47,000 fewer tokens. Most of those
+tokens are cache reads, which cost little, so the saving is under 1% of what a typical request
+reads. Three techniques give these figures, and each works for any change to the rules.
 
 **Run the same measure on both versions.** `git archive <commit> | tar -x -C <folder>` copies
 the files of an older commit into a folder, and leaves the working copy alone. That commit's
 own `scripts/session-cost.mjs` then measures the fixed cost per request before the change:
 
-| Profile | Before plan 006 | Now | Saved per request |
+| Profile | Before plan 006 | After plan 020 | Saved per request |
 |---|---|---|---|
 | core | 7,360 | 5,690 | 1,670 |
 | web | 8,470 | 6,370 | 2,100 |
 | motion | 10,360 | 6,530 | 3,830 |
 
 A skill's own text is counted the same way, at three characters per token. It loads when the
-skill runs, and every later request in the session reads it again. After it loads, `/scope` now
-costs about 1,900 tokens less per request, `/drive` about 470 and `/improve` about 240.
-`/improve` saves about 2,500 more when it would have read a reference file that described two
+skill runs, and every later request in the session reads it again. After those plans, a loaded
+`/scope` cost about 1,900 tokens less per request, `/drive` about 470 and `/improve` about 240.
+`/improve` saved about 2,500 more when it would have read a reference file that described two
 switched-off steps. That file is now deleted.
 
 **Count the requests in a task.** Claude Code keeps each session as a JSONL file, one JSON
@@ -119,8 +120,8 @@ saving per request times the number of requests:
 cache reads, cache writes and new input. In the sample, 98% of input tokens were cache reads.
 On the API a cache read costs a tenth of a normal input token. Plan limits probably count cache
 reads for less as well, but the exact weighting is not published. The average request read
-about 211,000 tokens, so the fixed cost of the rules is under 1% of it. Short sessions with a
-small context save a few percent.
+about 211,000 tokens, so the saving is under 1% of it, and the whole fixed cost of the rules
+is about 3%. Short sessions with a small context save a few percent.
 
 The larger savings come from what the rules ask an agent to do, and this measure cannot see
 them. A passing check prints one line instead of thousands of tokens. A text-only change gets a
