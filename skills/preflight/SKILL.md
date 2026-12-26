@@ -38,7 +38,9 @@ another context proves nothing about the task.
    it in the brief, or change the plan so the run does not need it? Record their words, change
    the brief, the launcher and the needs file to match, and run the probe again. Never start
    the run with an item open, and never settle one by banning deletes or commands in the brief
-   without asking.
+   without asking. In the same message, ask about every choice the plan or a brief leaves
+   open, such as a new app or command that the author did not name. Give the options with a
+   pro and a con each, recommended first, and write the answers into the brief.
 3. **Run the probe from the task's own context.** Use the same launcher the task will use. When
    a job runner starts the task, the runner runs the probe the same way, with the same
    environment, sandbox and allowed tools. In a project that `skills-setup` set up, the skill's
