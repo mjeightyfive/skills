@@ -438,6 +438,15 @@ async function waitForPid(file) {
   throw new Error('grandchild pid was not written');
 }
 
+/** Waits until a process is gone. A stopped one keeps its number until the system clears it, a moment after its parent ends. */
+async function stopped(pid) {
+  for (let i = 0; i < 100; i++) {
+    try { process.kill(pid, 0); } catch { return; }
+    await delay(50);
+  }
+  assert.fail(`process ${pid} still runs`);
+}
+
 function exitCode(child, ms) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error('runner did not exit')), ms);
@@ -510,7 +519,7 @@ test('SIGTERM stops the runner and the grandchild', async () => {
     child.kill('SIGTERM');
     const code = await exitCode(child, 8000);
     assert.equal(code, 143, stdout);
-    assert.throws(() => process.kill(pid, 0));
+    await stopped(pid);
   } finally {
     if (pid) {
       try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
@@ -777,7 +786,7 @@ test('SIGKILL follows a child that ignores SIGTERM', async () => {
     assert.equal(code, 143, stdout);
     assert.ok(elapsed >= 4500, `stopped too soon (${elapsed}ms)`);
     assert.ok(elapsed < 10000, `stopped too late (${elapsed}ms)`);
-    assert.throws(() => process.kill(pid, 0));
+    await stopped(pid);
   } finally {
     if (pid) {
       try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }
@@ -806,7 +815,7 @@ test('SIGINT exits 130', async () => {
     child.kill('SIGINT');
     const code = await exitCode(child, 4000);
     assert.equal(code, 130, stdout);
-    assert.throws(() => process.kill(pid, 0));
+    await stopped(pid);
   } finally {
     if (pid) {
       try { process.kill(pid, 'SIGKILL'); } catch { /* already gone */ }

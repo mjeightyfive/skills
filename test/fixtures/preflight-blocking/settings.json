@@ -1,6 +1,6 @@
 {
   "permissions": {
     "deny": ["Bash(git commit:*)", "Bash(git add:*)"],
-    "ask": ["Bash(git push:*)", "Bash(rm -r:*)", "Bash(rm -rf:*)"]
+    "ask": ["Bash(git push:*)"]
   }
 }

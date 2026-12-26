@@ -1,5 +1,5 @@
 {
-  "_about": "After the author's answers: one delete approved through a named script, the push taken out of the plan.",
+  "_about": "After the author's answers: the delete by the project's own tool approved, the push taken out of the plan.",
   "run": { "unattended": true, "deadlineMinutes": 60, "idleExitMinutes": 3 },
   "permissions": {
     "tool": "claude",
@@ -7,14 +7,16 @@
     "allow": [
       "Bash(uv run:*)",
       "Bash(git -c core.fsmonitor=false diff:*)",
-      "Bash(node \"$TMPDIR/report-fix/clear-pytest-folder.mjs\")"
+      "Bash(rm -r ~/Dev/scratch/report-tool/totals)"
     ]
   },
   "briefs": ["brief-after.md"],
   "deletes": [
-    { "path": "$TMPDIR/report-fix/pytest", "why": "the test run leaves its temp folder there",
-      "step": "When done", "command": "node \"$TMPDIR/report-fix/clear-pytest-folder.mjs\"",
-      "approved": "yes, delete the pytest folder when the tests pass" }
+    { "path": "~/Documents/reports/2025", "why": "last year's reports hold the wrong totals",
+      "step": "When done", "command": "uv run report prune --year 2025",
+      "approved": "yes, prune last year's reports" },
+    { "path": "~/Dev/scratch/report-tool/totals", "why": "the run's own scratch files",
+      "step": "When done", "command": "rm -r ~/Dev/scratch/report-tool/totals" }
   ],
   "commands": [
     { "command": "git -c core.fsmonitor=false diff", "why": "the run reads its own changes",

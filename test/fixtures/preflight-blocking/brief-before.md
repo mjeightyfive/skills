@@ -6,17 +6,18 @@ You are a headless run. Nobody can answer a question or a permission prompt whil
 
 - Never run `git commit`.
 - Read your changes with `git -c core.fsmonitor=false diff`.
-- Write scratch files only in `$TMPDIR/report-fix/`.
+- Write scratch files only in `~/Dev/scratch/report-tool/totals/`.
 
 ## Verify
 
 ```bash
-uv run pytest --basetemp "$TMPDIR/report-fix/pytest"
+uv run pytest --basetemp ~/Dev/scratch/report-tool/totals/pytest
 ```
 
 ## When done
 
 ```bash
-rm -r "$TMPDIR/report-fix/pytest"
+uv run report prune --year 2025
+rm -r ~/Dev/scratch/report-tool/totals
 git push origin HEAD
 ```

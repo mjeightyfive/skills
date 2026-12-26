@@ -57,7 +57,7 @@ It names the rule that now covers it.
   uncommitted, the final report repeats all three blocks from Reporting back, filled in. Never
   point back to blocks in an earlier message: the author copies from the last one.
 
-<!-- skills:policy:task-size:begin hash="e25207b43092accb" -->
+<!-- skills:policy:task-size:begin hash="65330f4b2e18d2f3" -->
 
 ## Working by task size
 
@@ -73,7 +73,7 @@ Match the path to the size of the request.
 | Nothing to check the work with | Propose the verification toolset first, as Verifying says. |
 | An audit or a backlog | Propose `/improve`. |
 
-Before the first edit, say in one plain sentence what you will make, where it runs and what changes for the author. If it adds a part they did not name (an app, background job, hook, setting or command), or their words fit two results, first offer options with a pro and a con each, in a multiple-choice prompt or under Needs you. Include one that uses what exists, and recommend the one that adds least, or say why not. Ask in plan mode or before an unattended run; during one, take the recommended option if it can be undone, and list it under Needs you for review.
+Before the first edit, say in one plain sentence what you will make, where it runs and what changes for the author. If it adds a part they did not name (an app, background job, hook, setting or command), or their words fit two results, first offer options with a pro and a con each, in a multiple-choice prompt or under Needs you. Include one that uses what exists, and recommend the one that adds least, or say why not. Ask before the work starts, never halfway.
 
 Every path ends at the gate, at the app driver when the change shows in the running app, and at the fresh review that Verifying asks for.
 
@@ -97,17 +97,25 @@ with the reason.
 <!-- skills:policy:proposing-work:end -->
 
 
-<!-- skills:policy:long-runs:begin hash="ef1a492de52e1441" -->
+<!-- skills:policy:long-runs:begin hash="d6c584f51e1c10f4" -->
 
 ## Long runs
 
-Keep going until the named finish line. Stop only when blocked, at a stop the author, a plan, a skill or this file names, or when more exploring or debugging would not change what happens next. Then say what was tried and what would change it. Run read-only commands, git and gh included, without asking. Print destructive steps. Print a command that writes to a remote or a service with one line on what it does, and run it only on the author's yes. Keep the task list in a file in the repo so a later session can resume it. Put working files in the tool's scratchpad or `$TMPDIR/<task>/`, delete them when done, except a file Needs you points the author to, whose delete command goes in the report, and keep lasting results in project files.
+The author may leave at any moment, so work to the finish line as if nobody can click. Details: `.agents/skills/preflight/references/handle-leave-stop.md`.
+
+- **Handle** what can be undone in the project or scratch, and list it for review.
+- **Leave** what needs the author's yes, click, sign-in or taste: list it under Needs you and do the rest.
+- **Stop** only when all that is left waits on the author, when going on could lose data or money or waste most of the work, at a named stop, or when more exploring changes nothing.
+
+Run read-only commands, git and gh included, without asking. Keep the task list in a repo file for a later session.
+
+Working files go in `~/Dev/scratch/<project>/<task>/`, lasting results in the project. Delete your task folder once the work is checked, except files the author must look at. Delete nothing else but project files the change removes and git can bring back.
 
 Before a job of more than a few steps, its high estimate must fit what is left of the window minus the handoff reserve, as WINDOW in `.agents/skills/scope/references/estimates.md` says.
 
 One task per session: a long context is re-read on every call. On an unrelated request, past about 150k tokens, or after 4 hours of activity, write the state into the plan file and continue in a fresh session. Give a helper agent only a review or an independent chunk that is quick to brief and either large or cheaper on a smaller model, and name its model: Haiku 5.5 to read and search. Keep decisions and edits to shared files in one place.
 
-No unattended run before `/preflight` passes.
+Past a few steps, follow `.agents/skills/preflight/SKILL.md` first and say whether the author can leave.
 
 Log your own work through `run-log.mjs` first, and report stalls and stages as `estimates.md` says. Propose a command for an ask that repeats.
 
@@ -175,7 +183,7 @@ is about. Many readers read English as a second language.
 
 <!-- skills:policy:writing:end -->
 
-<!-- skills:policy:reporting-back:begin hash="a004121d19a960d7" -->
+<!-- skills:policy:reporting-back:begin hash="889b46e74f2e92d3" -->
 
 ## Reporting back
 
@@ -194,7 +202,7 @@ Write out each decision under Needs you, as the example shows, not as a pointer 
 1. **How old may checkout prices be?** Speeding up checkout waits on this.
    - **Up to five minutes old (recommended)** — pro: 95% of checkout visits load within 450 ms, not 900. Con: a price change takes up to five minutes to show.
    - **Always current** — pro: price changes show at once. Con: 95% of visits still take up to 900 ms.
-2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. See screenshots in `$TMPDIR/product-grid/`.
+2. **Look at the product grid on `/products`** at 375, 768 and 1280 px, light and dark. The gap between cards went from 16 to 24 px. See screenshots in `~/Dev/scratch/web-shop/product-grid/`.
 ```
 
 When the run leaves a diff uncommitted, end with these three blocks, filled in, each in its own fence; `<repo>` is the repository's absolute path. The second alone commits on the current branch. Files that belong there, such as a plan, get the second block first, then blocks 1 to 3 for the rest. One command per line, each but the last ending in ` &&` so a failure stops the rest, and no comments. Without a GitHub remote, skip the third.

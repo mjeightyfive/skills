@@ -19,6 +19,9 @@ after(() => rmSync(DIR, { recursive: true, force: true }));
 symlinkSync(process.execPath, join(DIR, 'codex'));
 symlinkSync(process.execPath, join(DIR, 'claude'));
 let count = 0;
+// The tests may run inside a chat. Without this they would judge that chat's own mode.
+delete process.env.CLAUDE_CODE_SESSION_ID;
+delete process.env.CLAUDE_CODE_ENTRYPOINT;
 
 /** Writes the needs file, runs the probe on it, and resolves to { code, out }. */
 function probe(needs, args = [], env = {}) {
@@ -1114,32 +1117,62 @@ test('an unattended run with no deletes list fails, and so does one with no perm
 
 test('the worked example: the first draft is blocked with one question per item, and the answered one is ready', () => {
   const before = probeExample(example('needs-before.json'));
-  assert.match(line(before.out, 'delete $TMPDIR'), /^FAIL .*not approved yet: step "When done" deletes \$TMPDIR\/report-fix\/pytest .*; also, Bash\(rm -r:\*\) in settings\.json asks before/);
-  assert.match(fixAfter(before.out, 'delete $TMPDIR'), /ask the author: .*Allow it in the brief, or change the plan so the run does not need it\?/);
-  assert.match(line(before.out, 'command git push origin HEAD'), /^FAIL .*brief-before\.md:21: it pushes to a remote; Bash\(git push:\*\) in settings\.json asks before/);
+  assert.match(line(before.out, 'delete ~/Documents'), /^FAIL .*not approved yet: step "When done" deletes ~\/Documents\/reports\/2025 with `uv run report prune --year 2025`, because last year's reports hold the wrong totals$/);
+  assert.match(line(before.out, 'delete ~/Dev/scratch'), /^PASS .*the delete guard and the permissions let it run, so it needs no yes$/);
+  assert.match(fixAfter(before.out, 'delete ~/Documents'), /ask the author: .*Allow it in the brief, or change the plan so the run does not need it\?/);
+  assert.match(line(before.out, 'command git push origin HEAD'), /^FAIL .*brief-before\.md:22: it pushes to a remote; Bash\(git push:\*\) in settings\.json asks before/);
   assert.match(line(before.out, 'command git commit:'), /^FAIL .*brief-before\.md:7: Bash\(git commit:\*\) in settings\.json refuses `git commit`/);
   assert.match(line(before.out, 'command git -c core.fsmonitor=false diff'), /^FAIL .*no allow rule covers/);
   assert.match(fixAfter(before.out, 'command git -c core.fsmonitor=false diff'), /add Bash\(git -c core\.fsmonitor=false diff:\*\) to the run's allow list/);
-  assert.match(before.out, /preflight: blocked\. 3 pass, 0 warn, 4 fail/);
+  assert.match(before.out, /preflight: blocked\. 4 pass, 0 warn, 4 fail/);
   assert.equal(before.code, 1);
   const after = probeExample(example('needs-after.json'));
-  assert.match(line(after.out, 'delete $TMPDIR'), /^PASS .*approved \("yes, delete the pytest folder when the tests pass"\), and the permissions let it run$/);
-  assert.match(after.out, /preflight: ready\. 7 pass, 0 warn, 0 fail/);
+  assert.match(line(after.out, 'delete ~/Documents'), /^PASS .*approved \("yes, prune last year's reports"\), and the permissions let it run$/);
+  assert.match(after.out, /preflight: ready\. 8 pass, 0 warn, 0 fail/);
   assert.equal(after.code, 0, after.out);
 });
 
-test('an approved delete still fails when a deny or ask rule covers its command', () => {
-  const entry = { path: 'scratch', why: 'it is scratch', step: 'end', command: 'rm -r scratch', approved: 'yes' };
-  const denied = probeExample({ permissions: claudeRun({ allow: ['Bash(rm -r scratch)'], deny: ['Bash(rm:*)'] }), deletes: [entry] }, []);
-  assert.match(line(denied.out, 'delete scratch'), /^FAIL delete scratch: approved, but Bash\(rm:\*\) in the deny list refuses `rm -r scratch`$/);
-  assert.match(fixAfter(denied.out, 'delete scratch'), /deny rules beat allow rules/);
-  const allowed = probeExample({ permissions: claudeRun({ allow: ['Bash(rm -r scratch)'] }), deletes: [entry] }, []);
-  assert.match(line(allowed.out, 'delete scratch'), /^PASS /);
-  assert.equal(allowed.code, 0);
-  // A prefix rule never stands in for a narrower one: rm -r scratch-other is not rm -r scratch.
-  const other = probeExample({ permissions: claudeRun({ allow: ['Bash(rm -r scratch)'] }), deletes: [{ ...entry, command: 'rm -r scratch-other' }] }, []);
-  assert.match(line(other.out, 'delete scratch'), /^FAIL .*no allow rule covers `rm -r scratch-other`/);
-  assert.match(fixAfter(other.out, 'delete scratch'), /add Bash\(rm -r scratch-other\) to/);
+test('a shell delete gets the answer of the delete guard, with or without a yes from the author', () => {
+  const check = (path, command, extra = {}) => {
+    const r = probeExample({ permissions: claudeRun({ allow: ['Bash(rm:*)', 'Bash(cd:*)', 'Bash(node:*)', 'Bash(git reset:*)'] }), deletes: [{ path, why: 'it is old', step: 'end', command, ...extra }] }, []);
+    return line(r.out, 'delete ');
+  };
+  const task = '~/Dev/scratch/shop/prices';
+  for (const command of [`rm -r ${task}`, `rm ${task}/*.log`, 'rm -rf "$HOME/Dev/scratch/shop/prices/copy"', `cd ${task} && rm -rf copy`]) {
+    assert.match(check(task, command), /^PASS .*needs no yes/, command);
+  }
+  // The whole scratch folder, another place, build output that is not there yet, or more than the listed path.
+  for (const command of ['rm -r ~/Dev/scratch', 'rm -r ~/Music/old', 'rm -r "$TMPDIR/x"', 'rm -rf dist', `rm -r ${task} ~/Music/old`]) {
+    assert.match(check(task, command, { approved: 'yes' }), /^FAIL .*the delete guard refuses it: /, command);
+  }
+  // A project's own tool, and lost edits, are not the guard's to judge, so the author's yes decides.
+  assert.match(check('~/Music/old', 'node clean-music.mjs', { approved: 'yes' }), /^PASS .*approved/);
+  assert.match(check('~/Music/old', 'node clean-music.mjs'), /^FAIL .*not approved yet/);
+  assert.match(check('edits', `git reset --hard && rm -r ${task}`), /^FAIL .*not approved yet/);
+});
+
+test('a delete still fails when a deny rule covers its command or no allow rule does', () => {
+  const task = '~/Dev/scratch/shop/prices';
+  const check = (entry, permissions) => probeExample({ permissions: claudeRun(permissions), deletes: [{ why: 'it is old', step: 'end', ...entry }] }, []);
+  // One the author approved, by the project's own tool, and one the delete guard lets run.
+  for (const [entry, before] of [
+    [{ path: 'reports', command: 'node prune.mjs reports', approved: 'yes' }, 'approved, but '],
+    [{ path: task, command: `rm -r ${task}` }, ''],
+  ]) {
+    const { path, command } = entry;
+    const rule = `Bash(${command})`;
+    const wide = `Bash(${command.split(' ')[0]}:*)`;
+    const denied = check(entry, { allow: [rule], deny: [wide] });
+    assert.ok(line(denied.out, `delete ${path}`).startsWith(`FAIL delete ${path}: ${before}${wide} in the deny list refuses \`${command}\``), denied.out);
+    assert.match(fixAfter(denied.out, `delete ${path}`), /deny rules beat allow rules/);
+    const allowed = check(entry, { allow: [rule] });
+    assert.match(line(allowed.out, `delete ${path}`), /^PASS /);
+    assert.equal(allowed.code, 0);
+    // A prefix rule never stands in for a narrower one: reports-other is not reports.
+    const other = check({ ...entry, command: `${command}-other` }, { allow: [rule] });
+    assert.ok(line(other.out, `delete ${path}`).startsWith(`FAIL delete ${path}: ${before}no allow rule covers \`${command}-other\``), other.out);
+    assert.ok(fixAfter(other.out, `delete ${path}`).includes(`add Bash(${command}-other) to`), other.out);
+  }
 });
 
 test('a brief that deletes with a command the deletes list lacks fails, wherever the command hides', () => {
@@ -1186,10 +1219,10 @@ test('a forbidden command passes when the permissions refuse it and warns when t
 
 test('settings files add their rules, and a named one that is missing fails', () => {
   const settings = join(DIR, 'settings-ask.json');
-  writeFileSync(settings, JSON.stringify({ permissions: { ask: ['Bash(rm -r:*)'] } }));
-  const entry = { path: 'tmp', why: 'scratch', step: 'end', command: 'rm -r tmp', approved: 'yes' };
-  const r = probeExample({ permissions: claudeRun({ settings: [settings], allow: ['Bash(rm -r tmp)'] }), deletes: [entry] }, []);
-  assert.match(line(r.out, 'delete tmp'), /^FAIL .*approved, but Bash\(rm -r:\*\) in .*settings-ask\.json asks before `rm -r tmp`/);
+  writeFileSync(settings, JSON.stringify({ permissions: { ask: ['Bash(node prune.mjs:*)'] } }));
+  const entry = { path: 'tmp', why: 'scratch', step: 'end', command: 'node prune.mjs tmp', approved: 'yes' };
+  const r = probeExample({ permissions: claudeRun({ settings: [settings], allow: ['Bash(node prune.mjs tmp)'] }), deletes: [entry] }, []);
+  assert.match(line(r.out, 'delete tmp'), /^FAIL .*approved, but Bash\(node prune\.mjs:\*\) in .*settings-ask\.json asks before `node prune\.mjs tmp`/);
   assert.match(fixAfter(r.out, 'delete tmp'), /ask rules beat allow rules/);
   const missing = probeExample({ permissions: claudeRun({ settings: ['no-such-settings.json'] }) }, []);
   assert.match(line(missing.out, 'permissions:'), /^FAIL permissions: settings file no-such-settings\.json not found$/);
@@ -1582,4 +1615,105 @@ test('a terminal block with no prompt reads source, dot, variable and arithmetic
   const lines = ['```console', 'source ./env.sh', '. ./env2.sh', '"$HOME"/bin/x.sh', '${BIN:-./bin}/y.sh', '((n++)); rm -rf dist', '```'];
   const out = probeInFolder('console-shell', lines, claudeRun());
   for (const label of ['source ./env.sh', '. ./env2.sh', '"$HOME"/bin/x.sh', '${BIN:-./bin}/y.sh', '((n++)); rm -rf dist']) assert.match(line(out, `command ${label}`), /^FAIL /, label);
+});
+
+// ---------- the chat that starts the run ----------
+
+/** A home folder whose chat log ends in the given modes, with the given ask rules in its settings. */
+function fakeChat(name, modes, ask = [], lastRows = []) {
+  const home = join(DIR, `chat-${name}`);
+  mkdirSync(join(home, '.claude/projects/some-project'), { recursive: true });
+  const rows = modes.map((permissionMode) => JSON.stringify({ type: 'user', permissionMode, message: { role: 'user', content: 'go on' } }));
+  rows.push(...lastRows.map((row) => JSON.stringify(row)));
+  // What a command printed is text in the log. It says nothing about this chat's mode.
+  rows.push(JSON.stringify({ type: 'user', toolUseResult: { permissionMode: 'none' }, message: { content: '{"permissionMode":"plan"}' } }), '{"type":"user","permissionMode":"pl');
+  writeFileSync(join(home, '.claude/projects/some-project/chat-1.jsonl'), rows.join('\n'));
+  writeFileSync(join(home, '.claude/settings.json'), JSON.stringify({ permissions: { ask } }));
+  return { HOME: home, CLAUDE_CONFIG_DIR: '', CLAUDE_CODE_SESSION_ID: 'chat-1', CLAUDE_CODE_ENTRYPOINT: 'claude-desktop' };
+}
+const RUN = { run: { deadlineMinutes: 60, idleExitMinutes: 5 } };
+
+test('a chat in a mode that asks blocks the run, and the last mode in its log decides', async () => {
+  for (const [mode, shown] of [['acceptEdits', 'Accept edits'], ['default', 'Manual'], ['plan', 'Plan']]) {
+    const r = await probe(RUN, [], fakeChat(`asks-${mode}`, ['auto', mode]));
+    assert.equal(r.code, 1, r.out);
+    assert.match(line(r.out, 'chat mode'), new RegExp(`^FAIL.*${shown} mode`));
+    assert.match(fixAfter(r.out, 'chat mode'), /pick Auto/);
+  }
+  const auto = await probe(RUN, [], fakeChat('auto', ['acceptEdits', 'auto']));
+  assert.match(line(auto.out, 'chat mode'), /^PASS/);
+});
+
+test('an ask rule that covers a delete blocks the run in Auto mode too', async () => {
+  for (const [i, rule] of ['Bash(rm -r:*)', 'Bash(rm -rf:*)', 'Bash(rm --recursive:*)', 'Bash(rm:*)', 'Bash'].entries()) {
+    const r = await probe(RUN, [], fakeChat(`rm-${i}`, ['auto'], ['Bash(git push:*)', rule]));
+    assert.equal(r.code, 1, r.out);
+    assert.ok(line(r.out, 'chat ask rules').startsWith('FAIL') && line(r.out, 'chat ask rules').includes(rule), r.out);
+  }
+});
+
+test('an ask rule for another command or tool warns and names it', async () => {
+  const r = await probe(RUN, [], fakeChat('push', ['auto'], ['Bash(git push:*)', 'WebFetch']));
+  assert.equal(r.code, 0, r.out);
+  assert.match(line(r.out, 'chat ask rules'), /^WARN.*Bash\(git push:\*\).*WebFetch/);
+  assert.match(line((await probe(RUN, [], fakeChat('one-tool', ['auto'], ['WebFetch']))).out, 'chat ask rules'), /^WARN.*WebFetch/);
+  assert.match(line((await probe(RUN, [], fakeChat('no-rules', ['auto']))).out, 'chat ask rules'), /^(PASS|WARN(?!.*WebFetch))/);
+});
+
+test('settings that cannot be read block the run, because their ask rules are not known', async () => {
+  const chat = fakeChat('bad-settings', ['auto']);
+  writeFileSync(join(chat.HOME, '.claude/settings.json'), '{ not json');
+  const r = await probe(RUN, [], chat);
+  assert.equal(r.code, 1, r.out);
+  assert.match(line(r.out, 'chat ask rules'), /^FAIL.*not valid JSON/);
+});
+
+test('the chat is checked at the start of an unattended run too', async () => {
+  const asks = await probe(RUN, ['--mode', 'unattended'], fakeChat('unattended', ['acceptEdits']));
+  assert.match(line(asks.out, 'chat mode'), /^FAIL.*Accept edits mode/);
+});
+
+test('modes that never wait for an answer pass', async () => {
+  for (const mode of ['bypassPermissions', 'dontAsk']) {
+    assert.match(line((await probe(RUN, [], fakeChat(mode, [mode]))).out, 'chat mode'), /^PASS/);
+  }
+});
+
+test('after a plan is approved, the mode in the log is out of date, and the mode the app reports decides', async () => {
+  const chat = fakeChat('plan-approved', ['auto', 'plan'], [], [{ type: 'attachment', attachment: { type: 'plan_mode_exit', planExists: true } }]);
+  const unknown = await probe(RUN, [], chat);
+  assert.equal(unknown.code, 1, unknown.out);
+  assert.match(line(unknown.out, 'chat mode'), /^FAIL.*a plan was approved after/);
+  assert.match(line((await probe(RUN, ['--chat-mode', 'auto'], chat)).out, 'chat mode'), /^PASS.*Auto mode/);
+  assert.match(line((await probe(RUN, ['--chat-mode', 'acceptEdits'], chat)).out, 'chat mode'), /^FAIL.*Accept edits mode/);
+  assert.equal((await probe(RUN, ['--chat-mode', 'automatic'], chat)).code, 2);
+});
+
+test('the log is found in the config folder that CLAUDE_CONFIG_DIR names', async () => {
+  const chat = fakeChat('second-account', ['auto']);
+  const r = await probe(RUN, [], { ...chat, HOME: DIR, CLAUDE_CONFIG_DIR: join(chat.HOME, '.claude') });
+  assert.match(line(r.out, 'chat mode'), /^PASS/);
+});
+
+test('a chat whose log cannot be found blocks the run instead of passing unseen', async () => {
+  const r = await probe(RUN, [], { ...fakeChat('lost', ['auto']), CLAUDE_CODE_SESSION_ID: 'another-chat' });
+  assert.equal(r.code, 1, r.out);
+  assert.match(line(r.out, 'chat mode'), /^FAIL.*cannot read the mode/);
+});
+
+test('the chat is checked only for a run that goes on alone, and a background run has no chat to check', async () => {
+  const chat = fakeChat('short-task', ['acceptEdits']);
+  assert.doesNotMatch((await probe({ disk: 0.001 }, [], chat)).out, /chat mode/);
+  assert.match(line((await probe(RUN, [], { ...chat, CLAUDE_CODE_ENTRYPOINT: 'sdk-cli' })).out, 'chat mode'), /^SKIP/);
+  const inherited = fakeChat('inherited', ['acceptEdits'], ['Bash(rm:*)'], [{ type: 'user', entrypointInherited: true }]);
+  const r = await probe(RUN, [], inherited);
+  assert.match(line(r.out, 'chat mode'), /^SKIP/);
+  assert.match(line(r.out, 'chat ask rules'), /^SKIP/);
+});
+
+test('attended, a launcher that hides the chat gives a warning that says where to run the probe', async () => {
+  const r = await probe(RUN);
+  assert.match(line(r.out, 'chat mode'), /^WARN.*no chat found/);
+  assert.match(fixAfter(r.out, 'chat mode'), /from that chat/);
+  assert.match(line((await probe(RUN, ['--mode', 'unattended'])).out, 'chat mode'), /^SKIP.*no chat found/);
 });

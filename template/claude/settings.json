@@ -144,15 +144,14 @@
       "Bash(git push:*)",
       "Bash(git -* push)",
       "Bash(git -* push *)",
-      "Bash(gh pr create:*)",
-      "Bash(rm -r:*)",
-      "Bash(rm -rf:*)",
-      "Bash(rm --recursive:*)"
+      "Bash(gh pr create:*)"
     ]
   },
   "sandbox": {
     "filesystem": {
-      "denyWrite": ["./.git"]
+      "denyWrite": [
+        "./.git"
+      ]
     }
   }
 }

@@ -195,7 +195,7 @@ and name the model and effort for each tool.
 | `.agents/skills/`, linked into `.claude/skills/` | the installed skills. Never edit one in place: `update` replaces them |
 | `.agents/overwrites/` | the project's own changes to installed skills, one `OVERWRITES.md` per skill. `update` applies them, and `bundle` applies them to a ZIP for the chat app. See [Updating](docs/updating.md) |
 | the data folder: `$SKILLS_DATA_DIR`, or `~/.ai` | the usage log, the plan each tool runs on and the list of consumer repositories |
-| the tool's scratchpad or `$TMPDIR/<task>/` | working files such as patches and screenshots, deleted when the task is done |
+| `~/Dev/scratch/<project>/<task>/` | working files such as patches and screenshots. The agent deletes its own task folder when the work is checked. A guard refuses every other delete, except project files git can bring back: see `skills/preflight/scripts/guard-deletes.mjs` |
 
 ## Commands
 
