@@ -1085,7 +1085,7 @@ const BLOCKING = join(ROOT, 'test/fixtures/preflight-blocking');
 
 /** Runs the probe on a needs file in the worked example's folder, where its relative paths point. */
 function probeExample(needs, args = ['--mode', 'unattended']) {
-  const file = join(BLOCKING, `.needs-${++count}.json`);
+  const file = join(BLOCKING, `.needs-${process.pid}-${++count}.json`);
   writeFileSync(file, JSON.stringify(needs));
   const r = spawnSync(process.execPath, [SCRIPT, file, ...args], { cwd: BLOCKING, encoding: 'utf8', env: { ...process.env, ...fakePmset(`pmset-blocking-${count}`, 0, 'AC Power') } });
   rmSync(file);
